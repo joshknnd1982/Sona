@@ -21,10 +21,9 @@ December 27, 2026
 - Sona on Arch Linux has ended. There are no new versions of it any more,
   and it can no longer be installed. A computer that has it keeps working,
   and Arch's own updates go on, but Sona's programs on it stay as they are.
-  Sona's packages for Arch stay where they are until they have been copied,
-  so that somebody else can carry them on. Sona itself goes on, on NixOS:
-  the discs are at https://sonalinux.com/. If you use Sona on NixOS, nothing
-  changes for you.
+  Sona's packages for Arch can no longer be downloaded either. Sona itself
+  goes on, on NixOS: the discs are at https://sonalinux.com/. If you use
+  Sona on NixOS, nothing changes for you.
 
 
 December 26, 2026
