@@ -1,6 +1,5 @@
 """sona_community.py: Sona Community, programs made by people in Sona's
-community (github.com/sona-linux/sona-community), a little like Arch's
-AUR. Sona Manager's Community Programs category and "sona community" use
+community (github.com/sona-linux/sona-community). Sona Manager's Community Programs category and "sona community" use
 it; it is loaded from share/sona beside Sona Manager (sona-tools.nix).
 
 The catalog is a repository with one small file per program, checked by

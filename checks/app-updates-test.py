@@ -15,7 +15,7 @@
 #     process it started) has a window, or runs in a terminal; its
 #     background service or login entry with no window does not; when
 #     windows can't be known (no X display, Wayland), what the person
-#     started counts and services do not. On Arch, by the package's files.
+#     started counts and services do not.
 #   - The plan: apps move to the versions on the list; the core's versions
 #     are never part of it; an app that doesn't move, whatever the reason,
 #     keeps what it has (its own pin, with the time of the list it came
@@ -48,8 +48,6 @@
 #     that as each person, never as itself; the one who asked hears of
 #     their own programs, the others get a notice. The change is in Recent
 #     Changes, and the next one can be made, before that begins.
-#   - Arch: only installed Sona app packages that are not open, and not one
-#     whose new version would change a package of the core.
 #   - tools/app-pins.py makes the list from a checkout, tells a new list
 #     from one already published, and keeps an app that doesn't work with
 #     the weekly Sona at the version it had there. Every field that a recipe
@@ -103,7 +101,6 @@ m.FLAKE_FILE = os.path.join(STATE, "flake")
 m.APP_PINS_FILE = os.path.join(ETC, "sona-app-pins.json")
 m.APP_VERSIONS = os.path.join(STATE, "app-versions.json")
 m.HISTORY = os.path.join(VAR, "history.json")
-m.on_arch = lambda: False
 m.app_state_path = lambda: os.path.join(VAR, "app-updates.json")
 m.removable_programs = lambda: [{"id": "dice-dash-party", "name": "Dice Dash Party",
                                  "commands": ["dice-dash-party"]}]
@@ -185,10 +182,6 @@ asked = []
 m.apps_open(apps, [proc(90, [CABLES], exe=CABLES), proc(91, [PY, STUDIO], exe=PY)],
             lambda d, x: asked.append(d) or set())
 check("each display is asked once", asked == [":0"])
-check("on Arch, by the files of its package",
-      m.apps_open({"sona-jukebox": {"/usr/bin/sona-jukebox"}},
-                  [proc(95, ["/usr/bin/python3", "/usr/bin/sona-jukebox"], exe="/usr/bin/python3.14")],
-                  windows(95), match=m.files_match) == {"sona-jukebox"})
 
 
 # ----- the plan -----
@@ -859,10 +852,6 @@ check("an update running meanwhile does not undo the person's choice",
 m.do_app_updates_choice(True)
 check("turned on again, they are on", m.app_updates_daily() is True
       and "every day" in m.app_updates_status())
-m.on_arch = lambda: True
-check("on Arch, it does not say that Brave comes with them", "every day" in m.app_updates_status()
-      and "Everything else, Brave too, comes when you update the whole system" in m.app_updates_status())
-m.on_arch = lambda: False
 
 
 # ----- the notice when apps updated by themselves -----
@@ -1309,30 +1298,17 @@ with contextlib.redirect_stdout(io.StringIO()) as out:
 check("a person who asked hears at once that it failed",
       (code, printed, out.getvalue()) == (1, [], "Error: It did not build.\n"))
 
-# On Arch, changes take another road (change_cli). A real Arch passed them over at first.
-arch = load("sona_arch_flathub", os.path.join(TOP, "sona-tools", "sona_arch.py"))
-arch.LOCK_FILE = os.path.join(scratch, "arch-lock")
 real_geteuid, os.geteuid = os.geteuid, lambda: 0
-m.backend = arch.ArchBackend()
-m.backend.change = lambda action, args, log: "Done."
 m.do_update_apps, m.LOCK = kept["do_update_apps"], None
-m.backend.update_apps = lambda log, in_use: {"update": [], "open": [], "failed": []}
-m.update_flathub = lambda log, scheduled=False: asked.append(scheduled) or "Updated from Flathub: Mines."
 m.do_update_flathub = lambda log, whose="--user", note=False: asked.append(note) or "Mine."
+m.update_flathub = lambda log, scheduled=False: asked.append(scheduled) or "Updated from Flathub: Mines."
 with contextlib.redirect_stdout(io.StringIO()):
     check("the service for the other people's is an update that nobody asked for",
           brings("update", "flathub", "--scheduled") == [True])
-printed.clear()
-check("Arch: an update of everything brings them, another change does not",
-      brings("update", "--confirmed") == [False] and brings("upgrade", "--confirmed") == [False]
-      and brings("hold", "--confirmed", "x") == []
-      and printed == ["Done. Updated from Flathub: Mines."] * 2 + ["Done."])
-check("Arch: the nightly one too", brings("update", "--confirmed", "--scheduled") == [True])
-check("Arch: so does the daily update", brings("update", "apps", "--scheduled") == [True])
 os.geteuid = lambda: 1000
 with contextlib.redirect_stdout(io.StringIO()):
     own = brings("update", "flathub"), brings("update", "flathub", "--note")
-check("Arch: a person updates their own, and root starts it for them the same way",
+check("a person updates their own, and root starts it for them the same way",
       own == ([False], [True]))
 os.geteuid = real_geteuid
 m.backend, m.print_safely = real_backend, print
@@ -1341,157 +1317,12 @@ for name, what in kept.items():
 os.environ["PATH"] = path_before
 
 
-# ----- Arch -----
+# ----- names of apps -----
 
-arch = load("sona_arch_test", os.path.join(TOP, "sona-tools", "sona_arch.py"))
-b = arch.ArchBackend()
-installed = ["linda", "sona-jukebox", "sona-media-center", "postroom", "glibc", "talking-maps",
-             "virtual-cables"]
-upgradable = ["sona-jukebox 1-1 -> 2-1", "sona-media-center 1-1 -> 2-1", "postroom 1-1 -> 2-1",
-              "glibc 1-1 -> 2-1", "talking-maps 1-1 -> 2-1", "virtual-cables 1-1 -> 2-1"]
-needs = {"sona-jukebox": ["sona-jukebox"], "postroom": ["postroom", "glibc"],
-         "sona-media-center": ["sona-media-center", "mpv"], "talking-maps": ["talking-maps"]}
-ran = {"sync": 0, "change": [], "flags": set(), "fetched": []}
-no_answer, ahead, gone, cannot = [], [False], set(), set()
-
-
-def fake_query(cmd, empty_code=None, timeout=120):
-    if cmd[:2] == ["pacman", "-Qq"]:
-        return installed
-    if "--config" in cmd:  # a copy of pacman.conf without the sources that have no list
-        ran["flags"].add((cmd[1], cmd[cmd.index("--config") + 1]))
-    if cmd[:2] == ["pacman", "-Qu"]:
-        return upgradable
-    if cmd[:2] == ["pacman", "-Qlq"]:
-        return ["/usr/bin/" + cmd[2]]
-    if cmd[:2] == ["pacman", "-S"] and "--print" in cmd:
-        if cmd[-1] not in needs:
-            raise RuntimeError("error: target not found: python-brand-new")
-        return needs[cmd[-1]]
-    raise AssertionError(cmd)
-
-
-b.query = fake_query
-
-
-def fake_change(action, args, log, without=()):
-    ran["change"].append((action, list(args), list(without)))
-    b.stuck = [name for name in args if name in cannot]
-    if b.stuck == args:
-        raise RuntimeError("Pacman failed.")
-    return "Updated."
-
-
-b.sync_sona_repo = lambda log: ran.__setitem__("sync", ran["sync"] + 1)
-b.fetch_missing_lists = lambda log: None
-b.without_list = lambda: no_answer
-b.lists_ahead = lambda: ahead[0]
-b.fetch_app = lambda name, flags: ran["fetched"].append(name) or name not in gone
-b.conf_without = lambda sources, folder: "without " + " ".join(sources)
-b.holds = lambda: set()
-b.change = fake_change
-arch.HOOK_SCRATCH = scratch
-arch.PENDING = arch.Path(scratch, "no-pending")
-seen = {}
-plan = b.update_apps(lambda line: None,
-                     lambda files: seen.update(files) or {"sona-jukebox"})
-check("Arch: only Sona's own list is refreshed", ran["sync"] == 1)
-check("Arch: only installed app packages with a new version are looked at",
-      sorted(seen) == ["postroom", "sona-jukebox", "sona-media-center", "talking-maps", "virtual-cables"])
-check("Arch: an open app waits", plan["open"] == ["sona-jukebox"])
-check("Arch: an app whose update would change a core package (glibc) waits, and so does one "
-      "that needs something Arch's list doesn't have yet", plan["failed"] == ["postroom", "virtual-cables"])
-check("Arch: the rest is updated together, a new package it needs (mpv) is fine",
-      ran["change"] == [("update-apps", ["sona-media-center", "talking-maps"], [])]
-      and plan["update"] == ["sona-media-center", "talking-maps"] == ran["fetched"]
-      and not plan["later"] and not ran["flags"])
-ahead[0] = True
-plan = b.update_apps(lambda line: None, lambda files: {"sona-jukebox"})
-check("Arch: but not while Arch's lists are newer than the system",
-      plan["failed"] == ["postroom", "sona-media-center", "virtual-cables"] and plan["update"] == ["talking-maps"])
-ahead[0] = False
-gone.add("sona-media-center")
-ran["change"] = []
-plan = b.update_apps(lambda line: None, lambda files: set())
-check("Arch: one whose files can't be had is left for later, and stops no other",
-      plan["later"] == ["sona-media-center"] and ran["change"] == [("update-apps", ["sona-jukebox", "talking-maps"], [])]
-      and plan["update"] == ["sona-jukebox", "talking-maps"])
-cannot.add("sona-jukebox")
-plan = b.update_apps(lambda line: None, lambda files: set())
-check("Arch: so is one that can't be installed", plan["update"] == ["talking-maps"]
-      and plan["later"] == ["sona-media-center", "sona-jukebox"])
-m.backend, was = b, m.backend
-check("Arch: and that is said", "Sona Jukebox" in m.app_result(plan, plan["update"]) and
-      "could not be updated now. Sona tries again" in m.app_result(plan, plan["update"]))
-m.backend = was
-# A source that never gave its list: pacman works out no change while it is asked for that one.
-no_answer.append("jenux")
-gone.clear(), cannot.clear()
-ran["change"] = []
-plan = b.update_apps(lambda line: None, lambda files: {"sona-media-center"})
-check("Arch: a source that has no list is left out, and holds back no app",
-      ran["flags"] == {("-Qu", "without jenux"), ("-S", "without jenux")}
-      and ran["change"] == [("update-apps", ["sona-jukebox", "talking-maps"], ["jenux"])])
-
-
-def half_hourly(bad=()):
-    """The half-hourly run, while Sona Media Center and Sona Jukebox wait, and only the first is
-    still open: what it tried, what waits after it, and what it said."""
-    m.save_app_state({"waiting": ["sona-jukebox", "sona-media-center"]})
-    ran["change"] = []
-    cannot.clear(), cannot.update(bad)
-    was = m.on_arch, m.backend, m.apps_open
-    m.on_arch, m.backend = (lambda: True), b
-    m.apps_open = lambda files, match: {"sona-media-center"}.intersection(files)
-    try:
-        said = m.do_update_apps(lambda line: None, scheduled=True, waiting=True)
-    finally:
-        m.on_arch, m.backend, m.apps_open = was
-    return [names for _, names, _ in ran["change"]], m.load_app_state()["waiting"], said
-
-
-check("Arch: every half hour, only the apps that were open are looked at",
-      half_hourly()[:2] == ([["sona-jukebox"]], ["sona-media-center"]))
-tried, waits, said = half_hourly(["sona-jukebox"])
-check("Arch: one that can't be installed is not tried again every half hour, with a restore point each time",
-      tried == [["sona-jukebox"]] and waits == ["sona-media-center"] and said.endswith("again tomorrow."))
-cannot.clear()
-
-
-def on_arch_daily(there):
-    """The daily run on Arch when Sona's list of apps can't be had. THERE: whether the internet is."""
-    def no_list(log):
-        raise RuntimeError("Couldn't get the list of Sona's apps.")
-    was = m.on_arch, m.backend, m.internet, b.sync_sona_repo
-    m.on_arch, m.backend, m.internet, b.sync_sona_repo = (lambda: True), b, (lambda: there), no_list
-    try:
-        return trouble("--scheduled")
-    finally:
-        m.on_arch, m.backend, m.internet, b.sync_sona_repo = was
-
-
-check("Arch: a daily run that fails is tried again tomorrow, and without the internet sooner (update_by_timer)",
-      on_arch_daily(True) == "did it: Couldn't get the list of Sona's apps. The apps are tried again tomorrow."
-      and on_arch_daily(False) == "RuntimeError: Couldn't get the list of Sona's apps.")
-try:
-    b.validate("update-apps", ["glibc"])
-    refused = False
-except RuntimeError:
-    refused = True
-check("Arch: only app packages can be updated this way", refused)
-check("Arch: Sona Virtual Machines updates with the apps", "sona-virtual-machines" in arch.APP_PACKAGES)
-# The team's programs, from Sona's list of them (sona-manager's package
-# brings it as team.json).
-arch.DATA = arch.Path(scratch, "arch-data")
-arch.DATA.mkdir()
-shutil.copy(os.path.join(TOP, "team-software", "catalog.json"), arch.DATA / "team.json")
-check("Arch: so does each of the team's programs, without being typed in there",
-      {"gypsy-princess-rescue", "sona-telegram", "berry-burst-radio"} <= arch.app_packages()
-      and b.validate("update-apps", ["gypsy-princess-rescue", "brailleblaster"]) is None)
 m.apps_here = lambda keys: real_here(keys, bins=(bins,))
 was = m.removable_programs
 m.removable_programs = lambda: [{"id": "sona-telegram", "name": "Sona Telegram", "installed": True}]
-check("Arch: a library's package goes by the name of its app",
+check("a library goes by the name of its app",
       m.app_names(["telegram-tdlib", "sona-telegram"]) == ["Sona Telegram"])
 m.removable_programs = was
 

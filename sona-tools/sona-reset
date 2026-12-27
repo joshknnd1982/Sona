@@ -223,7 +223,7 @@ def reset_one_account(user, linda_ini):
         log(f"{name}: put back " + (", ".join(done) or "nothing"))
         return
     # setpriv, not runuser: this runs before anyone can log in, and runuser's login session
-    # waits for the login service, which isn't there yet (a long wait for each account on Arch).
+    # waits for the login service, which isn't there yet (a long wait for each account).
     import pwd
     p = pwd.getpwnam(name)
     r = subprocess.run(["setpriv", f"--reuid={p.pw_uid}", f"--regid={p.pw_gid}", "--init-groups",

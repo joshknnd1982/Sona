@@ -195,7 +195,7 @@ def secure_boot(sysfs="/sys"):
 
 def locked_down(sysfs="/sys"):
     """Whether this Linux refuses drivers that nobody it trusts has signed.
-    Ubuntu's does with Secure Boot on. Arch's doesn't."""
+    Ubuntu's does with Secure Boot on."""
     said = read(os.path.join(sysfs, "kernel/security/lockdown"))
     return bool(said) and "[none]" not in said
 

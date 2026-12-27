@@ -77,7 +77,6 @@ m.FLAKE_FILE = os.path.join(STATE, "flake")
 m.PLAIN_SETUP = ETC + "#sona"
 m.LAST_UPDATE = os.path.join(VAR, "last-update")
 m.SYSTEM_PROFILE = os.path.join(scratch, "profile-system")
-m.on_arch = lambda: False
 m.restart_needed = lambda: ""
 with open(m.FLAKE_FILE, "w") as f:
     f.write(ETC + "#sona")
@@ -592,7 +591,7 @@ check("github_original reads flake.nix's address as Nix writes it",
       == {"owner": "chasecichorz", "repo": "Sona", "type": "github"}
       and m.github_original("path:/x") is None)
 
-# ---------- not Sona's address, and Arch ----------
+# ---------- not Sona's address ----------
 
 for bad in ("monthly", "main"):
     try:
@@ -608,13 +607,6 @@ for elsewhere in ("path:/home/kim/sona", "github:someone/Sona/stable"):
     except RuntimeError as e:
         check(f"a computer that gets Sona from elsewhere is turned down ({elsewhere})",
               "somewhere else" in str(e) and m.update_track() is None)
-m.on_arch = lambda: True
-try:
-    m.do_track("daily", log)
-    check("Arch is turned down", False)
-except RuntimeError as e:
-    check("Arch is turned down, in words", "Arch" in str(e))
-m.on_arch = lambda: False
 
 if failures:
     print(f"\n{len(failures)} failed")

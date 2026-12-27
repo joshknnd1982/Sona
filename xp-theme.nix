@@ -4,8 +4,7 @@
 #   - the Windows XP Luna theme (window borders, buttons, menus), made by the
 #     B00merang Project for Linux desktops
 #   - the Windows XP icons, also from B00merang
-#   - the real Windows XP sounds, from archive.org (the same download your
-#     Arch XP kit used)
+#   - the real Windows XP sounds, from archive.org
 # They are where a new account's look starts (org.sona.desktop.gschema.xml).
 
 {

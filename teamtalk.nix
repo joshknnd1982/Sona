@@ -123,7 +123,7 @@ stdenv.mkDerivation {
   '';
 
   # The starter. Qt is told to load only Ubuntu's Qt plugins, never NixOS's
-  # Qt 6.12 ones. Like the Arch package, it copies the sounds into ~/.tt5 the
+  # Qt 6.12 ones. It copies the sounds into ~/.tt5 the
   # first time and runs TeamTalk from there.
   #
   # Why TeamTalk runs from ~/.tt5/program: TeamTalk lists the sound packs
@@ -195,7 +195,7 @@ stdenv.mkDerivation {
       --set QT_QPA_PLATFORMTHEME generic \
       --unset QML2_IMPORT_PATH \
       --unset NIXPKGS_QT6_QML_IMPORT_PATH
-    # The short name the Arch package has.
+    # A short name.
     ln -s teamtalk5 $out/bin/tt5
 
     # A menu entry, so TeamTalk shows up in the desktop's menu. It starts
