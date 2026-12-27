@@ -334,6 +334,25 @@ let
     noDisplay = true;
     mimeTypes = windows-program-types;
   };
+  # What Linux itself hands a Windows program to when it is run like any other
+  # program (boot.binfmt.registrations.wine, below).
+  wine-run = pkgs.writeShellScript "sona-wine-run" ''
+    exe=$1
+    shift
+    # Some Linux programs begin with the letters of a Windows one, so that one
+    # file runs on every system (llamafile and others, made with Cosmopolitan).
+    # They are shell scripts, too, which is how Linux ran them before.
+    if [ "$(${pkgs.coreutils}/bin/head -c 6 -- "$exe" | ${pkgs.coreutils}/bin/tr -d '\0')" = MZqFpD ]; then
+      exec ${pkgs.runtimeShell} "$exe" "$@"
+    fi
+    # In a terminal, what it prints belongs there, and it gets its arguments.
+    if [ -t 1 ] || [ $# -gt 0 ]; then
+      exec ${wine}/bin/wine "$exe" "$@"
+    fi
+    # From the file manager: the same as Open With Wine, which starts it in
+    # its own folder, where many programs look for their files.
+    exec ${wine}/bin/wine start /unix "$(${pkgs.coreutils}/bin/realpath -s -- "$exe")"
+  '';
 
   # Syncthing's web page for its own person only (see services.syncthing).
   syncthingGui = config.services.syncthing.guiAddress;
@@ -1001,6 +1020,19 @@ in
   programs.appimage = {
     enable = have "appimage";
     binfmt = true;
+  };
+
+  # The same for Windows programs. A file that is marked as a program (many
+  # from a zip are, and everything on a Windows drive or most USB sticks) is
+  # run by the file manager itself, not opened with Wine. Linux refused it,
+  # and Enter did nothing, without a word.
+  boot.binfmt.registrations = lib.mkIf (have "wine") {
+    wine = {
+      recognitionType = "magic";
+      offset = 0;
+      magicOrExtension = "MZ";
+      interpreter = "${wine-run}";
+    };
   };
 
   # Power modes (Power saver, Balanced, Performance), the standard Linux
