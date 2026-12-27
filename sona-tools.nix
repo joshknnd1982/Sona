@@ -599,6 +599,7 @@ let
     "services.displayManager.autoLogin.user" = config.services.displayManager.autoLogin.user;
     "sona.textConsoleLogin" = config.sona.textConsoleLogin;
     "security.sudo.wheelNeedsPassword" = config.security.sudo.wheelNeedsPassword;
+    "sona.bootMenuBeep" = config.sona.bootMenuBeep;
   };
 
   # Map All Software's Nix attributes to their installed package names.
@@ -637,6 +638,15 @@ in
       default = false;
       visible = false;
       description = "No longer used: see sona.textConsoleLogin.";
+    };
+    bootMenuBeep = lib.mkOption {
+      type = lib.types.bool;
+      default = true;
+      description = ''
+        Beep when the boot menu appears. The beep tells you when to press
+        Down Arrow and Enter to start an older version of the system.
+        Without it, the menu still appears, for as long as before.
+      '';
     };
     apps = lib.mkOption {
       type = lib.types.listOf lib.types.str;
@@ -799,8 +809,10 @@ in
 
       # The boot menu beeps when it appears, so you know the computer is
       # about to start. (Needs a PC speaker or a sound chip that passes the
-      # beep on; many computers have one.)
-      boot.loader.systemd-boot.extraInstallCommands = ''
+      # beep on; many computers have one.) sona.bootMenuBeep turns it off:
+      # loader.conf is written anew each time, so the line is then gone.
+      # (With Secure Boot the menu is another one: secure-boot/installed.nix.)
+      boot.loader.systemd-boot.extraInstallCommands = lib.mkIf config.sona.bootMenuBeep ''
         echo "beep yes" >> ${config.boot.loader.efi.efiSysMountPoint}/loader/loader.conf
       '';
     }

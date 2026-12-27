@@ -10,6 +10,11 @@ says.
 December 26, 2026
 -----------------
 
+- The beep of the boot menu, when the computer starts, can be turned off:
+  in Sona Manager, System, press Enter on "Beep when the boot menu
+  appears" and choose off. The menu itself stays, so you can still go back
+  to an older version of the system. The beep stays on unless you turn it
+  off.
 - Enter on a Windows program (.exe) in the file manager always opens it with
   Wine now. With some it did nothing, without a word: files from a zip, and
   those on a USB stick or a Windows drive. You can also start one in the

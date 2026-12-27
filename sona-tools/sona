@@ -5669,6 +5669,11 @@ SYSTEM_ROWS = [
     ("i18n.defaultLocale", "Language and formats"),
     ("services.xserver.xkb.layout", "Keyboard layout"),
 ]
+# In the System category too, where the system knows it (not on Arch, whose
+# boot menu isn't Sona's).
+BOOT_ROWS = [
+    ("sona.bootMenuBeep", "Beep when the boot menu appears"),
+]
 # The Date and Time category: the NixOS settings in it (changed like the System ones, with
 # edit_setting), besides the time now and how the talking clock says the time.
 DATETIME_ROWS = [
@@ -19738,7 +19743,7 @@ def run_gui(update=False, tab=None, fix=None):
             changed = changed_settings()
             keep = self.selected(self.system)
             rows = []
-            for name, label in SYSTEM_ROWS:
+            for name, label in SYSTEM_ROWS + [r for r in BOOT_ROWS if r[0] in state]:
                 value = changed[name]["value"] if name in changed else state.get(name)
                 if name == "services.xserver.xkb.layout":
                     names = dict(keyboards())
@@ -20033,7 +20038,7 @@ def run_gui(update=False, tab=None, fix=None):
             if item is None:
                 self.tell(f"There is no setting called {name}.", True)
                 return
-            label = dict(SYSTEM_ROWS + DATETIME_ROWS).get(name, name)
+            label = dict(SYSTEM_ROWS + BOOT_ROWS + DATETIME_ROWS).get(name, name)
             kind = item["kind"].removeprefix("null-")
             nullable = item["kind"].startswith("null-")
             choices = list(item["choices"])
