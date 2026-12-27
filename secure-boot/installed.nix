@@ -134,6 +134,7 @@ in
               signedBy = lib.getExe ubuntu.signedBy;
               profiles = "/nix/var/nix/profiles";
               timeout = if loader.timeout == null then -1 else loader.timeout;
+              beep = config.sona.bootMenuBeep;
             };
           };
         };

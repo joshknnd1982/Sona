@@ -10,6 +10,11 @@ says.
 December 26, 2026
 -----------------
 
+- The beep of the boot menu, when the computer starts, can be turned off:
+  in Sona Manager, System, press Enter on "Beep when the boot menu
+  appears" and choose off. The menu itself stays, so you can still go back
+  to an older version of the system. The beep stays on unless you turn it
+  off.
 - Sona can start with Secure Boot on. Secure Boot is a lock in the firmware
   of nearly every PC, and until now it had to be switched off for Sona, in
   a setup screen that doesn't talk. With it on, Sona uses the start files

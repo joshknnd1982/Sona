@@ -194,7 +194,8 @@ What you get
 - A welcome window the first time you log in.
 - The boot menu beeps when it appears, so you know the computer is about
   to start (on computers with a PC speaker or a sound chip that passes the
-  beep on).
+  beep on). To turn the beep off: Sona Manager, System, "Beep when the boot
+  menu appears".
 - Secure Boot can stay on: Sona can start with the files that Ubuntu and
   Microsoft have signed (see "Secure Boot").
 

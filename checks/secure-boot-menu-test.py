@@ -383,6 +383,15 @@ if GRUB_CHECK:
 c.settings["timeout"] = -1
 c.install(three)
 check("no limit of time is one that GRUB knows", "set timeout=-1\n" in get(c.esp + "/EFI/sona/grub.cfg"))
+check("the menu beeps", "\nplay 480 440 1\n" in get(c.esp + "/EFI/sona/grub.cfg"))
+c.settings["beep"] = False
+c.install(three)
+check("and is silent when the beep is switched off",
+      "\nplay " not in get(c.esp + "/EFI/sona/grub.cfg") and titles(c),
+      get(c.esp + "/EFI/sona/grub.cfg"))
+if GRUB_CHECK:
+    done = subprocess.run([GRUB_CHECK, c.esp + "/EFI/sona/grub.cfg"], capture_output=True, text=True)
+    check("GRUB can read that too", done.returncode == 0, done.stderr)
 
 print("Beside other systems:")
 c = Computer()

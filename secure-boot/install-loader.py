@@ -232,8 +232,9 @@ def menu(settings, versions, disk):
              "terminal_output console\n"
              "set menu_color_normal=cyan/blue\n"
              "set menu_color_highlight=white/blue\n"
-             "set start=$root\n"
-             "play 480 440 1\n")
+             "set start=$root\n")
+    if settings.get("beep", True):
+        text += "play 480 440 1\n"
     text += "".join(map(entry, startable))
     if older:
         text += ("# From before this computer started with Secure Boot: Canonical didn't\n"
