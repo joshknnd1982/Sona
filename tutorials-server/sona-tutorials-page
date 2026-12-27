@@ -1,0 +1,167 @@
+#!/usr/bin/env python3
+"""sona-tutorials-page: makes the web page of Sona's audio tutorials.
+
+    sona-tutorials-page UPLOADS PAGE
+
+UPLOADS is the folder that people upload to, PAGE the index.html to write.
+sona-tutorials-page.timer runs it once a minute on Sona's server, so a
+tutorial is on https://sonalinux.com/tutorials/ a minute or two after its
+upload is finished. See README.txt.
+
+What is uploaded is only ever a name and a sound here: names are escaped,
+links in the folder are not followed, and only the kinds in KINDS are
+listed (nginx-location.conf has the same list, and gives out no others).
+"""
+
+import datetime
+import html
+import os
+import re
+import stat
+import sys
+import tempfile
+import time
+import urllib.parse
+
+KINDS = {".mp3": "MP3", ".m4a": "M4A", ".m4b": "M4B", ".aac": "AAC", ".ogg": "Ogg",
+         ".oga": "Ogg", ".opus": "Opus", ".flac": "FLAC", ".wav": "WAV"}
+# A file that changed less than this many seconds ago is still coming in.
+SETTLED = 45
+DEPTH = 3
+
+PAGE = """<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sona audio tutorials</title>
+<style>
+  :root {{ --bg: #ffffff; --fg: #1a1a1a; --link: #0b5fff; --visited: #6b3fa0; --border: #c9d2e3; }}
+  @media (prefers-color-scheme: dark) {{
+    :root {{ --bg: #12131a; --fg: #f0f0f3; --link: #8ab4ff; --visited: #c9a7ff; --border: #333a4d; }}
+  }}
+  body {{ background: var(--bg); color: var(--fg); font: 1.15rem/1.6 system-ui, "Segoe UI", Arial, sans-serif;
+         margin: 0 auto; max-width: 44rem; padding: 1rem 1.2rem 4rem; overflow-wrap: anywhere; }}
+  a {{ color: var(--link); }}
+  a:visited {{ color: var(--visited); }}
+  a:focus, audio:focus {{ outline: 3px solid var(--link); outline-offset: 2px; }}
+  h2 {{ border-bottom: 2px solid var(--border); }}
+  h3 {{ margin: 1.6rem 0 0.3rem; }}
+  audio {{ display: block; width: 100%; }}
+</style>
+</head>
+<body>
+<header>
+  <p><a href="/">Sona's website</a></p>
+  <h1>Sona audio tutorials</h1>
+</header>
+<main>
+{body}
+</main>
+</body>
+</html>
+"""
+
+
+def in_order(name):
+    """Part 2 before part 10, and capitals make no difference."""
+    return [(0, int(p), "") if p.isdecimal() else (1, 0, p.casefold())
+            for p in re.split(r"(\d+)", name) if p]
+
+
+def words(name):
+    """A file's or folder's name as a title."""
+    return " ".join(name.replace("_", " ").split()) or name
+
+
+def said_size(size):
+    if size < 1_000_000:
+        return f"{max(1, round(size / 1000))} KB"
+    return f"{size / 1_000_000:.0f} MB" if size >= 10_000_000 else f"{size / 1_000_000:.1f} MB"
+
+
+def find(folder, now, inside=()):
+    """[(folders it is in, file name, size, when it came)], in order."""
+    files, folders = [], []
+    try:
+        entries = sorted(os.scandir(folder), key=lambda e: in_order(e.name))
+    except OSError:
+        return []
+    for entry in entries:
+        try:
+            entry.name.encode()     # a name that is not UTF-8 can't be linked
+            info = entry.stat(follow_symlinks=False)
+        except (OSError, UnicodeEncodeError):
+            continue
+        if entry.name.startswith(".") or not entry.name.isprintable():
+            continue
+        if stat.S_ISDIR(info.st_mode):
+            if len(inside) < DEPTH:
+                folders += find(entry.path, now, (*inside, entry.name))
+        elif (stat.S_ISREG(info.st_mode) and info.st_size
+              and os.path.splitext(entry.name)[1].lower() in KINDS
+              # (Its time on the server: a program may keep the file's own
+              # old date, and that would look finished from the first byte.)
+              and now - info.st_ctime >= SETTLED
+              and info.st_mode & stat.S_IROTH):
+            files.append((inside, entry.name, info.st_size, info.st_ctime))
+    return files + folders
+
+
+def one(inside, name, size, came, level):
+    base, kind = os.path.splitext(name)
+    title = html.escape(words(base))
+    link = html.escape("files/" + "/".join(urllib.parse.quote(p) for p in (*inside, name)))
+    day = datetime.datetime.fromtimestamp(came, datetime.timezone.utc)
+    return (f"<h{level}>{title}</h{level}>\n"
+            f'<audio controls preload="none" src="{link}" aria-label="{title}"></audio>\n'
+            f'<p><a href="{link}" download>Download {title}</a> '
+            f"({KINDS[kind.lower()]}, {said_size(size)}, added {day:%B} {day.day}, {day.year})</p>")
+
+
+def page(found):
+    if not found:
+        return PAGE.format(body="<p>There are no tutorials here yet. Please look again soon.</p>")
+    count = "1 tutorial" if len(found) == 1 else f"{len(found)} tutorials"
+    parts = [f"<p>{count}. Each one has a heading, a player, and a link to download it.</p>"]
+    last = ()
+    for inside, name, size, came in found:
+        if inside != last:
+            parts.append(f"<h2>{html.escape(', '.join(words(p) for p in inside))}</h2>")
+            last = inside
+        parts.append(one(inside, name, size, came, 3 if inside else 2))
+    return PAGE.format(body="\n".join(parts))
+
+
+def write(path, text):
+    """In one step, and only when it is different."""
+    try:
+        with open(path, encoding="utf-8") as f:
+            if f.read() == text:
+                return False
+    except (OSError, UnicodeDecodeError):
+        pass
+    fd, new = tempfile.mkstemp(dir=os.path.dirname(os.path.abspath(path)))
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write(text)
+        os.chmod(new, 0o644)
+        os.replace(new, path)
+    except BaseException:
+        os.unlink(new)
+        raise
+    return True
+
+
+def main():
+    if len(sys.argv) != 3:
+        sys.exit(__doc__)
+    if not os.path.isdir(sys.argv[1]):
+        sys.exit(f"{sys.argv[1]} is not there. The page stays as it is.")
+    found = find(sys.argv[1], time.time())
+    if write(sys.argv[2], page(found)):
+        print(f"The page is new: {len(found)} tutorials.")
+
+
+if __name__ == "__main__":
+    main()
