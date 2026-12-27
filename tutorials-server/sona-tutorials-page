@@ -112,7 +112,7 @@ def one(inside, name, size, came, level):
     base, kind = os.path.splitext(name)
     title = html.escape(words(base))
     link = html.escape("files/" + "/".join(urllib.parse.quote(p) for p in (*inside, name)))
-    day = datetime.datetime.fromtimestamp(came, datetime.timezone.utc)
+    day = datetime.datetime.fromtimestamp(came)
     return (f"<h{level}>{title}</h{level}>\n"
             f'<audio controls preload="none" src="{link}" aria-label="{title}"></audio>\n'
             f'<p><a href="{link}" download>Download {title}</a> '
