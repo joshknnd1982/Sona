@@ -7,7 +7,7 @@ If you don't want something, it can be turned off or changed as each entry
 says.
 
 
-December 26, 2026
+December 27, 2026
 -----------------
 
 - The Sona Linux Installer, the program that installs Sona from Windows, now
@@ -18,6 +18,11 @@ December 26, 2026
   depends on the computer's firmware. The program says which one suits your
   computer. The Secure Boot disc can also be downloaded for a USB stick, from
   https://sonalinux.com/.
+
+
+December 26, 2026
+-----------------
+
 - The beep of the boot menu, when the computer starts, can be turned off:
   in Sona Manager, System, press Enter on "Beep when the boot menu
   appears" and choose off. The menu itself stays, so you can still go back

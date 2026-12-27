@@ -1566,8 +1566,22 @@ a virtual machine.
   installed system.
 - The regular discs can't start with Secure Boot on. The one that can is
   .#sona-secure-boot-iso ("Secure Boot", at the end of this section). The
-  Windows installer starts the regular disc, so it only detects Secure
-  Boot and explains how to turn it off.
+  Windows installer offers all three discs, and says which of them can't
+  start on this computer. secure-boot/test-from-windows.py tests a disc
+  the way that program starts it, without Windows.
+- Never "swapoff -a" on the live system. Its only swap is compressed
+  memory (zram), and without it an installation ran out of memory with
+  4 GB: Nix alone takes 2 GB. Switch off only swap on the disk that is
+  changed.
+- The full disc carries what a few kinds of computers need
+  (offline-install.nix). What an installer writes into the new computer's
+  configuration must be one of them, or that computer wants the internet.
+  The computer installed from Windows is one, and the version of the
+  installer in flake.lock is part of it. Test it with no network at all.
+- A started system must never name, in one of its own services, the boot
+  menu that starts it: working that out never ends. On December 26, 2026
+  it took 25 GB and froze a desktop. Run evaluations under a limit:
+  systemd-run --user --scope -p MemoryMax=12G -p MemorySwapMax=0 nix ...
 - The Windows side (github.com/sona-linux/sona-linux-installer) needs
   a network installer built from a branch that has its support in it.
   A published disc older than that cannot be used by it.
