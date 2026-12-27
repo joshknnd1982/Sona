@@ -10,6 +10,14 @@ says.
 December 26, 2026
 -----------------
 
+- The Sona Linux Installer, the program that installs Sona from Windows, now
+  lets you choose between three images. The regular one, about 5 GB, needs
+  the internet while it installs. The full one, about 11 GB, installs
+  without the internet once it is downloaded. The third is for computers on
+  which Secure Boot stays on. It may or may not start on yours, because that
+  depends on the computer's firmware. The program says which one suits your
+  computer. The Secure Boot disc can also be downloaded for a USB stick, from
+  https://sonalinux.com/.
 - The beep of the boot menu, when the computer starts, can be turned off:
   in Sona Manager, System, press Enter on "Beep when the boot menu
   appears" and choose off. The menu itself stays, so you can still go back
