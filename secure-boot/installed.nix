@@ -134,7 +134,9 @@ in
               signedBy = lib.getExe ubuntu.signedBy;
               profiles = "/nix/var/nix/profiles";
               timeout = if loader.timeout == null then -1 else loader.timeout;
-              beep = config.sona.bootMenuBeep;
+              # (The setting is in sona-tools.nix, which a computer made only of
+              # this part of Sona, as in test-disk.nix, doesn't have.)
+              beep = config.sona.bootMenuBeep or true;
             };
           };
         };
