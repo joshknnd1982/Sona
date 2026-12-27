@@ -792,6 +792,10 @@ in
       environment.etc."sona/all-services.json".text =
         builtins.toJSON (everything "services" ++ everything "programs");
       environment.etc."sona/installed.json".text = builtins.toJSON installed;
+      # The added programs that were left out (see programFor), so that Sona
+      # Manager can say it instead of calling them installed.
+      environment.etc."sona/left-out.json".text = builtins.toJSON
+        (lib.filter (name: programFor name == null) config.sona.apps);
       environment.etc."sona/popular.json".text = builtins.toJSON popularState;
       environment.etc."sona/settings.json".text = builtins.toJSON settingsList;
       environment.etc."sona/people.json".text = builtins.toJSON people;
