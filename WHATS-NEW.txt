@@ -10,6 +10,10 @@ says.
 December 26, 2026
 -----------------
 
+- Enter on a Windows program (.exe) in the file manager always opens it with
+  Wine now. With some it did nothing, without a word: files from a zip, and
+  those on a USB stick or a Windows drive. You can also start one in the
+  terminal by its name, as any other program.
 - Sona can start with Secure Boot on. Secure Boot is a lock in the firmware
   of nearly every PC, and until now it had to be switched off for Sona, in
   a setup screen that doesn't talk. With it on, Sona uses the start files
