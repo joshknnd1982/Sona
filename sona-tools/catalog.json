@@ -650,6 +650,18 @@
     "with": "Its Super+Alt keys go too. Your magnifier settings in your home folder stay."
   },
   {
+    "about": "how hot the computer is, how fast its fan turns, and how full and how good its battery is, in one window for screen readers and for eyes. It sets the fan where the computer allows it, and warns when the computer gets too hot or the water of a water cooling gets low",
+    "by": "",
+    "commands": [
+      "sona-fan"
+    ],
+    "id": "sona-fan",
+    "mb": 1,
+    "minimal": true,
+    "name": "Sona Fan",
+    "with": "The computer then decides alone how fast its fan turns, and nobody warns when the water of a water cooling gets low."
+  },
+  {
     "about": "virtual machines with QEMU and KVM in a window made for screen readers, like VMware Workstation: Windows and Linux machines from an installer disc (Windows can install itself, with NVDA talking at the first sign-in), snapshots, shared folders, USB devices, and VMware machines imported",
     "by": "Chase",
     "commands": [

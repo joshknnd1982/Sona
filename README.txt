@@ -29,6 +29,9 @@ What you get
   reader, with the Windows XP look. It has no panel and no icons to
   hunt for: the menu, the Desktop, notifications and the time are each
   one key away (see "The Sona desktop" below).
+- Sona Fan, which shows how hot the computer is, sets its fan where the
+  computer allows it, and says how good the battery still is (see "Sona Fan:
+  how hot the computer is, its fan and its battery").
 - Sound packs to choose from: Oxygen (the default), Sona's own five
   (Coffee House, Arcade, Orchestra, Woodland and Country; see
   https://github.com/sona-linux/sound-packs), Windows XP, Ocean, Yaru and freedesktop. Pick one in Sona Manager's Sound category, under Sound
@@ -1223,7 +1226,8 @@ again at once: the screen reader is the one you chose
   (Control+Alt+T; Terminator is still installed), and Calculator. They
   come with MATE.
 - The battery: Sona says when it is low (10 percent) and very low
-  (3 percent).
+  (3 percent). Sona Fan says how much it still holds of what it held when
+  it was new.
 - The screen lock is off unless you switch it on (Sona Manager, Power:
   "Lock the screen when not in use"). A locked screen says
   nothing: type your password and press Enter. A rising tone means it
@@ -4296,6 +4300,44 @@ Windows Hello do, it can know you by your face: Sona Manager, Sign-in and
 Security, Set up face recognition. It is less safe than a password,
 because a good photo can sometimes fool it. Turn face recognition off is
 next to it. In a terminal: sona face on, sona face add and sona face off.
+
+
+Sona Fan: how hot the computer is, its fan and its battery
+----------------------------------------------------------
+
+Sona Fan (Main Menu, Programs, System Tools, Sona Fan, or sona-fan) shows in
+one window how hot the computer is, how fast its fan turns, how full the
+battery is and how good it still is. Where the computer allows it, it also
+sets the fan.
+
+- Tab goes from one reading to the next, and each is said as one sentence,
+  such as "Your computer is hot. Temperature: 84 percent, 183 degrees
+  Fahrenheit." 100 percent is the heat at which the computer has to protect
+  itself. F5 says everything as it is now. The numbers change all the time,
+  but nothing is said by itself then.
+- The fan: Automatic (the computer decides), Faster (more air whenever it
+  gets hot), Full speed, and on some computers a speed of your own. Cool
+  down now is full speed until the computer is cool. What you chose goes on
+  when the window is closed, and after a restart.
+- When the computer gets too hot, Sona Fan says so, and the fan goes to full
+  speed, whatever you chose.
+- Less heat lets the processor work a little slower, so the computer stays
+  cooler. This also works where no program can set the fan, as some
+  computers lock it.
+- On a desktop computer, Linux often doesn't see the fans by itself. Then
+  the button Look for the fans finds them. It asks first.
+- Laptops made by MSI and ThinkPads need a driver or a setting besides:
+  Sona Manager's Hardware category offers it, when it is missing.
+- With a water cooling that tells Linux how full its tank is (the Leakshield
+  by Aqua Computer), you hear when 20 percent are left, and again at every 5
+  percent below that. From 1 percent down a message says that the tank needs
+  to be refilled before the computer overheats. This also works while the
+  window is closed. Other water coolings tell the computer nothing.
+
+F1 in the window says more, and so does its README, in
+/run/current-system/sw/share/doc/sona-fan. In a terminal, sona-fan --text
+prints everything. To take it off: Sona Manager, Installed Programs, or
+sona remove sona-fan.
 
 
 Maker Tuning: your computer's own sound settings from its maker

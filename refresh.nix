@@ -108,6 +108,8 @@ let
     purple-desserts = app "purple-desserts";
     storyshelf = app "storyshelf";
     sona-magnifier = app "sona-magnifier";
+    # Its helper and its warnings are tested as it is built (its Makefile).
+    sona-fan = app "sona-fan";
     sona-virtual-machines = app "sona-virtual-machines";
     # The core's own proof (a whole Sona that speaks) is always made.
     nixpkgs = elsewhere;

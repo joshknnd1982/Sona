@@ -370,7 +370,32 @@ def failed_firmware():
 UNIT_DIRS = ("/etc/systemd/system", "/usr/lib/systemd/system", "/lib/systemd/system")
 
 
-def findings(sysfs="/sys", have_command=None, have_unit=None):
+def set_up_here():
+    """What is in this computer's /etc/nixos/sona-hardware.json already."""
+    import json
+    try:
+        with open("/etc/nixos/sona-hardware.json") as f:
+            config = json.load(f)
+    except (OSError, ValueError):
+        return {}
+    return config if isinstance(config, dict) else {}
+
+
+def fans_locked(sysfs="/sys"):
+    """The switch that Sona Fan needs to set the fan of this laptop
+    ("msi-fan" or "thinkpad-fan"), or None. Linux's own driver msi-ec can't
+    set the fan of MSI's laptops; the one from outside of Linux, which has
+    the same name, can. The driver for ThinkPads only does it when it is
+    told that it may."""
+    if (read(os.path.join(sysfs, "class/dmi/id/sys_vendor")).lower().startswith("micro-star") and is_laptop(sysfs)
+            and not os.path.exists(os.path.join(sysfs, "devices/platform/msi-ec/cooler_boost"))):
+        return "msi-fan"
+    if read(os.path.join(sysfs, "module/thinkpad_acpi/parameters/fan_control")) == "N":
+        return "thinkpad-fan"
+    return None
+
+
+def findings(sysfs="/sys", have_command=None, have_unit=None, set_up=None):
     """What Sona Manager's Hardware category reports: a list of dicts with
     id, title (what's wrong, in plain words), fix (what the fix does), and
     config (what goes into /etc/nixos/sona-hardware.json; None when the
@@ -412,6 +437,17 @@ def findings(sysfs="/sys", have_command=None, have_unit=None):
                     "Wi-Fi), but it's the only driver for this card. A USB Wi-Fi "
                     "adapter is the safer choice.",
                     "config": {"broadcom-wl": True}})
+    # Only where Sona Fan is installed, and only once: the driver doesn't know
+    # every MSI laptop, and there is nothing more to set up then.
+    fan = fans_locked(sysfs) if not vm and have_unit("sona-fan.service") else None
+    if fan in (set_up_here() if set_up is None else set_up):
+        fan = None
+    if fan == "msi-fan":
+        out.append({"id": fan, "title": "Sona Fan can't set the fan of this MSI laptop, because "
+                    "the driver for that isn't set up.",
+                    "fix": "Set up the driver msi-ec. It knows many MSI laptops, but not all: after "
+                    "the restart, Sona Fan says whether it can set the fan.",
+                    "config": {fan: True}})
     for finding in out:
         if locked:
             finding["title"] += " Secure Boot, which is on, refuses that driver."
@@ -423,6 +459,11 @@ def findings(sysfs="/sys", have_command=None, have_unit=None):
                                "starts with Secure Boot on. Don't do this if Sona started here "
                                "only with Ubuntu's kernel: the computer would not start any more.")
             finding["config"]["secure-boot"] = False
+    # (Linux's own driver, so Secure Boot doesn't mind.)
+    if fan == "thinkpad-fan":
+        out.append({"id": fan, "title": "Sona Fan can't set the fan of this ThinkPad, because "
+                    "Linux's driver for ThinkPads isn't allowed to.",
+                    "fix": "Allow that driver to set the fan.", "config": {fan: True}})
     guest = GUESTS.get(vm)
     if guest and not have_command(guest["command"]) and not (
             guest.get("unit") and have_unit(guest["unit"])):

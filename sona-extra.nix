@@ -16,7 +16,9 @@
 #                             "drives": { "UUID": { "folder": "/media/Photos",
 #                               "kind": "ext4", "options": [ ... ], ... } },
 #                             drives inside the computer opened at every
-#                             start (Disk Space, Drives)
+#                             start (Disk Space, Drives), and "msi-fan" and
+#                             "thinkpad-fan": what Sona Fan needs to set the
+#                             fan of those laptops
 #
 # flake.nix uses it like this:
 #   (import ./sona-extra.nix { dir = ./.; })
@@ -103,6 +105,14 @@ in
       # NixOS marks it insecure; the Hardware category says so before this.
       nixpkgs.config.permittedInsecurePackages = [ kernel.broadcom_sta.name ];
     })
+    # What Sona Fan needs to set the fan of a laptop made by MSI (a driver from
+    # outside of Linux), and of a ThinkPad (an option of Linux's own driver).
+    ++ lib.optional (hardware.msi-fan or false) (lib.mkIf (!secureBoot) {
+      programs.sona-fan.msiLaptop = true;
+    })
+    ++ lib.optional (hardware.thinkpad-fan or false) {
+      programs.sona-fan.thinkpad = true;
+    }
     ++ lib.optional (hardware.vmware-guest or false) {
       virtualisation.vmware.guest.enable = true;
     }
