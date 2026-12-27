@@ -518,6 +518,29 @@ def save_apps(apps, path=APPS_FILE):
     write_file(path, json.dumps(sorted(set(apps)), indent=2) + "\n")
 
 
+# The programs on that list which the system was built without, because NixOS
+# can't build them (programFor in sona-tools.nix leaves them out, so that they
+# never stop an update).
+LEFT_OUT_STATE = "/etc/sona/left-out.json"
+LEFT_OUT = "on your list, but it can't be installed now"
+
+
+def left_out(system=""):
+    """The added programs that were left out of the running system, or of the
+    one given (a folder, as "/nix/var/nix/profiles/system")."""
+    if on_arch():
+        return []
+    names = load_json(system + LEFT_OUT_STATE, [])
+    return [n for n in names if isinstance(n, str)] if isinstance(names, list) else []
+
+
+def left_out_words(names):
+    one = len(names) == 1
+    return (f"{' and '.join(names)} can't be installed now. NixOS can't build "
+            f"{'it' if one else 'them'}: {'it' if one else 'each of them'}, or a part it "
+            "needs, is marked as broken or unsafe, or has been taken out of NixOS.")
+
+
 def search(words):
     """Rank native packages consistently across distributions."""
     found = backend.search(words)
@@ -1170,7 +1193,8 @@ def do_add(names, log):
     removed = load_removed()
     added = load_added()
     programs = removable_programs()
-    new, back, back_raw = [], {}, []
+    new, back, back_raw, waiting = [], {}, [], []
+    not_built = left_out()
     for n in names:
         p = removable(n, programs)
         if p is not None:
@@ -1180,6 +1204,9 @@ def do_add(names, log):
                 log(f"{p['name']} is already installed.")
         elif n in removed:
             back_raw.append(n)
+        elif n in apps and n in not_built:
+            waiting.append(n)
+            log(left_out_words([n]))
         elif n in apps:
             log(f"{n} is already installed.")
         elif not exists(n):
@@ -1188,6 +1215,9 @@ def do_add(names, log):
         else:
             new.append(n)
     if not new and not back and not back_raw:
+        if waiting:
+            raise RuntimeError(left_out_words(waiting) + " It stays on your list, and comes "
+                               "with an update once NixOS can build it again.")
         return "Nothing to add."
     restoring = set(back_raw).union(*(program_names(p) for p in back.values()))
     new_removed = [r for r in removed if r not in restoring]
@@ -1203,10 +1233,20 @@ def do_add(names, log):
         )
     else:
         prog_arg = (removed, new_removed)
-    done = ", ".join([p["name"] for p in back.values()] + back_raw + new)
-    return change(apps, apps + new, log,
-                  f"Installed: {done}. Programs with a window are in the menu.",
-                  prog_arg)
+    change(apps, apps + new, log, "", prog_arg)
+    # The build leaves out what NixOS can't build, and works. Such a program
+    # isn't installed, so it doesn't stay on the list, and that is said.
+    # (The new system is asked: it may only start at the next restart.)
+    not_built = left_out(SYSTEM_PROFILE)
+    missing = [n for n in new if n in not_built]
+    if missing:
+        save_apps(a for a in load_apps() if a not in missing)
+    done = ", ".join([p["name"] for p in back.values()] + back_raw
+                     + [n for n in new if n not in missing])
+    if missing and not done:
+        raise RuntimeError(left_out_words(missing) + " Nothing was installed.")
+    return (f"Installed: {done}. Programs with a window are in the menu."
+            + (f" Not installed: {left_out_words(missing)}" if missing else ""))
 
 
 def do_remove(names, log):
@@ -1413,6 +1453,11 @@ def update_report(old_nodes, new_nodes, old_system, new_system, log):
     said = []
     if parts:
         said.append("New versions of: " + ", ".join(parts) + ".")
+    # A program that somebody added and that NixOS stopped building is gone
+    # from the new system.
+    gone = [n for n in left_out(new_system) if n not in left_out(old_system)]
+    if gone:
+        said.append("Left out of this version: " + left_out_words(gone))
     news = sona_news(old_nodes, new_nodes) if "Sona" in parts else []
     if news:
         said.append("New in Sona: " + " ".join(news[:4])
@@ -6694,6 +6739,7 @@ def popular(include_core=False):
     """(category, action name, label, description, state) for Popular Software."""
     state = load_json(POPULAR_STATE, {})
     apps = set(load_apps())
+    not_built = left_out()
     installed = {i[0]: i for i in installed_programs()}
     programs = removable_programs()
     services = {} if on_arch() else {n: on for n, on, _, _ in all_services()}
@@ -6704,7 +6750,7 @@ def popular(include_core=False):
         if attr.startswith("service:"):
             st = "on" if services.get(attr.removeprefix("service:")) else "off"
         elif attr in apps:
-            st = "installed by you"
+            st = LEFT_OUT if attr in not_built else "installed by you"
         else:
             pkg = state.get(attr)
             short = pkg if isinstance(pkg, str) else attr.rsplit(".", 1)[-1]
@@ -7252,9 +7298,11 @@ def installed_rows(words=(), mine_only=False, include_core=False):
              and (i[2] or include_core or not is_core_package(i[0]))
              and all(w in (i[0] + " " + i[3]).lower() for w in words)]
 
+    not_built = left_out()
+
     def state(name, added):
         if added:
-            return "added by you"
+            return LEFT_OUT if name in not_built else "added by you"
         p = removable(name)
         if p is not None and p.get("removed"):
             return removable_state(p)
@@ -19748,6 +19796,8 @@ def run_gui(update=False, tab=None, fix=None):
                               self.after_popular)
             elif st == "installed by you":
                 self.say(f"{label} is already installed. Delete uninstalls it.")
+            elif st == LEFT_OUT:
+                self.say(f"{left_out_words([label])} Delete takes it off your list.")
             else:
                 self.toggle_pick(self.sw_list, name, label)
 
@@ -19768,7 +19818,7 @@ def run_gui(update=False, tab=None, fix=None):
                     p or {"id": name, "name": label, "installed": True},
                     self.after_remove_part)
                 return
-            if st != "installed by you":
+            if st not in ("installed by you", LEFT_OUT):
                 self.say(f"{label} is not installed.")
                 return
             if self.free() and self.need_installed() and self.ask(f"Uninstall {label}?"):
@@ -22218,7 +22268,7 @@ def run_gui(update=False, tab=None, fix=None):
             if row.get("popular"):
                 cat, name, label, desc, st = row["popular"]
                 if (name.startswith("service:") or st.startswith("not available")
-                        or st in (CORE_LABEL, REMOVABLE, "installed by you")
+                        or st in (CORE_LABEL, REMOVABLE, "installed by you", LEFT_OUT)
                         or st.startswith("removed, but kept")):
                     self.popular_selected(row)
                     return

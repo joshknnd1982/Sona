@@ -10,6 +10,12 @@ says.
 December 26, 2026
 -----------------
 
+- When a program can't be installed because NixOS can't build it at the
+  moment, Sona Manager says so. Until now it said "Installed", and listed
+  the program among yours, but it was nowhere on the computer (SeaDrive was
+  one). If you have such a program on your list, Installed Programs now
+  says that it can't be installed now. And an update that has to leave one
+  of your programs out says which one.
 - Sona can start with Secure Boot on. Secure Boot is a lock in the firmware
   of nearly every PC, and until now it had to be switched off for Sona, in
   a setup screen that doesn't talk. With it on, Sona uses the start files
