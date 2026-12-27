@@ -32,6 +32,9 @@
     enable = true;
     # The same hardware finder the Calamares installer uses.
     hardwareScript = ./installer/sona-hardware.py;
+    # The full disc (mega-iso.nix) has everything, so nobody is asked for the
+    # internet then.
+    offline = config.sona.fullDisc;
   };
 
   networking.hostName = "sona-live";

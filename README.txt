@@ -740,29 +740,43 @@ https://github.com/sona-linux/sona-linux-installer/releases.
 
 1. Run SonaLinuxInstaller.exe and say yes when Windows asks to let it make
    changes. It checks the computer and says plainly what is in the way:
-   it needs a UEFI computer with a GPT disk, Secure Boot off (a sighted
-   helper switches it off in the firmware settings; the program can
-   restart straight into them), the charger plugged in, the internet for
-   the download, and about 7 GB free on drive C.
-2. Choose "Next to Windows" (pick how many gigabytes Sona gets, at least
+   it needs a UEFI computer with a GPT disk, the charger plugged in, and
+   the internet for the download.
+2. Choose which image of Sona it downloads. It says which one suits your
+   computer, and what is in the way of the others:
+   - The regular image, about 5 GB. It needs the internet for the download
+     and again while Sona installs, and Secure Boot off.
+   - The full image, about 11 GB. Once it is downloaded, Sona installs
+     without the internet. It needs Secure Boot off too.
+   - The Secure Boot image, about 5 GB, for computers on which Secure Boot
+     stays on. It may or may not start on yours: that depends on the
+     firmware its maker put in. If you hear nothing for five minutes, hold
+     the power button to switch the computer off, and switch it on again:
+     Windows starts as before. It needs the internet while Sona installs.
+   Drive C needs about 7 GB free for the smaller ones, and about 13 GB for
+   the full one. For the first two, a sighted helper can switch Secure Boot
+   off in the firmware settings; the program can restart straight into them.
+3. Choose "Next to Windows" (pick how many gigabytes Sona gets, at least
    40) or "Replace Windows" (it asks twice, naming the disk, and offers to
    copy your Documents, Desktop, Music, Pictures, Videos and Downloads to
    a USB drive first). Then your user name, password and computer name.
    If Windows is on Wi-Fi, it offers to carry that network over to Sona.
-3. It downloads Sona's install disc (about 5 GB, from sonalinux.com) and
+4. It downloads that image from sonalinux.com and
    checks its fingerprint, reads you a summary, and only then changes
-   anything: it shrinks drive C with Windows' own tools, makes a 6 GB
-   partition called SONAWIN, copies the disc onto it, deletes the download
+   anything: it shrinks drive C with Windows' own tools, makes a
+   partition called SONAWIN (6 GB, or 12 GB for the full image), copies the disc onto it, deletes the download
    from drive C, and adds a startup entry used once. If anything goes
    wrong before the restart, it puts everything back.
-4. The computer restarts into the install disc, which starts as from a
+5. The computer restarts into the install disc, which starts as from a
    USB stick: the Sona desktop with Linda talking. Instead of the usual
    installer, a window opens that says what is going to happen and gives
    you 30 seconds to press Escape and stop before anything is changed.
    Then Sona installs from that partition by itself, says how far it is,
    and restarts into Sona. The newest Sona comes from the internet, so
    the disc connects first, by cable or to the Wi-Fi network carried over
-   from Windows; with no internet it stops before changing anything.
+   from Windows; with no internet it stops before changing anything. (The
+   full image asks for no internet. It installs the Sona that is on it, and
+   the first update brings what is newer.)
 5. At Sona's first start, the SONAWIN partition is removed and Sona gets
    its space. (It can't go sooner: the install runs from it.)
 
@@ -808,10 +822,10 @@ is nothing to set up in the firmware, and old PCs can do it too, also one
 of 2014 that never got an update of its firmware. All the rest is the same
 Sona, with the same updates.
 
-Installing it: the disc for this is sona-secure-boot.iso. It is not on
-sonalinux.com yet. With Nix, this makes it:
-
-    nix build github:sona-linux/Sona#sona-secure-boot-iso
+Installing it: the disc for this is
+https://sonalinux.com/sona-secure-boot.iso (about 5 GB). From Windows, choose
+the Secure Boot image in the Sona Linux Installer ("Installing from Windows,
+without a USB stick", above).
 
 It is for every 64 bit PC: with Secure Boot on, with Secure Boot off, and
 for older ones without UEFI. Two beeps say that it has started (on

@@ -85,12 +85,13 @@
     <a class="button" href="https://sonalinux.com/sona.iso">Download Sona (about 5 GB)</a>
   </p>
   <p>Or the full disc: <a href="https://sonalinux.com/sona-full.iso">Download Sona, full disc (about 11 GB)</a>. It carries every program of Full Sona and NVIDIA's graphics drivers, so installing Full Sona needs no internet, and NVIDIA graphics work from the first start. The regular disc fetches Full Sona's programs while installing, and offers NVIDIA's driver after installing.</p>
+  <p>If Secure Boot is on and stays on: <a href="https://sonalinux.com/sona-secure-boot.iso">Download Sona, Secure Boot disc (about 5 GB)</a>. It may or may not start on your computer, because that depends on the firmware its maker put in. It needs the internet while installing, and NVIDIA's own driver does not work with it. The <a href="manual/secure-boot.html">manual's page on Secure Boot</a> says more.</p>
   <p id="disc-made" hidden></p>
   <p>Read the <a href="manual/">Sona Manual</a>, one topic per page, or see <a href="whats-new.html">what's new in Sona</a>, newest first.</p>
   <p>This is a disk image (an ISO file) for a 64-bit PC or an Intel Mac. You can try Sona from it before you install. Installing needs an internet connection, by network cable or Wi-Fi; the installer helps you join a Wi-Fi network first. After it downloads, write it to a USB stick that is 16 GB or larger (see the next section).</p>
   <div class="panel">
     <h3>Check the download (optional)</h3>
-    <p>If you want to be sure the file arrived whole, compare it with the checksum file, <a href="https://sonalinux.com/sona.iso.sha256">sona.iso.sha256</a> (for the full disc, <a href="https://sonalinux.com/sona-full.iso.sha256">sona-full.iso.sha256</a>).</p>
+    <p>If you want to be sure the file arrived whole, compare it with the checksum file, <a href="https://sonalinux.com/sona.iso.sha256">sona.iso.sha256</a> (for the full disc, <a href="https://sonalinux.com/sona-full.iso.sha256">sona-full.iso.sha256</a>, and for the Secure Boot disc, <a href="https://sonalinux.com/sona-secure-boot.iso.sha256">sona-secure-boot.iso.sha256</a>).</p>
     <p>On Linux or Mac, run <code>sha256sum</code> (or <code>shasum -a 256</code>) on the file and compare.</p>
   </div>
 </section>
@@ -103,9 +104,16 @@
   </p>
   <ol>
     <li>Open SonaLinuxInstaller.exe and say yes when Windows asks to let it make changes. Windows may first warn that the program is not recognised; choose More info, then Run anyway.</li>
-    <li>It checks the computer and says plainly what is in the way. It needs a UEFI computer with Secure Boot off (a sighted helper switches it off in the firmware settings), the charger plugged in, the internet, and about 7 GB free on drive C.</li>
+    <li>It checks the computer and says plainly what is in the way. It needs a UEFI computer, the charger plugged in, and the internet for the download.</li>
+    <li>Choose which image of Sona it downloads. It suggests one for your computer.
+      <ul>
+        <li>Regular, about 5 GB. It needs the internet while installing too, and Secure Boot off.</li>
+        <li>Full, about 11 GB. Once it is downloaded, Sona installs without the internet. It needs Secure Boot off too.</li>
+        <li>Secure Boot, about 5 GB, for computers on which Secure Boot stays on. It may or may not start on your computer, because that depends on its firmware. If you hear nothing for five minutes, switch the computer off and on again, and Windows starts as before. It needs the internet while installing.</li>
+      </ul>
+    </li>
     <li>Choose Next to Windows (and how much space Sona gets, at least 40 GB) or Replace Windows. Then your name, user name, password and computer name. If Windows is on Wi-Fi, it can carry that network over to Sona.</li>
-    <li>It downloads Sona (about 5 GB), checks it, and reads you a summary. Nothing changes until you press Install and say yes.</li>
+    <li>It downloads that image, checks it, and reads you a summary. Nothing changes until you press Install and say yes.</li>
     <li>The computer restarts into Sona, with Linda talking. You get 30 seconds to press Escape and stop. Then Sona installs by itself, says how far it is, and restarts into your new Sona.</li>
   </ol>
   <p>Before replacing Windows, it offers to copy your documents, music and pictures to a USB drive. If anything goes wrong before the restart, it puts everything back as it was. This installer is new: if it gives you trouble, the USB stick way below always works.</p>

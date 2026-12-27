@@ -56,6 +56,10 @@ let
     cp ${./installer/flake.nix} $dest/flake.nix
     cp ${pkgs.writeText "flake.lock" (builtins.toJSON installLock)} $dest/flake.lock
     cp ${./README.txt} $dest/README.txt
+    # Which programs Full Sona has. The Sona Linux Installer for Windows takes
+    # it from here. (The installer's own window writes it itself, for Full or
+    # Minimal Sona: patch-calamares.py.)
+    cp ${./installer/full-sona.json} $dest/sona-programs.json
   '';
 
   # nixos-install, with the newest Sona. Not only for the installer's own

@@ -9,6 +9,10 @@
 #   kernel. All is as on the regular disc from then on.
 # - On a PC without UEFI, the disc starts as the regular one does (isolinux).
 #
+# Started from Windows (the Sona Linux Installer), it is always shim, GRUB and
+# Ubuntu's kernel, with Secure Boot on or off: whoever wants another one takes
+# another disc there.
+#
 # GRUB itself says which it is: it sets "lockdown" when Secure Boot holds it
 # to signed files. The installer then sets the new computer up in the same way
 # (installer/sona-hardware.py writes "secure-boot" for installed.nix).
@@ -16,6 +20,15 @@
 let
   ubuntu = import ./ubuntu.nix { inherit lib pkgs; };
   signed = config.specialisation.secure-boot.configuration;
+
+  # A system that Secure Boot lets start.
+  onUbuntusKernel = {
+    boot.kernelPackages = lib.mkForce ubuntu.packages;
+    # Nothing here may bring a module that isn't signed. Broadcom's wl isn't
+    # (broadcom-wifi.nix), so the free drivers keep the Wi-Fi cards.
+    boot.extraModulePackages = lib.mkForce [ ];
+    systemd.services.sona-broadcom-wifi.enable = lib.mkForce false;
+  };
 
   # Where NixOS puts a system's kernel and initrd on the disc.
   onDisc = package: file: "/boot/${package}/${file}";
@@ -157,19 +170,22 @@ in
       ];
   };
 
-  config = {
-    image.baseName = lib.mkOverride 40 "sona-secure-boot";
+  config = lib.mkMerge [
+    {
+      image.baseName = lib.mkOverride 40 "sona-secure-boot";
 
-    specialisation.secure-boot.configuration = {
-      isoImage.configurationName = "with Ubuntu's kernel";
-      boot.kernelPackages = lib.mkForce ubuntu.packages;
-      # Nothing here may bring a module that isn't signed. Broadcom's wl isn't
-      # (broadcom-wifi.nix), so the free drivers keep the Wi-Fi cards.
-      boot.extraModulePackages = lib.mkForce [ ];
-      systemd.services.sona-broadcom-wifi.enable = lib.mkForce false;
-    };
+      specialisation.secure-boot = lib.mkIf (!config.sona.fromWindows.started) {
+        configuration = {
+          imports = [ onUbuntusKernel ];
+          isoImage.configurationName = "with Ubuntu's kernel";
+        };
+      };
 
-    # So that installing with Secure Boot on needs no download from Ubuntu.
-    isoImage.storeContents = [ ubuntu.loader ];
-  };
+      # So that installing with Secure Boot on needs no download from Ubuntu.
+      isoImage.storeContents = [ ubuntu.loader ];
+
+      sona.fromWindows.signedLoader = ubuntu.loader;
+    }
+    (lib.mkIf config.sona.fromWindows.started onUbuntusKernel)
+  ];
 }

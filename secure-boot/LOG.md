@@ -80,6 +80,11 @@ five kinds, about 45 minutes:
     python3 secure-boot/test-live.py /tmp/disc/iso/sona-secure-boot.iso NEW-FOLDER
     python3 secure-boot/test-install.py /tmp/disc/iso/sona-secure-boot.iso NEW-FOLDER
 
+The disc as the Sona Linux Installer for Windows puts it on a partition of the
+PC's own disk, and installing from there. It takes each of the three discs:
+
+    python3 secure-boot/test-from-windows.py /tmp/disc/iso/sona-secure-boot.iso NEW-FOLDER [next|replace] [start]
+
 Whether Ubuntu has something newer (the daily version refresh asks the same,
 and starts it with Secure Boot on before it takes it):
 
@@ -126,10 +131,6 @@ All on December 26, 2026, in hidden machines (QEMU, KVM, OVMF):
   takes a new GRUB when there is one. Then a new disc has to be made too.
 - PCs with a 64 bit processor and 32 bit UEFI (cheap tablets of about 2014).
   The regular disc doesn't start there either.
-- The program that installs Sona from Windows
-  (github.com/sona-linux/sona-linux-installer) copies the regular disc's
-  start file, so it still asks for Secure Boot to be switched off. With this
-  disc it wouldn't have to, and nobody would need the setup screen.
 - NVIDIA's own driver and Broadcom's wl. Ubuntu signs modules for NVIDIA's
   cards; Sona doesn't take them yet. wl would need a key of Sona's own,
   which each person had to let in, on a screen that doesn't talk.
