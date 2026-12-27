@@ -7,15 +7,15 @@
       "version": "1.0.0"
     },
     "by-faith-not-by-sight": {
-      "hash": "sha256-Fi2mVKu37tBWsFvmGjC+nQoy3hJbMYA37aXcuQWrXw0=",
+      "hash": "sha256-+CHbn1xm3MGoIIgpjMRzkaBPn8iqCc94r9a21owsnog=",
       "repo": "sona-groop/by-faith-not-by-sight",
-      "rev": "712c03a8270da371f4d63ffce72296e5c999e1ba",
-      "version": "1.5.2"
+      "rev": "2f0d2bb96d73401408c59b5913306736c56c9b28",
+      "version": "2.1.1"
     },
     "dice-dash-party": {
-      "hash": "sha256-mnwYHxvYs0S2Po53BPB8lr3pbeBy2LUqihUII49JI2U=",
+      "hash": "sha256-ow5yr6G8pd6wIAcB2vkFkcS0iOeDG53YG3Lo0WPGrQs=",
       "repo": "sona-groop/dice-dash-party",
-      "rev": "a039ecfd4c5b8404b8b068f52ce5f5541d94e0ad",
+      "rev": "98c83333f13772c013f8e60e064eaa56663cb9e2",
       "version": "1.1.0"
     },
     "fun-with-language": {
@@ -25,21 +25,21 @@
       "version": "1.2.0"
     },
     "gypsy-princess-rescue": {
-      "hash": "sha256-Jogk1nuM41XJ7Ss08jUEZUQHAOGdDGpIqA13hwY6nMU=",
+      "hash": "sha256-d8paA+R2vRfxmkN47UkUJANA+pACXLFNC60YsV1ShBc=",
       "repo": "sona-groop/gypsy-princess-rescue",
-      "rev": "df1d545a58c4384fdad432f7bf4733e5da283c56",
+      "rev": "8a7b5f09fd2e95046914a17a2302694414845bd0",
       "version": "3.3.0"
     },
     "health-access": {
-      "hash": "sha256-ZW3o4SphoSFDY1/3p998TMvmg8JFOtp75/0Lr5iqXNU=",
+      "hash": "sha256-ihoxGswUFTW26IBfEe2N+Gh2RY6KUbcmM/QrCoeZ4/k=",
       "repo": "sona-groop/health-access",
-      "rev": "22b53f58c56fb7ecb5e36fd2309b8f827fc8c415",
-      "version": "22b53f5"
+      "rev": "12ddac7a26a76044fe0e0d091c3a7781cbbdc4c2",
+      "version": "12ddac7"
     },
     "museum-mystery": {
-      "hash": "sha256-+DitkEmNvvdz+B5Dl4B5SmHUAqacbkdJW5ZHTAZJkU8=",
+      "hash": "sha256-QMpsvPUT1shL817scZmk0eRl+rNv7GJ04pBsMfc1Arc=",
       "repo": "sona-groop/museum-mystery",
-      "rev": "215388ed6311cb887ead914082b85d4a7f874d0d",
+      "rev": "0de4d32a536b3025f81a631c8621152ebcbffa0b",
       "version": "1.1.0"
     },
     "orca-bridge": {
@@ -49,87 +49,87 @@
       "version": "1.0.0"
     },
     "pink-rainbows-fantasy": {
-      "hash": "sha256-addZfq+GdaORiiE85+iW2zXWTB77tZVS4O/kcpu1gv0=",
+      "hash": "sha256-ISfWcdSNCwqtvmtVnIXkiWPNcpFeebNA2xlMklJxgdE=",
       "repo": "sona-groop/pink-rainbows-fantasy",
-      "rev": "72cbc82250619b2c0d9119b5e21d1863c17463d2",
+      "rev": "17dce692cd2ba8d80c88a6f6391be6862c9c4fd6",
       "version": "1.3.1"
     },
     "sona-arcade": {
-      "hash": "sha256-/viskSISPVxYMzFgQUJ3Ayiq3Xs7dFZcYTykjlt9G/Y=",
+      "hash": "sha256-JAN2Q6ZQNZJxseIgLoSuRaL4khlGEeacGPEsq4Gj4do=",
       "repo": "sona-groop/sona-arcade",
-      "rev": "40cee56467a680db98a5fb2b76fb2373c28ce903",
+      "rev": "76f405377deff99aa9bd05438d944846377b2b46",
       "version": "1.5.0"
     },
     "sona-education": {
-      "hash": "sha256-kXEJ6lU5wMOrRCXIg+0DUvTRUTRHB9Q2YEWSCWiWogQ=",
+      "hash": "sha256-pW08GdwxlU/1KWlXrZ4i6S8diBL8c403M+Z5N0pH4gc=",
       "repo": "sona-groop/sona-education",
-      "rev": "22ef540e92e4a0a594842c1ce52c113063fe9516",
+      "rev": "e54262dea9c7a2c24146f177be7e414f0b3ea4f0",
       "version": "1.1.1"
     },
     "sona-education-2": {
-      "hash": "sha256-gAh+KVWtwWy1XGCYEfYF4d+PZ5qa79M32MWrb1vKaNg=",
+      "hash": "sha256-aacdaGezEZU68B3VvstGivqDJEBPLbUy+495ZyX2tbk=",
       "repo": "sona-groop/sona-education-2",
-      "rev": "e441b13c8e1c7c3c1ded8e6742414344bc27e6a1",
+      "rev": "c6f3a9b2f3b11a3df596f39e3d47128289eec5da",
       "version": "1.3.0"
     },
     "sona-education-3": {
-      "hash": "sha256-f7Lka247HD1xowh2tuAxjxmu7gQ4Fkdum672jmZxOXM=",
+      "hash": "sha256-0cfgZ6oIdlB19Ky0PVe9xArcPTknT1PQkK3cXKqzCRQ=",
       "repo": "sona-groop/sona-education-3",
-      "rev": "1294ea41d3ca23453129d385fed7256e682c7344",
+      "rev": "6f278c89d95d6665935454e86fba8d41bd847058",
       "version": "1.0.0"
     },
     "sona-kids-education": {
-      "hash": "sha256-r0IDdtEdhmke3yKBvlfwvjNI8JnM1gwVaCseFXFklWg=",
+      "hash": "sha256-ESn1lHHrl2vcvpyLC1FqMtCwFPxoODuyGi9Conk3h8k=",
       "repo": "sona-groop/sona-kids-education",
-      "rev": "f529a6b11357630db3dd07763a6648e0f4b85626",
+      "rev": "7c1743bcb8d894088a72e2b49a0c10aebe6fdf7c",
       "version": "1.9.0"
     },
     "sona-kids-storybook": {
-      "hash": "sha256-gmEHP0rXaEw6Qgk51mrQb58xxdYA5KfcfbSWfJCfAvY=",
+      "hash": "sha256-sYeFfiW/icZLGrNF2T7kz+ktklfZORyqSgNrrKN+slU=",
       "repo": "sona-groop/sona-kids-storybook",
-      "rev": "12ec99b642ddfc25f88fb73035a8e43b7acbb912",
+      "rev": "6c7823aa4f64d5472a56057b5b9cf1ec79a05b44",
       "version": "1.1.0"
     },
     "sona-kids-tv": {
-      "hash": "sha256-9yW5JlQsVJtGyqB+9y+KYdH5mNHgQFctqqXWHuBoIxI=",
+      "hash": "sha256-vZwdlWK7MT1Y6SyzEzvk7ZYlmaRBBiidvo8PqkP65DY=",
       "repo": "sona-groop/sona-kids-tv",
-      "rev": "75047e2801e47c5784507cceeb51c9e5fd9f7cda",
+      "rev": "61ba2252c89b1eb1e9635712acfdc24ef6537c2f",
       "version": "1.4.0"
     },
     "sona-quiz": {
-      "hash": "sha256-XCB0W7tcA3fK0IovRLfUZfMzX7PsBADmSvlT28iWBVk=",
+      "hash": "sha256-Ba0ML6P+Y3GY3cjpm0sqY4sRVThI+/IQ9qyIp9FFDk4=",
       "repo": "sona-groop/sona-quiz",
-      "rev": "e0cb7ccf14b1d5026f112de9cf9db0e2e35e58b1",
+      "rev": "0b0da1ce17fcd56058599008bcc73edc3bdde179",
       "version": "1.0"
     },
     "sona-telegram": {
-      "hash": "sha256-p3nZGwuKR4FBtBUASXG4zXV6QHn8FOoxAOMopzV3W3Q=",
+      "hash": "sha256-aaAPWWDC0pIt1UyM6qR11lMc0fYdSuOkWJt7m3nzvYE=",
       "repo": "sona-linux/sona-telegram",
-      "rev": "8392e5899b7f4f90a066f48c8ddf8e9f99edceb8",
+      "rev": "586d2e73265e02de509df892bcb75b1b8fe2673f",
       "version": "2.5.0"
     },
     "spell-buddy": {
-      "hash": "sha256-w7BJ1Pnc5EM+C7EBiz+YSEG1NVr6ZSKK8UQRw8ZDzbc=",
+      "hash": "sha256-QKE4QvKcxx+4O+kkCdSk1k4CSOvzm8MpCzIQZrKn1Rk=",
       "repo": "sona-groop/spell-buddy",
-      "rev": "0dace59cddce9b7b73f2250745da2a9d8133d6d5",
-      "version": "0dace59"
+      "rev": "40aaab60265f0b7279aea2f7bb271fbcdc806ef9",
+      "version": "40aaab6"
     },
     "thunder-ridge-heroes": {
-      "hash": "sha256-rKQfwRRx3qjC8As/bluog7islkaBwFkvruTGWr1gY9s=",
+      "hash": "sha256-wmjXZRbxI4yy6ugmqIA66toHipiwwNefrFyHwRKwlpo=",
       "repo": "sona-groop/thunder-ridge-heroes",
-      "rev": "985901094c6e77535b6e96ffa9989c080f58af5d",
+      "rev": "db293777abd204d5844da911b2bd1a20651c2515",
       "version": "1.0.0"
     },
     "time-for-gold-bible": {
-      "hash": "sha256-wHktIMubfv9q2Pdgi+GIpymYvDXd1q2+GSvins7C2qA=",
+      "hash": "sha256-NYSzHJkWEFdnxUlgbhlU6vAbSzJ0m3mq/auqfOI0poU=",
       "repo": "sona-groop/time-for-gold-bible",
-      "rev": "48984e754b3bcd1b22ec0f0ee90888e597f08d4c",
+      "rev": "bf28bf3225c58269a13f16839fc2f1a96ffcc36a",
       "version": "1.4.0"
     },
     "treetop-scramble": {
-      "hash": "sha256-HJrZh2kWDPrjr/1wt59IuyrfevNNozoRkFhUHgorZhE=",
+      "hash": "sha256-FrVqdFMDBazp1BJ8tZfEI0X8Da4OKqk3eKPieFgI8TI=",
       "repo": "sona-groop/treetop-scramble",
-      "rev": "dfb84b55f076cab8936f9abd8fd9efc360055a78",
+      "rev": "22b3c2f7736a26bd01f8c2a9edffd17cd2e90d72",
       "version": "1.1.0"
     },
     "uefi-settings": {
@@ -152,8 +152,8 @@
     }
   },
   "from": {
-    "lastModified": 1798305531,
-    "rev": "ac40c159d5e303b021ebf5c96e929cf1744f8eed"
+    "lastModified": 1798397965,
+    "rev": "04559896bd71628997dbfb060910b6ac60532b80"
   },
   "inputs": {
     "audiovault-desktop": {
@@ -192,11 +192,11 @@
       "rev": "29e825257a3396a3a61bb272986c51f1ec9ce5ed"
     },
     "purple-desserts": {
-      "lastModified": 1798163574,
-      "narHash": "sha256-6CdF0GjWShXHuIj+mLJ7UYeaafOLukmv1E7bXu5Rd3M=",
+      "lastModified": 1798340139,
+      "narHash": "sha256-t11pA3zyW0HKXYg1zBqnQXkIVzESJESL4Fo0/7ImXlU=",
       "owner": "sona-groop",
       "repo": "purple-desserts",
-      "rev": "c2f74f52df295fa39d10262cc788d8cfe5392d33"
+      "rev": "542d24c273ed7030555dad5c639e15782dda5cd8"
     },
     "sona-chat": {
       "lastModified": 1798106269,
@@ -220,18 +220,18 @@
       "rev": "8d8ee9312e602a2583aacc734ad951604060aadd"
     },
     "sona-media-center": {
-      "lastModified": 1797934901,
-      "narHash": "sha256-wTuggIbO72ecbSQIkaCGRD3fj+zcLQNGdGaZAtx7MjI=",
+      "lastModified": 1798340769,
+      "narHash": "sha256-NI7XFGuLLOTzwMuJe7nWD+DFc4+YyUGgw4nW3+3iZyU=",
       "owner": "sona-linux",
       "repo": "sona-media-center",
-      "rev": "3f9464256b71d87fdc43b8badf3711a4fec92ef5"
+      "rev": "1b74946be0c3e95ac1077a29eccc6ac2d435b501"
     },
     "sona-mud": {
-      "lastModified": 1797462796,
-      "narHash": "sha256-ZxPuVop43FidI01+SKDdAbiJnIkkhbtsuGtrodeWhNg=",
+      "lastModified": 1798316479,
+      "narHash": "sha256-+DTh6Oa3/vspQeQSn4vSr4JRxnoolnBDNx+e39/y/jU=",
       "owner": "sona-linux",
       "repo": "sona-mud",
-      "rev": "6d430b8a8618dfbf4072a833ad0a4e7349896037"
+      "rev": "0af2cb1f483a78243f91bd952a0eaccdddba7fe0"
     },
     "sona-studio": {
       "lastModified": 1797726108,
@@ -283,11 +283,11 @@
       "rev": "71d55daaad3e93e022c2dbfd0a301b0ee277ee2e"
     },
     "storyshelf": {
-      "lastModified": 1798163001,
-      "narHash": "sha256-VClN1+e1NRfUiE3mss27cduj4+aR0eaLYUD37JudaJE=",
+      "lastModified": 1798341361,
+      "narHash": "sha256-Ma8G0MtGhCRwpG9EXYva53vlA05mmlSngPa/G93Om8A=",
       "owner": "sona-groop",
       "repo": "storyshelf",
-      "rev": "ad85556029f82041cc445b36b514f8668d9ab952"
+      "rev": "02722657dfce9671fc954ac1051ba954a71521ea"
     },
     "talking-maps": {
       "lastModified": 1796570999,
@@ -297,11 +297,11 @@
       "rev": "43cd39e6ad1f27dcbaec16e6f34f045ea2ea12d8"
     },
     "teamtalk-bot": {
-      "lastModified": 1796619716,
-      "narHash": "sha256-iLhIP8kqx07Pej9uCR2TzS5Qj0+3ZgjwY/RlEVkq3xU=",
+      "lastModified": 1798316476,
+      "narHash": "sha256-vf3lqiCazMetltQkOaLRDlxKTPXlBDEtlA4ms5sbnoA=",
       "owner": "sona-linux",
       "repo": "teamtalk-bot",
-      "rev": "db9697d36d878cc414af27d2bade15ae8cee6d12"
+      "rev": "93177dfb13bea3359bffc8d9d0593fb1f06c4858"
     },
     "virtual-cables": {
       "lastModified": 1797634109,
@@ -313,10 +313,10 @@
   },
   "programs": {
     "antigravity-cli": {
-      "rev": "1.6.5-6315821237141504",
+      "rev": "1.6.5-4697710159331328",
       "set": {
-        "build": "6315821237141504",
-        "hash": "sha256-CvXeHk0oEV+nuGChIXqXXoAnj/x9mqxFrrVx7kspnwY=",
+        "build": "4697710159331328",
+        "hash": "sha256-l+LFVoxQh4QnPagPGRm6yKfXlMm421FELnBmOmk05Ng=",
         "version": "1.6.5"
       }
     },
@@ -458,27 +458,27 @@
       }
     },
     "open-world": {
-      "rev": "e3e0a0341c28187bb3aa4f18f81848af586c6759",
+      "rev": "a5aa8ec3c0ebf0877893e5d636d5f501d9fdbe91",
       "set": {
         "abSoundsHash": "sha256-jnAOy0AI4t9q2D4vnwZ+PICnAaez8XHMP0b1JFeAb1M=",
         "cSoundsHash": "sha256-K4yjNT4kUWTa9Ygm/wj86O7RrGcDQETBbMawEK2XLm4=",
-        "codeHash": "sha256-JSP5/6x3OJf8rnB4wTSGlJIb1T+FIuq65+sfvcORHxw=",
-        "dfSoundsHash": "sha256-wqs7yMPvKOfDQLFp/TojiETGiSnzpu1bR6rXPUQSdN0=",
+        "codeHash": "sha256-zajujJsabwI9kJVbypSp6pm5+9vJ5f/qzj5tHfwnsVw=",
+        "dfSoundsHash": "sha256-biUYBz9NSaJh3dQBa4r2pq3mkl1Ht2VgrlpdwMqSPoU=",
         "ghSoundsHash": "sha256-V38R7CX8PSFE3YbjaHs5eYeltJczDz3i1vM1hFdz26w=",
         "ilSoundsHash": "sha256-6SySpkAdbwRjfQS0SRgLejOlifhaw4/v26NWqT6MZTA=",
         "mSoundsHash": "sha256-6cvXjTZY+yQppwVAO3Sl2KMUYZO/lxsvoJ8xTlh21jU=",
         "musicSoundsHash": "sha256-O+cXw6ee3nG1vqCbiho0pJrKcr9GSOxQMpasuQGNYAU=",
         "nrSoundsHash": "sha256-v0M0546Plv4UaxEzieuGQxdOIi9nH0/b/9UUGP4g9i4=",
-        "otherSoundsHash": "sha256-4446dxj01X4nV9LKx31ToX4D21F7J/wipVUdodLkCZQ=",
+        "otherSoundsHash": "sha256-azsnWmF5tH7Mxy68/2QtKXYhMc6BJz2Leg6XWknYkJM=",
         "pSoundsHash": "sha256-t5MbHpodsS/pSwarRaTTdM4uaekE6V6ynFyO4ywCZj4=",
         "pageALSoundsHash": "sha256-4RcKDGVbnpBIFfm6BJ4PeZtwRPEI+KhXNpCC2nXjouc=",
         "pageMSoundsHash": "sha256-R0VyIMQjUQCpAIaGd2k9pAexPjWCAmXBpWrOjpmVo+g=",
         "pageRestSoundsHash": "sha256-Dv3xu25XMZBo7bXRUCFiRu8gcRkZB10Kj4F3kfwxljU=",
-        "rev": "e3e0a0341c28187bb3aa4f18f81848af586c6759",
+        "rev": "a5aa8ec3c0ebf0877893e5d636d5f501d9fdbe91",
         "sSoundsHash": "sha256-KrTPypDATG1iC7jzisBxbBJjXmHwukmbA3VoIz6syJ0=",
         "tzSoundsHash": "sha256-LF1w/fdKt832vSO3mvYNMTDPOF99oAtJzYzmR/MRc1g=",
         "vSoundsHash": "sha256-sk025XS1sgD78qjarpkKkMxvGvFHcaASea85aNs5Ocg=",
-        "version": "2.38.0"
+        "version": "2.40.0"
       }
     },
     "rsgames": {
