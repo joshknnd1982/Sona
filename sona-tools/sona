@@ -2012,6 +2012,7 @@ APPS = {
     "purple-desserts": ("Purple Desserts", ("purple-desserts",)),
     "storyshelf": ("StoryShelf", ("storyshelf",)),
     "sona-magnifier": ("Sona Magnifier", ("sona-magnifier",)),
+    "sona-fan": ("Sona Fan", ("sona-fan",)),
     "sona-virtual-machines": ("Sona Virtual Machines", ("sona-virtual-machines",)),
     "postroom": ("Postroom", ("postroom",)),
     "station": ("Station", ("station",)),
@@ -5887,6 +5888,10 @@ def drivers_that_wait(hardware):
         said += (" Broadcom's own Wi-Fi driver doesn't work with it. From the next restart on, this "
                  "computer may have no Wi-Fi, until this setting is off again. A network cable or a "
                  "USB Wi-Fi adapter works.")
+    if hardware.get("msi-fan"):
+        said += (" The driver with which Sona Fan sets the fan of this laptop doesn't work with it. From "
+                 "the next restart on, the laptop decides alone how fast its fan turns, until this "
+                 "setting is off again.")
     return said
 
 

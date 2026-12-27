@@ -226,6 +226,14 @@ means a free hidden display number such as :91 or :93, never :0.
   tells you that it can't be. Pocket TTS went in without its mirror. No
   other pull request could pass the checks then, and an update failed on
   every computer that had pocket-tts.
+- A number that changes all the time (a temperature, a speed) must be quiet
+  by itself. Linda says the new name of the thing that has the focus each
+  time it changes, so a reading that is new every two seconds never lets a
+  person listen to anything else. Leave its name as it is while the focus is
+  there, and have a key that says it fresh, as an announcement (Sona Fan:
+  F5, or Space). If a bar beside it is only there for eyes, paint it
+  yourself, in the same widget as the words: then a screen reader doesn't
+  find a bar at all.
 
 ## 3. Sound
 
@@ -948,6 +956,14 @@ a virtual machine.
 - Sound cards: null sinks in a private PipeWire (section 3).
 - Braille displays: checks/braille-standin.py and braille-client.py
   (sona-braille-test).
+- Fans, temperatures and the tank of a water cooling: a small kernel module
+  in the machine, with the names and files of the real driver (hwmon). Sona
+  Fan has two in its repository, a laptop made by MSI and a desktop computer
+  (tests/made-up-computers). Write to their parameters to make the computer
+  hot, or to let a fan refuse what it is told, as real ones do.
+- A certain model of a computer: write its name to a file in the machine, and
+  mount --bind FILE /sys/class/dmi/id/product_name
+  (its maker is sys_vendor in the same folder).
 - Computers in general: checks/hardware-test.py feeds the installer's
   hardware detection made-up laptops, desktops, NVIDIA cards old and new,
   and virtual machines.
@@ -1080,6 +1096,12 @@ a virtual machine.
   keeps display :0. The new LightDM's X server then cannot start ("server
   already running"), and after 3 tries systemd gives up (start-limit-hit),
   leaving no screen and no speech. End KDE first, or restart the computer.
+- A module for NixOS in an app's own repository (sona-fan has one) needs a
+  key, such as key = "github.com/sona-linux/sona-fan"; at its top. Somebody
+  may have had the app before Sona had it, with a copy of that module in
+  /etc/nixos. Without a key, the two copies stop every later update on that
+  computer: "The option ... is already declared". With it, NixOS takes one
+  of them. Nobody can add it later to a copy that is already out there.
 
 
 ## 8. Updates, GitHub and the store of ready-built parts
@@ -1969,6 +1991,18 @@ a virtual machine.
   program that talks to a mail or chat server. Python 3.14's imaplib
   keeps a SELECT's own "* N EXISTS" in untagged_responses (it uses get,
   not pop): clear it, or news looked for there is always "new".
+- Sona Fan: Linux loads no driver for the fan chips of most main boards, so
+  most desktop computers show no fan at all. The drivers (nct6775, it87 and
+  others) have to look for their chip, and a few computers have stopped
+  during that. Its way is good for anything that might stop a computer. A
+  person asks for it. What is about to happen is written down first, and is
+  on the disk before it happens (fsync). If the next start finds that note
+  with another /proc/sys/kernel/random/boot_id, it leaves it alone. And it
+  only counts as safe after a whole minute: a person whose computer acts
+  strangely switches it off quickly, and that looks like a good end.
+- Of all water coolings that Linux knows, only the Leakshield by Aqua
+  Computer tells how full its tank is. Its driver shows that among the fans,
+  beside the pressure and the flow ("Reservoir Filled [ml]").
 
 ## 12. Working with other AI helpers
 

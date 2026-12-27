@@ -367,7 +367,7 @@ let
 in
 {
   # Sona Manager (sona-tools.nix).
-  imports = [ ./sona-tools.nix ./reset.nix ./desktops.nix ./sona-desktop.nix ./login-screen.nix ./ready-built.nix ./braille.nix "${sonaApps.codex-access}/module.nix" ./kids.nix ./sona-programs.nix ./team-software/virtual-machines/module.nix ./secure-boot/installed.nix ./assist-login.nix ./retro-voices-module.nix ./dectalk-module.nix ./dectalk-pc-module.nix ];
+  imports = [ ./sona-tools.nix ./reset.nix ./desktops.nix ./sona-desktop.nix ./login-screen.nix ./ready-built.nix ./braille.nix "${sonaApps.codex-access}/module.nix" "${sonaApps.sona-fan}/module.nix" ./kids.nix ./sona-programs.nix ./team-software/virtual-machines/module.nix ./secure-boot/installed.nix ./assist-login.nix ./retro-voices-module.nix ./dectalk-module.nix ./dectalk-pc-module.nix ];
 
   # In a terminal, "codex" is Codex Access, which speaks, and has this Codex
   # behind it (not NixOS's own).
@@ -375,6 +375,17 @@ in
     enable = lib.mkDefault (have "codex");
     codex = lib.mkDefault codex;
   };
+
+  # ===== Heat and fans =====
+
+  # Sona Fan: how hot the computer is, its fan, its battery and the water of
+  # a water cooling. The window only reads. A system service (sona-fan) sets
+  # the fan; it ends by itself where it has nothing to do. On "Automatic" it
+  # leaves the fan to the computer, unless that gets too hot (95 percent of
+  # the heat at which the processor protects itself, for ten seconds).
+  # What some laptops need besides is in the Hardware category
+  # (installer/sona-hardware.py, sona-extra.nix).
+  programs.sona-fan.enable = lib.mkDefault (have "sona-fan");
 
   # ===== Network, time and language =====
 
@@ -1184,6 +1195,7 @@ in
     postroom-mail
     sona-media-center-app
     sona-magnifier
+    config.programs.sona-fan.package
     audiovault-desktop
     talking-maps-app
     sona-jukebox-app

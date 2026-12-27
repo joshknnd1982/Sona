@@ -103,6 +103,11 @@
     # desktop (sona-desktop.nix has its Super+Alt keys).
     sona-magnifier.url = "github:sona-linux/sona-magnifier";
     sona-magnifier.flake = false;
+    # Sona Fan: how hot the computer is, its fan, its battery and the water
+    # of a water cooling. Its module brings the system service that sets the
+    # fan (sona.nix).
+    sona-fan.url = "github:sona-linux/sona-fan";
+    sona-fan.flake = false;
     # Sona Virtual Machines: Chase's QEMU and KVM virtual machines in a
     # window made for screen readers. Offered in All Software, not
     # installed by itself (sona.nix turns on what it needs with it).
@@ -140,7 +145,7 @@
       lib = nixpkgs.lib;
 
       # The programs above that are not a core part of Sona, by name.
-      sonaApps = lib.getAttrs [ "sona-studio" "sona-mud" "sona-jukebox" "talking-maps" "audiovault-desktop" "virtual-cables" "sonobus-window" "sona-chat" "barnard-window" "teamtalk-bot" "codex-access" "coderabbit" "sound-packs" "sona-media-center" "purple-desserts" "storyshelf" "retro-tts-pack" "sona-magnifier" "sona-virtual-machines" ] inputs;
+      sonaApps = lib.getAttrs [ "sona-studio" "sona-mud" "sona-jukebox" "talking-maps" "audiovault-desktop" "virtual-cables" "sonobus-window" "sona-chat" "barnard-window" "teamtalk-bot" "codex-access" "coderabbit" "sound-packs" "sona-media-center" "purple-desserts" "storyshelf" "retro-tts-pack" "sona-magnifier" "sona-fan" "sona-virtual-machines" ] inputs;
       # The apps among the inputs: the ones a computer may update every day,
       # without waiting for the weekly release of the core (app-pins.nix,
       # "sona update apps"). Every input above that is a program of its
@@ -312,6 +317,48 @@
         # sona-vm-test's "Silence measures as silence" heard it (December
         # 25, 2026). The greeting has its own check (checks/christmas-test.py).
         environment.sessionVariables.SONA_XMAS_DATE = "07-01";
+      };
+
+      # Sona Fan with Linda, on a whole Sona that has a made-up MSI laptop in
+      # it, or a made-up desktop computer (checks/sona-fan-test.py).
+      sonaFanTest = computer: nixpkgs.lib.nixos.runTest {
+        name = "sona-fan-${computer}";
+        hostPkgs = nixpkgs.legacyPackages.x86_64-linux;
+        node.specialArgs = sonaArgs;
+        nodes.machine = { config, pkgs, ... }: {
+          imports = sonaModules { dir = ./.; users = [ "sona" ]; modules = [ testMachine ]; };
+          boot.kernelModules = [ (if computer == "laptop" then "msi-ec" else "made-up-desktop") ];
+          # What the driver of many main boards would find here.
+          boot.extraModprobeConfig = ''
+            options made-up-desktop cooled=1
+            install nct6775 ${pkgs.kmod}/bin/modprobe made-up-desktop
+          '';
+          boot.extraModulePackages = [ (config.boot.kernelPackages.callPackage "${sonaApps.sona-fan}/tests/made-up-computers" { }) ];
+          virtualisation.memorySize = 3072;
+          virtualisation.cores = 4;
+          virtualisation.diskSize = 8192;
+          virtualisation.qemu.options = [
+            "-audiodev none,id=nowhere"
+            "-device intel-hda"
+            "-device hda-output,audiodev=nowhere"
+          ];
+          environment.systemPackages = [
+            (pkgs.writeShellScriptBin "sona-test-as" ''
+              uid=$(id -u sona)
+              file=$(${pkgs.coreutils}/bin/mktemp /tmp/sona-test-as.XXXXXX)
+              {
+                echo "export DISPLAY=:0 XDG_RUNTIME_DIR=/run/user/$uid"
+                echo "export DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$uid/bus"
+                echo "rm -f $file"
+                printf '%s\n' "$1"
+              } > "$file"
+              ${pkgs.coreutils}/bin/chown sona "$file"
+              exec su - sona -c ". $file"
+            '')
+            pkgs.xdotool
+          ];
+        };
+        testScript = "COMPUTER = \"${computer}\"\n" + builtins.readFile ./checks/sona-fan-test.py;
       };
 
       # A computer set up for Sona Kids (kids.nix): a child's account "kid"
@@ -1414,6 +1461,13 @@
             };
             testScript = builtins.readFile ./checks/virtual-machines-test.py;
           };
+          # Sona Fan with Linda: Linda must read all of it, on a laptop and on
+          # a desktop computer, and the fan must do what was chosen. Not run by
+          # GitHub; by hand, one after the other:
+          #     env -u DISPLAY -u WAYLAND_DISPLAY nix build -L .#sona-fan-laptop-test
+          #     env -u DISPLAY -u WAYLAND_DISPLAY nix build -L .#sona-fan-desktop-test
+          sona-fan-laptop-test = sonaFanTest "laptop";
+          sona-fan-desktop-test = sonaFanTest "desktop";
           sona-desktop-keys-test = nixpkgs.lib.nixos.runTest {
             name = "sona-desktop-keys";
             hostPkgs = nixpkgs.legacyPackages.x86_64-linux;
@@ -1960,6 +2014,7 @@
           brailleblaster = pkgs.callPackage ./brailleblaster.nix { };
           google-voice = pkgs.callPackage ./google-voice.nix { };
           sona-magnifier = pkgs.callPackage "${sonaApps.sona-magnifier}/package.nix" { };
+          sona-fan = pkgs.callPackage "${sonaApps.sona-fan}/package.nix" { };
           sona-virtual-machines = pkgs.callPackage "${sonaApps.sona-virtual-machines}/package.nix" { };
           # CodeRabbit's command line (not free software, like Claude Code).
           coderabbit = (import nixpkgs { system = "x86_64-linux"; config.allowUnfree = true; }).callPackage "${sonaApps.coderabbit}/package.nix" { };

@@ -255,6 +255,7 @@
         "retro-tts-pack": "retro-tts-pack",
         "sona-bt-pair": "sona-bt-pair",
         "sona-chat": "sona-chat",
+        "sona-fan": "sona-fan",
         "sona-jukebox": "sona-jukebox",
         "sona-linux-installer": "sona-linux-installer",
         "sona-magnifier": "sona-magnifier",
@@ -302,6 +303,22 @@
       "original": {
         "owner": "sona-linux",
         "repo": "sona-chat",
+        "type": "github"
+      }
+    },
+    "sona-fan": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1798398167,
+        "narHash": "sha256-phkyTBUCF6n6a4/gWT74ODsgbBrz2lq5gRZat5jhNZo=",
+        "owner": "sona-linux",
+        "repo": "sona-fan",
+        "rev": "483b4f9122651177dc1c6460f5b8512a51ca4438",
+        "type": "github"
+      },
+      "original": {
+        "owner": "sona-linux",
+        "repo": "sona-fan",
         "type": "github"
       }
     },

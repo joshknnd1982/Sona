@@ -100,12 +100,12 @@ def written(sysfs, vm=""):
     return text
 
 
-def found(sysfs, vm="", commands=(), units=()):
+def found(sysfs, vm="", commands=(), units=(), set_up=()):
     """What Sona Manager's Hardware category would offer to fix."""
     hw.virtual_machine = lambda: vm
     hw.failed_firmware = lambda: []
     return {f["id"]: f for f in hw.findings(sysfs, have_command=lambda c: c in commands,
-                                            have_unit=lambda u: u in units)}
+                                            have_unit=lambda u: u in units, set_up=set_up)}
 
 
 NV, IN, AM = hw.NVIDIA, hw.INTEL, hw.AMD
@@ -426,6 +426,46 @@ in_virtualbox = found(computer(), vm="oracle")
 check("Ubuntu's kernel in a virtual machine: the guest tools leave it alone",
       in_virtualbox["virtualbox-guest"]["config"] == {"virtualbox-guest": True})
 hw.ubuntu_kernel = regular_kernel
+
+# ----- What Sona Fan needs to set the fan of some laptops -----
+FAN = ("sona-fan.service",)
+
+
+def laptop(maker, driver=False, thinkpad=None, base=None):
+    s = base or computer(chassis="10")
+    files = {"class/dmi/id/sys_vendor": maker}
+    if driver:
+        files["devices/platform/msi-ec/cooler_boost"] = "off"
+    if thinkpad:
+        files["module/thinkpad_acpi/parameters/fan_control"] = thinkpad
+    for path, text in files.items():
+        os.makedirs(os.path.dirname(os.path.join(s, path)), exist_ok=True)
+        with open(os.path.join(s, path), "w") as out:
+            out.write(text + "\n")
+    return s
+
+
+MSI = "Micro-Star International Co., Ltd."
+offered = found(laptop(MSI), units=FAN)
+check("MSI laptop: Hardware offers the driver with which Sona Fan sets its fan",
+      set(offered) == {"msi-fan"} and offered["msi-fan"]["config"] == {"msi-fan": True} and "not all" in offered["msi-fan"]["fix"], str(offered))
+for name, here, more in (
+        ("without Sona Fan", laptop(MSI), {}),
+        ("in a virtual machine", laptop(MSI), {"units": FAN, "vm": "kvm", "commands": ("qemu-ga",)}),
+        ("with that driver", laptop(MSI, driver=True), {"units": FAN}),
+        ("where it was set up, but doesn't know the model", laptop(MSI), {"units": FAN, "set_up": {"msi-fan": True}})):
+    check(f"MSI laptop {name}: nothing is offered", not found(here, **more), str(found(here, **more)))
+here = laptop("Another Maker")
+check("another laptop: nothing is offered", not found(here, units=FAN), str(found(here, units=FAN)))
+offered = found(laptop("LENOVO", thinkpad="N"), units=FAN)
+check("ThinkPad: Hardware offers to let its driver set the fan",
+      set(offered) == {"thinkpad-fan"} and offered["thinkpad-fan"]["config"] == {"thinkpad-fan": True}, str(offered))
+check("ThinkPad whose driver may: nothing is offered", not found(laptop("LENOVO", thinkpad="Y"), units=FAN))
+offered = found(laptop(MSI, base=secured(chassis="10")), units=FAN)
+check("MSI laptop with Secure Boot: Hardware says that it refuses the driver",
+      set(offered) == {"msi-fan"} and offered["msi-fan"]["config"] is None and "Secure Boot" in offered["msi-fan"]["title"], str(offered))
+check("Both switches are ones that sona-extra.nix knows",
+      all(f"hardware.{name} or false" in open(os.path.join(ROOT, "sona-extra.nix")).read() for name in ("msi-fan", "thinkpad-fan")))
 
 # What Sona Manager does with that (sona-tools/sona, do_hardware_fix), with a
 # made-up /etc/nixos, where Secure Boot was turned on in the settings.
