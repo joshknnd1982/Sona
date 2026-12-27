@@ -9,7 +9,7 @@ the disc's files on the partition SONAWIN, and is started from it.
 The disc itself says which of the three it is: the Secure Boot disc's PC is one
 as sold in 2014 with Secure Boot on, the others' has it off. The full disc's PC
 has no network at all. "start" stops when the installer has said what it is
-going to do, before anything is installed.
+going to do, before anything is installed, and listens to the recording of it.
 
 GitHub is cut off, so that the disc's own Sona is installed and not a newer one.
 What this computer's Nix store has comes from there (nix-serve). One PC of 4 GB
@@ -100,7 +100,7 @@ def make_disk(iso, folder, mode):
         "hostname": "pats-pc", "keymap": "us", "timezone": "Europe/London", "locale": "en_US.UTF-8", "wifi": None,
         # (The password is "secret".)
         "password_hash": tool("openssl", "passwd", "-6", "-salt", "abcdefgh", "secret", capture_output=True, text=True).stdout.strip(),
-        "cancel_seconds": 120}).encode()
+        "cancel_seconds": 90}).encode()
     entry = (f"title Sona installer\nsort-key 0-sona-installer\nlinux {boot['kernel']}\ninitrd {boot['initrd']}\n"
              f"options {boot['options']}\n").encode()
 
@@ -149,9 +149,15 @@ STATE = "cut -d' ' -f1 /run/sona-from-windows/state 2>/dev/null"
 
 
 def until_state(m, wanted, limit):
-    end = time.monotonic() + limit
+    end, now, answered = time.monotonic() + limit, "", time.monotonic()
     while time.monotonic() < end:
-        now = m.run(STATE)[1].strip()
+        try:
+            now = m.run(STATE)[1].strip()
+            answered = time.monotonic()
+        except (TypeError, TimeoutError):
+            # A PC of 4 GB that works out a whole Sona can be too busy to answer.
+            if time.monotonic() - answered > 600:
+                raise TimeoutError("the PC has not answered for ten minutes") from None
         if now in wanted:
             return now
         time.sleep(3)
@@ -248,7 +254,8 @@ efibootmgr -q -c -d /dev/sda -p 1 -L 'Sona installer' -l '\EFI\sona-installer\BO
                 m.turn_off()
             with pc("second") as m:
                 installed(m, f"{name}, second start", signed, mode)
-        heard = machine.heard(folder / f"{name}-installer.wav")
+        # (Not after an installation: the restart ends QEMU before it has finished the recording.)
+        heard = machine.heard(folder / f"{name}-installer.wav") if "start" in sys.argv[3:] else None
         if heard is not None:
             (out / f"{name}.txt").write_text(heard + "\n")
             check(re.search("windows", heard, re.I), f"{name}: it is heard: {heard[:200]}")
