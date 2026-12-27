@@ -21,7 +21,7 @@
 #
 # The proof is a real installation:
 #     tools/test-install-disc.py sona-full.iso full nonet
-{ config, lib, pkgs, sonaSystem, ... }:
+{ config, lib, pkgs, sonaSystem, sona-linux-installer, ... }:
 
 let
   # Two people who answered every question differently, by the names that the
@@ -161,7 +161,39 @@ let
     everything = { who = anna; kinds = [ bios encrypted otherFileSystems virtualMachines everyHardware ]; };
     nvidia = { who = otto; kinds = [ uefi encrypted (nvidia 11268 intel) ]; };
     olderNvidia = { who = anna; kinds = [ bios (nvidia 7040 amd) ]; };
+    # Installed from Windows, next to it: the Sona Linux Installer writes
+    # these settings, and not the installer's own window.
+    fromWindows = { who = anna // { answers = anna.answers // { username = "pat"; }; }; kinds = [ uefi nextToWindows ]; settings = fromWindows; };
   };
+  nextToWindows = who: {
+    hardware.fileSystems."/efi" = {
+      device = "/dev/disk/by-uuid/A0B0-C0D0";
+      fsType = "vfat";
+      options = [ "fmask=0077" "dmask=0077" ];
+    };
+  };
+  fromWindows = pkgs.runCommand "sona-offline-from-windows"
+    {
+      nativeBuildInputs = [ pkgs.python3 ];
+      answers = builtins.toJSON {
+        format = 1;
+        mode = "alongside";
+        disk.gpt_guid = anna.disk;
+        free_region = { start_bytes = 1; end_bytes = 2; };
+        username = "pat";
+        full_name = "Pat Smith";
+        password_hash = "$6$abcdefgh$" + lib.concatStrings (lib.genList (_: "a") 86);
+        hostname = "pats-pc";
+        keymap = "uk";
+        timezone = "Europe/London";
+        locale = "en_GB.UTF-8";
+      };
+      passAsFile = [ "answers" ];
+    } ''
+    mkdir $out
+    python3 -I ${sona-linux-installer}/nixos/sona_fromwindows.py --config-only "$answersPath" > $out/configuration.nix
+    echo '{ }' > $out/hardware-configuration.nix
+  '';
   kindsOf = { who, kinds, ... }: map (kind: { installer = { }; hardware = { }; } // kind who) ([ everyone ] ++ kinds);
 
   # Their settings, written by the installer's own code.
@@ -170,7 +202,7 @@ let
       nativeBuildInputs = [ pkgs.python3 ];
       computers = builtins.toJSON (lib.mapAttrs
         (_: computer: lib.foldl' lib.recursiveUpdate { } (lib.catAttrs "installer" (kindsOf computer)))
-        computers);
+        (lib.filterAttrs (_: computer: !(computer ? settings)) computers));
       passAsFile = [ "computers" ];
     } ''
     mkdir $out
@@ -181,7 +213,7 @@ let
   system = name: more: sonaSystem {
     dir = computers.${name}.dir or ./installer;
     users = [ computers.${name}.who.answers.username ];
-    modules = [ "${settings}/${name}/etc/nixos/configuration.nix" ]
+    modules = [ "${computers.${name}.settings or "${settings}/${name}/etc/nixos"}/configuration.nix" ]
       ++ lib.catAttrs "hardware" (kindsOf computers.${name})
       ++ [{ sona.programChoice = lib.mkForce config.sona.programChoice; }]
       ++ more;

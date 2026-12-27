@@ -18,11 +18,7 @@
   imports = [ ./mega-hardware.nix ./offline-install.nix ];
 
   # Full Sona, as the installer's "Full Sona (recommended)" installs it.
-  sona.programChoice = lib.mkForce {
-    base = "full";
-    removed = [ "evolution" ];
-    added = [ ];
-  };
+  sona.programChoice = lib.mkForce (lib.importJSON ./installer/full-sona.json);
 
   # Whoever takes this disc wants to install Sona without fetching it. So
   # the installer does not ask for the internet, and does not look for a
