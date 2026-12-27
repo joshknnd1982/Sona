@@ -61,8 +61,7 @@ if [ ! -s "$config/i3/config" ]; then
     if [ $made = 0 ] && [ -s "$config/i3/config" ]; then
         echo "$want" > "$have"
     else
-        # The Sona desktop: on NixOS when it is installed (desktops.nix), on Arch when its
-        # package is.
+        # The Sona desktop, when it is installed (desktops.nix).
         if grep -q '"sona"' /etc/sona/desktops.json 2>/dev/null \
             || { [ ! -e /etc/sona/desktops.json ] && command -v sona-session >/dev/null; }; then
             spd-say -w "I 3 could not be set up, so the Sona desktop starts instead." 2>/dev/null

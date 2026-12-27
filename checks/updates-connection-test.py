@@ -129,8 +129,6 @@ loader = importlib.machinery.SourceFileLoader("sona_manager", os.path.join(TOP, 
 sys.dont_write_bytecode = True
 m = importlib.util.module_from_spec(importlib.util.spec_from_loader("sona_manager", loader))
 loader.exec_module(m)
-arch = [False]
-m.on_arch = lambda: arch[0]
 m.login_change_waiting = lambda: False
 m.flake = lambda: "/etc/nixos#sona"
 REAL_AGAIN = m.updates_again()
@@ -364,7 +362,7 @@ check("GitHub's limit is reached: as without the internet", code == 0 and said[-
 code, said = ends(None, by_timer=True)
 check("until it works", code == 0 and not again(), again())
 code, said = ends(FAILED, by_timer=True, up=GONE, wait=1.5)
-check("the same where only the missing internet says why (Arch)", code == 0 and said[-1] == AGAIN
+check("the same where only the missing internet says why", code == 0 and said[-1] == AGAIN
       and again() == ["sona-auto-update"], (code, said))
 
 APPS, NIGHTLY = "sona-app-updates", "sona-auto-update"
@@ -404,14 +402,6 @@ got = half_hourly()
 check("and else it looks for apps that were open", got == (0, [], True), got)
 m.wait_for_internet, m.cli = wait_for_it, real_cli
 
-print("On Arch:")
-arch[0] = True
-m.ARCH_SITES = (f"{NIXOS}/nix-cache-info", f"{SONA}/nix-cache-info")
-prepare(up={"nixos": False})
-check("the internet is there when one of two sites answers", m.internet() is True)
-prepare(up=GONE)
-check("and not when none does", m.internet() is False)
-arch[0] = False
 check("NixOS's store is the real one", REAL_STORE == "https://cache.nixos.org")
 with open(os.path.join(TOP, "sona-tools.nix")) as f:
     services = f.read()

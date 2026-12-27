@@ -139,9 +139,8 @@ What you get
   by its speaker; your own voices, from a recording of 15 to 30 seconds,
   go in the folder pocket-tts-voices in ~/.local/share, and need a free
   Hugging Face account for Kyutai's voice cloning model; it uses about
-  1.1 GB of memory; on Sona for Arch it is not put in place by itself
-  yet: the add-on's page, github.com/kb3icc/pockettts-linda, says how to
-  install it there, and how to make your own voices), Sona MUD (an
+  1.1 GB of memory; the add-on's page, github.com/kb3icc/pockettts-linda,
+  says how to make your own voices), Sona MUD (an
   accessible Linux-native MUD and MOO client under Games, pre-loaded
   with twenty active blind-accessible MUDs and MOOs including
   Prometheus, Cosmic Rage, Alter Aeon, Miriani, Star Conquest, Starfall
@@ -1000,15 +999,15 @@ mic-effects list" lists them. What you chose is kept in
 of their own (the sona-mic-effects user service), only while an effect is
 on: one holds Sona microphone (with effects), and stays; the other makes
 the effects, and is made again when they change. Your own PipeWire is not
-restarted and its settings are not written. On Arch, the category is there once the sona-manager package
-includes sona-mic-effects.
+restarted and its settings are not written.
 
 
 Logging in
 ----------
 
 Sona logs you in by itself when the computer starts (automatic login).
-You can turn that off in Sona Manager: Accounts, Automatic login. Then,
+You can turn that off in Sona Manager: Accounts, Automatic login (or, in
+a terminal, sona autologin off, and sona autologin NAME for on). Then,
 and whenever you log out, Sona's login screen comes up. It talks by
 itself, before any screen reader is running:
 
@@ -1167,16 +1166,11 @@ Super key opens MATE's menu, and USB drives are said aloud. Your
 settings in each desktop are kept apart. The login screen's list of
 sessions has "Sona desktop" and "MATE" too.
 
-On Sona on Arch, i3 with I38 is the sona-i3 package. The Desktops
-category lists it even before it is installed: Install the selected
-desktop installs it (with an update of the whole system, as Arch needs)
-and Remove the selected desktop removes it; then Use the selected desktop
-chooses it for your account, as on NixOS. MATE comes from Arch (sudo
-pacman -S mate). I38's setup, at your first log in to i3, writes a
+I38's setup, at your first log in to i3, writes a
 startup entry for the first screen reader it finds (Orca, if it is
 installed) into .config/autostart in your home folder, which every
 desktop reads, so Orca would talk over Linda. Sona takes that entry away
-again at once, on NixOS and Arch: the screen reader is the one you chose
+again at once: the screen reader is the one you chose
 (Control+Alt+Shift+S switches).
 
 - The Desktop (Super+D) is one plain list of what is in your Desktop
@@ -1312,11 +1306,8 @@ On Sona it works with Sona's own parts:
 - Command Prompt is the terminal for programs that need one, but only in
   LinDeck Classic: the other desktops keep MATE Terminal.
 
-On Sona on Arch, LinDeck Classic is the lindeck-classic package, which
-Sona installs; the Desktops category chooses it, as on NixOS. Sona builds
-it from Chase's copy of Aaron's work, with the changes listed in
-/usr/share/doc/lindeck-classic/SONA-CHANGES.txt (on NixOS in the package's
-share/doc folder).
+Sona builds LinDeck Classic from Chase's copy of Aaron's work, with the
+changes listed in SONA-CHANGES.txt in the package's share/doc folder.
 
 
 The Claude Code Window
@@ -3107,13 +3098,6 @@ straight onto Sona's server. It is not installed by default any more;
 Sona Chat's window does not need it. Both use the same servers,
 settings and certificate.
 
-On Sona on Arch both are Sona's own packages, built from the same Sona
-Chat as on NixOS: sona-chat (the window and its engine) and barnard
-(terminal Barnard, barnard-ui and sona-voice-chat, with Sona's changes;
-it takes the place of barnard-git). Sona Manager installs them by their
-usual names (Sona Chat, and Barnard (terminal Mumble client)), and they
-update with Sona's other apps.
-
 Scripts and shortcuts: "sona-chat --talk" turns talking on or off in the
 open window. To talk from any program, give it a key in Sona Manager,
 Keyboard Shortcuts, Add a shortcut, with the command sona-chat --talk; "sona-chat --command 'say Hello'" gives the window a
@@ -3513,9 +3497,7 @@ shortcuts for those same buttons.
     offered), which the file manager shows. ext4, Btrfs, NTFS, exFAT and
     FAT32. A drive that is gone never stops the computer starting.
   - Stop opening it at start: takes that back; nothing on the drive is
-    changed. On Sona (NixOS), Undo in Recent Changes does the same. On
-    Arch it is a line in /etc/fstab, by UUID and with nofail, after a line
-    that says Sona Manager put it there.
+    changed. Undo in Recent Changes does the same.
   - Check the selected drive looks for problems and changes nothing;
     Repair fixes what it can (NTFS, exFAT and FAT32).
   - Erase and format: a USB drive or memory card's part is formatted as
@@ -3675,179 +3657,9 @@ few minutes. A message tells you when they are done.
 When you log in, Sona checks for updates once a day. If there are any, a
 window asks whether to update now. Choose Update now, or Not now to be
 asked again tomorrow. To check yourself: Check for Updates in Sona
-Manager's Actions menu, or sona check in a terminal. (On Arch something is
-new nearly every day, so there the window comes once a week: when your last
-update of the whole system is seven days old.)
+Manager's Actions menu, or sona check in a terminal.
 
-Sona Manager on Arch Linux
-
-Install the sona-manager package. Run sona gui or open Sona Manager.
-On the Sona desktop, press Control+Alt+H to open Get Support.
-On Arch and NixOS the same window opens. F1 gives keyboard help. Use
-Control+Page Down and Control+Page Up to change categories. In Find New
-Software, type a name and press Enter. Space picks programs. Control+Enter
-reviews and installs your picks. T tries a program. Pacman downloads it
-and any missing dependencies without installing them. The trial runs
-with your account's permissions. Some programs need to be installed to
-work. Delete removes a program in Installed Programs.
-
-In All Software, choose Made by the Sona team or pick the Minimal
-or Full set. Review the list before installing. This adds available
-programs and keeps your other programs. Some Sona programs have no
-Arch build yet. Manager says which ones are missing. Try sona edition
-to read both lists. If Flatpak is installed, you can also use Flathub.
-
-A computer that was just installed has no lists of Arch's programs yet,
-and without them most programs can't be found. It gets them by itself
-soon after it starts with the internet. Until then the first line of
-Programs, in All Software, is "Get the lists of Arch's programs". Press
-Enter on it. In a terminal: sona repo lists.
-
-All Software (Alt+L, or Alt+P) is the same app store as on NixOS: the
-Software categories first (Recommended, Made by the Sona team, Included
-with Sona, and the kinds of program, from Speech and voices to Other),
-then Everything, each repository (core, extra, multilib, Sona's and any
-other this computer uses), the AUR, and what is installed: all of it,
-what you asked for, what came as a dependency, what nothing needs any
-more, and what came from the AUR or a file. On Arch, where a package
-belongs comes from its menu entry (for installed programs, and for the
-others when pacman's files database is there: pacman -Fy), its package
-groups (pro-audio, kde-games and the like) and the words of its
-description; python-, perl-, lib and similar packages are in no
-category, and a search finds them. Each line says the name, the version,
-where it is from, whether it is installed, and what it is. The search
-box searches everything and the AUR. Enter on a package says what it
-needs and what needs it. Before installing or removing, Sona Manager
-says what comes with it (and how much it downloads) or what goes with
-it, and asks. Remove what nothing needs takes away the dependencies no
-package needs any more.
-
-AUR packages are built on this computer, as you and never as root, from
-recipes (PKGBUILDs) that anyone can write and nobody checks. Read its AUR
-recipe shows the recipe before you build it. What an AUR package needs
-from the repositories is installed first, then the AUR packages it needs,
-then the package. Update AUR packages builds the newer versions. An
-update of everything does not, but Sona Manager says after it when the AUR
-has newer ones, and a notice after you log in does, once a week at most. In
-a terminal: sona aur-find WORDS, sona aur-add NAME, sona aur-updates, and
-sona needs NAME for what a package needs.
-
-Recommended Services and All Services change what starts at the next
-boot. Turning on a missing recommended service can install its package
-and update Arch. Accounts can add people, set passwords, change wheel
-membership and choose whether speech starts at the next Sona login.
-Removing an account keeps its files. Your login manager and sudo rules
-still decide who can sign in and administer this computer.
-
-System and Date and Time use Arch's system tools. Hardware can set up
-supported NVIDIA and Broadcom drivers. Check the warning about older
-Broadcom drivers first. Enable Braille displays in Recommended Services
-to use BRLTTY. Health Check checks speech, sound and Arch updates.
-
-Use the Backup menu for files and for your setup. Restore My Setup
-installs missing packages, restores recommended services, system
-settings changed here, Linda settings and your Flathub list. Use a
-trusted Arch backup. Use What's New in Help to read about changes.
-
-Use sona find WORDS to search configured repository lists, sona list for
-explicitly installed packages, and sona check for pending updates. A check
-uses checkupdates from pacman-contrib and leaves the live database alone.
-Use sona add NAME to install and fully update Arch, sona remove NAME to
-remove just that package, and sona update for a full system upgrade.
-If a software source that is neither Arch's nor Sona's own does not work,
-an update leaves it out that time, updates everything else and says so.
-What you have from that source stays as it is until it works again. It
-does not keep you from installing programs from the others either.
-Type yes to confirm in a terminal. Manager refuses to remove core speech,
-sound and desktop packages. It stops if pacman proposes extra removals.
-Review replacements separately. See /var/log/sona-manager-pacman.log
-for details of the last transaction. AUR helpers are outside this tool.
-
-Use Updates to hold a package that breaks speech. Or type sona hold NAME,
-sona holds and sona unhold NAME. If a held package would change, Manager
-stops the entire transaction, so nothing else is updated either. A notice
-after you log in tells you so, once a week, until you release the hold.
-Running pacman outside Manager bypasses these holds. Nightly updates are
-off unless you turn them on in Services.
-
-Recovery is optional. Without a configured Snapper root, there are no
-automatic restore points. With a Btrfs root config, Manager makes one
-before each package change and stops if it cannot. Use sona snapshot to
-make a point, sona snapshots to list points and sona undo NUMBER to
-select one for the next boot. Back up your files separately. Restoring
-affects the entire root, including system settings and data stored there.
-
-Automatic rollback requires a bootloader using the default Btrfs
-subvolume, no fixed root subvolume in fstab or the kernel arguments,
-a shared root for /boot, /usr, /etc and /var/lib/pacman, and persistent
-separate mounts for /home and /.snapshots. On other layouts use manual
-recovery. Save your work and restart after selecting a point. Manager
-does not restart the computer. Recent Changes lists Sona restore points.
-
-Reset This Computer works on Sona on Arch too (the sona package; not on
-Arch with only Sona's programs). Arch can't make its system again from
-its settings as NixOS does, so Sona keeps a note of how the computer was
-set up: the programs installed by name, and the services. The installer
-makes it, so does convert.sh, and on a computer set up before December
-24, 2026 the first update that brings this makes it (the reset then says
-that day). "Reset, keeping my files" (sona reset keep-files) removes the
-programs added since then, with what only they needed, brings back the
-ones removed (with an update of the whole system, as Arch needs), turns
-the services back as they were and puts back the system settings changed
-in Sona Manager, except the keyboard layout. The kernels, drivers and
-firmware, the firewall, the software sources, the screen readers and the
-braille display stay as they are, and so do the accounts, passwords, how
-you log in and the Wi-Fi networks. With a Snapper root it makes a restore
-point first. Then the computer restarts, and before anyone logs in, each
-account's desktop, Sona and Linda settings go back to the ones a new
-account starts with, as on NixOS (on Arch that is Linda's own starting
-settings; Linda's voice and speed stay). "Remove everything" (sona reset
-everything, --no-wifi for the Wi-Fi networks too) does the same, then at
-the restart removes every account and its files, and the talking
-first-start setup on the first text screen makes a new account, as on
-NixOS. On Arch it gives the account its login as the installer does, the
-computer its name, and the speed chosen to the new account's Linda and
-Speech Dispatcher.
-
-The repair menu (sona-repair, and the console menu after logging in at a
-text console) works on Arch too. There its Undo choice is "Go back to a
-restore point": it lists Sona's Snapper restore points (with your
-password) and chooses one for the next start. Sona Assist is not offered,
-because it is part of Sona on NixOS only.
-
-In Accounts, choose Automatic login to set who LightDM signs in at the
-next start. Or run sona autologin USER or sona autologin off. Anyone at
-the computer can use an account that logs in automatically. LightDM may
-not speak when it asks for a password. Manager leaves another login
-manager or a separately configured automatic login alone.
-
-In Family, add a child or turn Sona Kids on for a regular account. Choose
-Sona at login. Other desktops and text consoles remain available outside
-the Sona session. This is not a system-wide restriction. Control+Alt+N
-starts the screen reader. Use the Family screen reader button to save
-that choice. Control+Alt+Shift+Q asks for the adult administrator's
-password to leave. Install gcompris-qt or ktuberling for Learn and Play
-or Stickers. Missing games appear as unavailable. Turn Sona Kids off to
-return to the regular desktop at the next login. The child's files stay.
-
-In Bluetooth, choose Your phone on this computer. Android uses scrcpy
-and android-tools. For iPhone, choose Let an iPhone show its screen here.
-This installs UxPlay and enables Avahi at the next start. It leaves your
-firewall alone. On a trusted network the receiver needs TCP 7000, 7001
-and 7100 and UDP 5353, 6000, 6001 and 7011. Choose Start phone screen
-and sound in the phone window. Close that window to stop. Turning the
-iPhone option off removes UxPlay and keeps Avahi for other programs.
-
-Sign-in and Security can enroll your face with an infrared camera and
-an existing Howdy setup. Manager does not change authentication rules.
-Turning Howdy on or off affects everyone and keeps saved faces. A
-password is safer. Sighted help requires an existing TeamViewer setup.
-Disk Space can schedule
-cleaning of old package downloads, logs, trash and cache. Cleaning is
-off until you choose it. Pick Never to turn it off. Advanced Software
-needs Nix. Other optional tools need their matching packages.
-
-On NixOS these commands work in a terminal:
+These commands work in a terminal:
 
     sona find audio editor
     sona add audacity
@@ -3869,8 +3681,8 @@ reader mode".
 Community programs
 ------------------
 
-Sona Community is a list of programs made by people in Sona's community,
-a little like Arch's AUR. It lives at
+Sona Community is a list of programs made by people in Sona's community.
+It lives at
 https://github.com/sona-linux/sona-community. In Sona Manager it is the
 Community Programs category, under Software.
 
@@ -4476,6 +4288,16 @@ know the finger); until then the window says "Place your finger on the
 reader".
 
 
+Your face instead of a password
+-------------------------------
+
+If your computer has an infrared (IR) camera, as many laptops with
+Windows Hello do, it can know you by your face: Sona Manager, Sign-in and
+Security, Set up face recognition. It is less safe than a password,
+because a good photo can sometimes fool it. Turn face recognition off is
+next to it. In a terminal: sona face on, sona face add and sona face off.
+
+
 Maker Tuning: your computer's own sound settings from its maker
 ---------------------------------------------------------------
 
@@ -4570,8 +4392,7 @@ app whose new version needs a newer core waits for the weekly release.
 Each app update is a change in Recent Changes, so Undo, sona revert and
 the boot menu's older versions take it back like any other. While the
 computer runs an older version from the boot menu, the apps stay as they
-are too. On Arch, the same buttons update Sona's installed app packages
-from Sona's repository, apart from the rest of Arch.
+are too.
 
 The programs from Flathub are not in the system at all. Each person's are
 in their own home folder (~/.local/share/flatpak), where Flatpak installs

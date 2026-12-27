@@ -214,16 +214,7 @@ means a free hidden display number such as :91 or :93, never :0.
   nixpkgs#qemu-user) runs one program on an emulated processor of 2008.
 - pocket-tts 4.0.1 from pip asks for "tokenizers 0.21 or newer", and
   tokenizers 1.0 broke it ("no attribute 'get_vocab_size'"). nixpkgs has
-  0.23. On Arch: pipx runpip pocket-tts install "tokenizers<1" ("pipx
-  inject" does not change a library that is already there).
-- Something that should also work on Arch can be tried in Arch without a
-  virtual machine: Arch's bootstrap image (archlinux-bootstrap-x86_64,
-  from an Arch mirror, checked against its sha256sums.txt), unpacked into
-  /tmp/NAME and entered with bubblewrap as root of a private user
-  namespace (--uid 0 --unshare-all --share-net, with no display, sound or
-  session bus). pacman needs --disable-sandbox there. It has Arch's own
-  Python and C library and no /nix, so it shows what a NixOS check
-  cannot: a library or a path that only exists on NixOS.
+  0.23.
 - A library that was built on a Sona computer has the name of a folder of
   the Nix store in it. In somebody's repository it keeps Sona from fetching
   the repository at all: "fixed-output derivations must not reference
@@ -475,8 +466,8 @@ The rule is in ai-rules/on-a-sona-computer.md. This is how to do it.
   (checks/manager-no-terminal-test.py, stand-ins in
   checks/manager-standin.py). bubblewrap works inside the sandbox, and
   binds a private folder over /etc, for the made-up accounts and an
-  os-release that says NixOS (Sona Manager picks its NixOS or Arch part
-  from os-release, and there is none in the sandbox). The sandbox has no
+  os-release that says NixOS (Sona Manager asks os-release which system it
+  is on, and there is none in the sandbox). The sandbox has no
   /usr/bin/env either: give the copies under test a real first line. Add
   new Sona Manager window tests to that file rather than a rig in /tmp,
   which a restart loses.
@@ -492,8 +483,8 @@ The rule is in ai-rules/on-a-sona-computer.md. This is how to do it.
 - Clicking an X11 tray icon for someone (sona-tray): GTK 3 programs,
   wxPython and Linda among them, do not ask for the core button events
   XSendEvent can send; GTK 3 listens for XInput 2 events instead (KDE's
-  xembedsniproxy says the same). Only a real click reaches them. Move the icon's window under the pointer, on
-  top, and click with XTEST where the pointer already is; never move the
+  xembedsniproxy says the same). Only a real click reaches them. Move the
+  icon's window under the pointer, on top, and click with XTEST where the pointer already is; never move the
   pointer, or the screen reader reads whatever is under it. Wine and
   GTK 2 do take sent events. checks/tray-x11-test.py tries both a
   GtkStatusIcon and a wxPython icon, with and without Marco.
@@ -845,7 +836,7 @@ The rule is in ai-rules/on-a-sona-computer.md. This is how to do it.
 - A sound at the very start of a recording (the login sound) can make
   whisper write only "[MUSIC PLAYING]" for the speech that follows it:
   Linda's whole welcome after a reset seemed missing. Transcribe in pieces
-  of about 15 seconds (tools/test-reset.py in the Arch packaging does), and
+  of about 15 seconds, and
   accept "Lindo" too: whisper mishears the name.
 - Linda also speaks faster than whisper is used to. Then it writes words
   that nobody said ("I'm going to go to the next one"), or only "you". Give
@@ -900,24 +891,15 @@ The rule is in ai-rules/on-a-sona-computer.md. This is how to do it.
   has to happen a moment later (systemd-run in %posttrans; see
   packaging/fedora/sona-telegram.spec in Sona Telegram).
 
-### Sona on Arch in a hidden machine (tools/test-arch.py)
+### More about hidden machines
 
-- The test drives the machine from inside, not from outside: a small
-  drive labelled SONATEST carries the scripts (tools/arch-test). Sona's
-  Arch disc runs its run.sh when started with sona.test=1, and run.sh
-  puts a starter on the new disk that runs agent.sh from the same drive
-  at every start. So a later run brings its own agent, and an installed
-  disk kept with --keep can be used again with --disk.
-- Each start of the installed machine is its own QEMU run, which the
-  agent ends with a power off. Each start then has its own recording, and
-  the agent's "MARK" lines on the serial line say which part of it is
-  which (the start, each Sona Manager step, the update's result).
+(Learned with Sona on Arch, which ended on December 27, 2026. Its code is in
+this repository up to commit d709e45.)
+
 - A program started from a system service (runuser, su) has no password
-  window behind it (section 5 above). Sona Manager is opened the way a
-  person opens it, with Control+Alt+H in the desktop, so its pkexec finds
-  the desktop's password window. The test's own script only types keys
-  (at-spi's generate_keyboard_event, in the machine's own X server) and
-  reads the accessibility bus.
+  window behind it. Open Sona Manager the way a person opens it, with
+  Control+Alt+H in the desktop, so its pkexec finds the desktop's password
+  window.
 - Follow the keyboard with the accessibility bus's focus events
   ("object:state-changed:focused"), not by walking Sona Manager's whole
   tree: every page is in it, with every installed program, and a walk
@@ -930,66 +912,15 @@ The rule is in ai-rules/on-a-sona-computer.md. This is how to do it.
   the step before; "-ml 60 -sow -ocsv" gives short phrases with times.
 - Give Linda time to read a dialog before a key closes it (six to eight
   seconds). The first runs pressed Enter at once, and whisper heard only
-  "Information" instead of "Arch update completed".
-- It is quick: the install from the disc took two minutes (Calamares
-  copies the live system) and a whole run six, on December 24, 2026. So
-  run it for every change that touches Arch.
-- What the first runs found on Arch, December 24, 2026:
-  1. Sona Manager's update stopped on every Arch computer with sdl2:
-     Arch replaced it with sdl2-compat ("replaces"), pacman accepts that
-     by itself, and Sona Manager's guard against unexpected removals then
-     stopped the whole update, with no way through but the terminal. Fixed
-     in the pull request "Sona Manager on Arch: updates go through when
-     Arch replaces a package".
-  2. A system installed from the disc of December 23 says "Arch Linux"
-     (ID=arch) in os-release until its first update, and has no package
-     lists (pacman's sync databases) until then. Anything that asks
-     pacman -Sl which repository a package came from gets nothing there,
-     no program is found, and as long as a single source has no list,
-     pacman -S ends with "could not find database". Sona Manager gets the
-     missing ones by itself (fetch_missing_lists in
-     sona-tools/sona_arch.py), and leaves out a source that gives none.
-  3. /etc/os-release is an absolute link. Read from a mounted disk (the
-     live disc after the install), it leads to the live disc's own file;
-     follow it inside the mount instead.
-  4. Linda's welcome dialog comes back at every start until someone
-     presses OK in it. That is what is heard first after every restart.
-  5. pacman -Syu updates nothing at all when a single source gives no
-     answer: one friend's server was slow for some seconds on December 25,
-     2026, and Arch's own updates stopped with it, on every computer and in
-     the automatic rebuild. checkupdates fails too, and does not say why.
-     Sona Manager now leaves such a source out for that time (transaction
-     and updates in sona-tools/sona_arch.py). pacman's reason differs: "failed to
-     retrieve some files" as root, "unexpected error" without. When a mirror
-     fails and the next one works, pacman still writes a line that starts
-     with "error:", and ends well. With a source off, pacman takes a program
-     of the same name from the next one, so what comes from the silent one
-     is held (IgnorePkg); that does not hold for a program asked for by
-     name with --noconfirm. A test that needs a dead server puts
-     "Server = http://127.0.0.1:9" in the container's pacman.conf.
-  6. Without --sona-tools, the update is made by the Sona Manager that the
-     published disc installed, not today's. The disc of December 23 has
-     one from before the fix in point 1, so a run without --sona-tools
-     (with only --package, for example) stops at sdl2-compat, whatever the
-     packages under test are. That is a finding about computers installed
-     from that disc, not about the change being tested. Run with
-     "--sona-tools ." to test today's Sona Manager; when a run fails at
-     the update, its log now shows pacman's questions and its list of
-     packages ("pacman asked"), with any "[removal]", from every try.
-  7. "No package lists yet" has many faces. The fix of December 25 let a
-     fresh computer search and add. But Sona Manager still said of each of
-     Sona's picks that it was "not available in your Arch repositories",
-     and refused it before it came to the part that gets the lists: 72 of
-     81 on Chase's own machine, the day after. When something is missing
-     that many parts read, look at every part that reads it (here: each
-     pacman -S), and at what a person hears there, not only at the parts
-     that ended with an error. Ask the real pacman, in Arch's bootstrap
-     folder (section 2): without lists -Slq ends well and prints nothing,
-     and -Si and -Sp say that there is no such program. With a single
-     list missing, -Sp and -S say "could not find database" for every
-     program there is (lists_there in sona-tools/sona_arch.py).
-     And what is missing may come while the window is open: keep an answer
-     only as long as what it was read from is unchanged (lists_now, there).
+  "Information" instead of the whole message.
+- /etc/os-release is an absolute link. Read from a mounted disk (the live
+  disc after the install), it leads to the live disc's own file; follow it
+  inside the mount instead.
+- Linda's welcome dialog comes back at every start until someone presses OK
+  in it. That is what is heard first after every restart.
+- When something is missing that many parts read, look at every part that
+  reads it, and at what a person hears there, not only at the parts that
+  ended with an error.
 
 
 ## 6. Made-up hardware
@@ -1058,14 +989,9 @@ a virtual machine.
 - Before anyone logs in, run a command as a person with setpriv
   (--reuid, --regid, --init-groups, --reset-env), not runuser: runuser
   opens a login session, which waits for the login service, and that isn't
-  up yet. On Arch each account's part of a reset waited about 25 seconds
+  up yet. Each account's part of a reset waited about 25 seconds
   ("Failed to issue io.systemd.Login.CreateSession varlink call: Timer
   expired"). sona-reset uses setpriv since December 24, 2026.
-- Linda on Arch has no OpenEVV driver (only eSpeak and Speech
-  Dispatcher). Sona's own starting settings (linda/nvda.ini) choose
-  OpenEVV, so on Arch Linda falls back to eSpeak and logs an error at
-  every start. The Arch packages give a reset and a new account Linda's
-  own starting settings instead.
 - Anything that runs while a person logs in must have a time limit and
   must never wait on something that might not answer. Home Manager's step
   once read a setting through "dbus-run-session dconf read". It hung, the
@@ -1479,13 +1405,11 @@ a virtual machine.
 - Each way to install a program needs a way to update it. Sona Manager
   installed programs from Flathub, but those are in the person's home
   folder, where no update of the system comes, and nothing else updated
-  them. They stayed as they were on the day they were installed. On Arch,
-  Sona Manager said that Sona's apps update every day, and its package had
-  no timer that did it. Nobody heard of either until somebody looked, on
-  December 25, 2026: an old version makes no sound. So when you add a way
-  to install, or write that something happens by itself, put an old one on
+  them. They stayed as they were on the day they were installed. Nobody
+  heard of it until somebody looked, on December 25, 2026: an old version
+  makes no sound. So when you add a way to install, or write that something happens by itself, put an old one on
   a machine and see it move. And what must not update by itself, because
-  nobody at Sona checks it (community programs, the AUR), needs a word that
+  nobody at Sona checks it (community programs), needs a word that
   there is a newer one (waits_for_you in sona-tools/sona).
 - A program whose words you read may speak the person's language. Flatpak
   says "Updating" on an English computer and "wird aktualisiert" on a
@@ -1504,19 +1428,6 @@ a virtual machine.
   test had a real switch, so nobody saw it. checks/app-updates-vm-test.py
   has one now: a specialisation is a second system version that is there
   from the start, and its switch-to-configuration is the real one.
-- A part of Sona Manager that runs by itself on NixOS does not run on Arch
-  because it is in the program. "sona notify" asks about updates at login.
-  On Arch it was not in the list of commands that work there
-  (ArchBackend.commands), no package started it, and its first lines ended
-  it, because it looked for a flake.nix. So nobody on Arch heard that there
-  were updates. Three places, and each one alone keeps it silent. When you
-  add such a part, look at all three, and start it once in the Arch
-  container.
-- "starting full system upgrade" in /var/log/pacman.log does not say that
-  an upgrade was done. pacman writes it before it looks for conflicts and
-  asks whether to go on, so one that failed, or was answered with no, has
-  it too. Only "transaction completed" after it says so
-  (last_full_update in sona_arch.py).
 - A program that has shown a window is known to the accessibility bus from
   then on. If it then only sleeps, it no longer answers there, and a
   screen reader that asks it something waits. "Disabling unresponsive app"
@@ -1526,7 +1437,7 @@ a virtual machine.
   window).
 - Two things that Sona says at the same moment are one thing said. At login
   the notice about updated apps came in the same second as the window with
-  what is new, on Arch each time. The screen reader read the window, nobody
+  what is new. The screen reader read the window, nobody
   heard the notice, and a notice is given once. The log said that it was
   given; only the recording showed that it could not be heard. So a thing
   that comes by itself waits until the one before it is closed.
@@ -1842,7 +1753,7 @@ a virtual machine.
   which lists every system with a BOOTX64.CSV again.
 - Whether Linux refuses drivers from elsewhere is in
   /sys/kernel/security/lockdown. Secure Boot alone doesn't say so: Ubuntu's
-  kernel refuses them then, Arch's doesn't.
+  kernel refuses them then, others don't.
 - Ubuntu hands an update out to a part of its computers first
   ("Phased-Update-Percentage" in its lists). As long as it does, the version
   before that one is on no list at all, only the very first is.
@@ -2010,7 +1921,7 @@ a virtual machine.
 - In nixpkgs, nine packages in ten are in pkgs/by-name, so the folder of
   a recipe says little about what kind of program it is. All Software's
   categories use, in this order, a menu entry's freedesktop Categories,
-  the folder, Arch's package groups, and the words of the description
+  the folder, and the words of the description
   (sona-tools/sona, software_category). Reading every recipe's folder,
   menu entries, main program and whether it uses GTK's or Qt's wrapper
   (sona-tools/software-categories.nix, with nix-instantiate --eval) takes

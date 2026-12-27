@@ -36,6 +36,7 @@ import importlib.util
 import io
 import json
 import os
+import re
 import shutil
 import socket
 import sys
@@ -208,6 +209,11 @@ def ask(request, uid_ok=True):
             data += chunk
     return [json.loads(line) for line in data.decode().splitlines() if line.strip()]
 
+
+with open(os.path.join(TOP, "sona-tools", "sona-first-start-graphical"), encoding="utf-8") as f:
+    used = set(re.findall(r"\bfs\.([A-Za-z_]+)", f.read()))
+check("everything the graphical setup uses of the text one is there",
+      "LINDA_INI" in used and all(hasattr(fs, name) for name in used))
 
 hello = ask({"do": "hello"})
 check("hello: no speed chosen yet", hello and hello[0].get("ok") and hello[0].get("rate") is None)

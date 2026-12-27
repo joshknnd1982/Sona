@@ -112,9 +112,8 @@ that looks finished but is not read aloud is not finished.
 - Never change a choice a user already made, in an update (their sound
   pack, their screen reader, a switch they turned off). New things are
   offered, not forced.
-- Sona is not always the only desktop or the only system. The same
-  programs run on Arch (Sona's Arch packages, sonalinux.com/arch), next
-  to GNOME, KDE or anything else the person has. So:
+- Sona is not always the only desktop. Its programs run next to GNOME,
+  KDE or anything else the person has. So:
   - Never write over a setting the person made outside Sona: another
     desktop's theme, font, keys or screen reader settings. Write into
     another program's settings only where nobody set them, or where Sona
@@ -146,19 +145,15 @@ that looks finished but is not read aloud is not finished.
 ## How to take on a job
 
 Sona's developers often give their helpers several jobs at once, and
-each one must hold up on NixOS and on Arch. Work like this, whoever you
+each one must hold up. Work like this, whoever you
 are working for.
 
 - Know what "done" means before you start. Write it in one or two
-  sentences at the top of your plan or pull request: what works, on
-  which systems, and which test proves it. If the person did not say,
-  use this: it works on NixOS and on Arch; a test fails before the
+  sentences at the top of your plan or pull request: what works, and
+  which test proves it. If the person did not say,
+  use this: it works; a test fails before the
   change and passes after it; and where speech matters, the speech was
   recorded and turned back into text (LESSONS.md, sections 2 and 5).
-- Both systems, every time. Sona Manager, the apps and everything else
-  that also ships on Arch get checked on both ("On both systems", below,
-  says what exists today). Never say "works on both" when only one was
-  tested.
 - Proof, not promises. Write the test first and see it fail, then make
   the fix. "It builds" and "exit code 0" say nothing about what a person
   hears.
@@ -187,15 +182,15 @@ are working for.
 - Report in a few plain sentences, with no tables:
   - what changed
   - the pull request's name and number
-  - what was tested, and on which system
+  - what was tested
   - what was not tested
   - how far it has got (see the end of the section above)
 
 A job given well looks like this, and you can suggest it to the person:
 
-  "Goal: the Updates page works the same on NixOS and on Arch. Done
-  means a test that fails before the fix and passes after, on both. Run
-  the required checks and a hidden virtual machine on each. Record what
+  "Goal: the Updates page says what is new. Done means a test that
+  fails before the fix and passes after. Run the required checks and a
+  hidden virtual machine. Record what
   Linda says where speech matters. One pull request per fix, merge when
   everything passes. Tell me what was not tested."
 
@@ -258,41 +253,6 @@ Run these from inside your worktree:
   while you still use them: Sona cleans the store once a day (the
   sona-clean timer), and takes what nothing points to. Build them with
   "-o" and a result link in your scratch folder, which keeps them.
-
-### On both systems
-
-Everything above runs on NixOS. For Arch, today:
-
-- The Arch side of Sona Manager (sona-tools/sona_arch.py) and the app
-  updates on Arch are tested with stand-ins for pacman and the rest, in
-  checks/manager-backends-test.py, checks/app-updates-test.py and
-  checks/software-categories-test.py. Add your Arch case there when you
-  change what Sona does on Arch. The window itself, as Arch has it, is
-  typed at on a hidden display in checks/all-software-arch-test.py (part
-  of the manager-window check).
-- The hidden Arch virtual machine test, tools/test-arch.py, is Arch's
-  sona-vm-test. Sona is installed from Sona's Arch disc (the published
-  one), and Linda must be heard at the first start (wavcapture and
-  whisper). Then Sona Manager is used with keys typed in the machine
-  (Get Support, Updates, Speech, Installed Programs, System), and it
-  updates the whole computer with its own Updates category, password
-  window and all, from Arch's mirrors and sonalinux.com/arch. After the
-  restart Linda must be heard again, and Check for updates must say
-  nothing is left. It needs only Nix, and took 6 minutes on December 24,
-  2026 (the update grows as the published disc gets older):
-    env -u DISPLAY -u WAYLAND_DISPLAY python3 tools/test-arch.py --sona-tools .
-  "--sona-tools ." puts this checkout's sona-tools in place before the
-  checks (and keeps them there through the update). "--package FILE"
-  does the same for a package you built. "--keep" keeps the installed
-  disk, and "--disk FOLDER/installed.qcow2" skips the install the next
-  time. The top of the script says more.
-- Run it for changes to Sona Manager, the Sona desktop, speech, the
-  update or anything else that also ships on Arch. A pull request that
-  touches Arch says "Arch: tested in the hidden Arch machine" and what
-  the run checked, or, when it was not run, "Arch: tested with stand-ins
-  only" and what a person should try on a real Arch computer.
-- Code that also runs on Arch must not take NixOS for granted (see "How
-  changes go in").
 
 Say plainly in the pull request what was tested and what was not (real
 hardware, a real screen reader, a real account).

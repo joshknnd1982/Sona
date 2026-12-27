@@ -362,7 +362,7 @@ def efivar(sysfs, name, value):
 
 def secured(locked=True, **more):
     """A computer with Secure Boot on. locked: whether its Linux refuses other
-    drivers then, as Ubuntu's kernel does. (Arch's doesn't.)"""
+    drivers then, as Ubuntu's kernel does. (Not every kernel does.)"""
     sysfs = computer(**more)
     efivar(sysfs, "SecureBoot", 1)
     efivar(sysfs, "SetupMode", 0)
@@ -394,7 +394,7 @@ check("Secure Boot with NVIDIA: says why", "Secure Boot" in t, t)
 check("Secure Boot with a wl card and an RTX card: wl is left out, nouveau stays off",
       hw.hardware_json(s) == {"secure-boot": True, "nvidia-basic": True}, str(hw.hardware_json(s)))
 f = found(secured(**BOTH, locked=False))
-check("Secure Boot on Arch, whose kernel takes other drivers: Hardware sets them up",
+check("Secure Boot with a kernel that takes other drivers: Hardware sets them up",
       set(f) == {"nvidia", "broadcom-wl"} and all(
           x["config"] and "Secure Boot" not in x["title"] + x["fix"] for x in f.values()), str(f))
 s = secured(**BOTH)
@@ -435,7 +435,7 @@ sys.dont_write_bytecode = True
 loader.exec_module(manager)
 etc = tempfile.mkdtemp(prefix="sona-hw-")
 manager.HARDWARE_FILE, manager.SETTINGS_FILE = etc + "/hardware.json", etc + "/settings.json"
-manager.on_arch, manager.need_flake = lambda: False, lambda: None
+manager.need_flake = lambda: None
 manager.hardware_findings = lambda: list(f.values())
 before = {"sona.secureBoot.enable": {"value": True}, "networking.hostName": {"value": "x"}}
 check("at login, Sona offers guest tools, and NVIDIA's driver",

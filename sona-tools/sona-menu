@@ -1030,7 +1030,7 @@ def search(items, text):
     return [i for r, n, i in sorted(f for f in found if f[0] is not None)]
 
 
-# What nvidia-offload (NixOS) and prime-run (Arch) set: the program draws
+# What nvidia-offload sets: the program draws
 # on the NVIDIA card, the rest of the desktop stays on the built-in one.
 NVIDIA_CARD = {"__NV_PRIME_RENDER_OFFLOAD": "1",
                "__NV_PRIME_RENDER_OFFLOAD_PROVIDER": "NVIDIA-G0",
@@ -1041,8 +1041,8 @@ NVIDIA_CARD = {"__NV_PRIME_RENDER_OFFLOAD": "1",
 def nvidia_offload():
     """True on a laptop whose NVIDIA card is set up to run chosen programs
     (PRIME offload): Sona Manager's Hardware category puts nvidia-offload
-    there on NixOS, and on Arch prime-run comes with it."""
-    return bool(shutil.which("nvidia-offload") or shutil.which("prime-run"))
+    there."""
+    return bool(shutil.which("nvidia-offload"))
 
 
 def speak(text):

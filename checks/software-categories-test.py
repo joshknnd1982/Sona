@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """checks/software-categories-test.py: All Software's categories in Sona Manager
-(sona-tools/sona), without a window and without nix or pacman.
+(sona-tools/sona), without a window and without nix.
 
     python3 checks/software-categories-test.py [FOLDER]
 
@@ -15,7 +15,6 @@ What it proves:
 - a menu entry installed on this computer wins over the rest;
 - programming libraries (libpng, python3Packages.requests) are in no category,
   and a search still finds them, after the programs;
-- Arch packages: their groups, their menu entries, and lib or python- names;
 - a category lists Sona's own picks first, marked Recommended or Made by the
   Sona team, then the rest by name, each once; Recommended has the picks and
   not the parts that come with Sona; the old Popular Software groups all have
@@ -177,51 +176,6 @@ check("nixpkgs folder: pkgs/games/foo is Games", m.path_category("pkgs/games/foo
 check("nixpkgs folder: pkgs/development/tools is Programming",
       m.path_category("pkgs/development/tools") == "Programming")
 check("nixpkgs folder: by-name says nothing", m.path_category("pkgs/by-name") == "")
-
-# Arch: groups, menu entries, and names of libraries.
-arch = [
-    {"repo": "extra", "name": "ardour", "about": "Professional-grade digital audio workstation",
-     "groups": ["pro-audio"]},
-    {"repo": "extra", "name": "kpat", "about": "Offers a selection of solitaire card games",
-     "groups": ["kde-applications", "kde-games"]},
-    {"repo": "extra", "name": "zzz-viewer", "about": "Look at things", "groups": []},
-    {"repo": "extra", "name": "python-requests", "about": "Python HTTP for Humans", "groups": []},
-    {"repo": "extra", "name": "lib32-glibc", "about": "GNU C Library (32-bit)", "groups": []},
-    {"repo": "extra", "name": "libreoffice-fresh", "about": "LibreOffice branch which contains "
-     "new features and program enhancements", "groups": []},
-]
-m.categorize_rows(arch, {"zzz-viewer": ["", "", False, True]},
-                  {"zzz-viewer": "Graphics;Viewer;"}, mains_known=False)
-got_arch = {r["name"]: r["category"] for r in arch}
-check("Arch: pro-audio's ardour is in Sound and Music", got_arch["ardour"] == "Sound and Music",
-      got_arch["ardour"])
-check("Arch: kde-games' kpat is in Games", got_arch["kpat"] == "Games", got_arch["kpat"])
-check("Arch: an installed menu entry decides (Graphics)", got_arch["zzz-viewer"] == "Graphics",
-      got_arch["zzz-viewer"])
-check("Arch: python-requests and lib32-glibc are in no category",
-      got_arch["python-requests"] is None and got_arch["lib32-glibc"] is None,
-      repr(got_arch))
-check("Arch: libreoffice is not taken for a library", got_arch["libreoffice-fresh"] == "Office",
-      got_arch["libreoffice-fresh"])
-
-# Arch: pacman -Ss says each package's groups, in brackets after the version.
-arch_loader = importlib.machinery.SourceFileLoader(
-    "sona_arch_software", os.path.join(TOP, "sona-tools", "sona_arch_software.py"))
-arch_spec = importlib.util.spec_from_loader("sona_arch_software", arch_loader)
-arch_sw = importlib.util.module_from_spec(arch_spec)
-arch_loader.exec_module(arch_sw)
-parsed = arch_sw._parse_search(
-    "extra/kpat 24.12.0-1 (kde-applications kde-games) [installed]\n"
-    "    Offers a selection of solitaire card games\n"
-    "extra/ardour 8.10-1 (pro-audio)\n    Professional-grade digital audio workstation\n"
-    "core/bash 5.2-1 [installed]\n    The GNU Bourne Again shell\n")
-check("Arch: the groups are read from pacman's list",
-      [r["groups"] for r in parsed] == [["kde-applications", "kde-games"], ["pro-audio"], []]
-      and parsed[0]["installed"] and not parsed[1]["installed"], repr(parsed))
-m.categorize_rows(parsed, {}, {}, mains_known=False)
-check("Arch: and they decide the category",
-      [r["category"] for r in parsed] == ["Games", "Sound and Music", "System"],
-      repr([r["category"] for r in parsed]))
 
 # The page's lists, with Sona's picks.
 PICKS = [

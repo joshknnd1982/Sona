@@ -169,7 +169,7 @@ def runtime_dir():
 def ladspa_dirs():
     """Where LADSPA plugins can be: Sona's own (SONA_LADSPA_PATH, set by
     the Nix package), LADSPA_PATH, the person's own, and the usual system
-    folders (Arch and others)."""
+    folders."""
     dirs = []
     for var in ("SONA_LADSPA_PATH", "LADSPA_PATH"):
         dirs += [d for d in os.environ.get(var, "").split(":") if d]

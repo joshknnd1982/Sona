@@ -109,7 +109,6 @@ def load_removed_now():
 m.rebuild = stand_in_rebuild
 m.exists = lambda name: name in ("hello", "audacity", "seadrive-gui")
 
-# The same catalog is read by NixOS and Arch.
 with open(os.path.join(TOP, "sona-tools", "catalog.json")) as f:
     ids = [item["id"] for item in json.load(f)]
 with open(os.path.join(TOP, "team-software", "catalog.json")) as f:
