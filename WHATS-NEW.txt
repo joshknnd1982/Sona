@@ -10,6 +10,14 @@ says.
 December 28, 2026
 -----------------
 
+- DECtalk PC no longer squeals, and reads whole sentences with Orca. Some
+  voices of its 4.6 releases squealed or sounded broken, such as Frank and
+  Wendy in US English, and most of the German ones. They sound right now. In
+  Orca, DECtalk PC said one word at a time, with a pause behind each. Now it
+  reads as the other voices do. In Cthulhu, the silence between short pieces
+  of text is gone. This is only for you if you added DECtalk PC. You hear the
+  difference after you restart the computer. Thank you to everybody who
+  reported it.
 - Sona Manager no longer beeps for progress while its password window waits.
   Until now the beeps began at once, for example when you installed updates,
   and it sounded as if the work was being done already. Now there is no

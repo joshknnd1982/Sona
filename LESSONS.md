@@ -61,6 +61,20 @@ means a free hidden display number such as :91 or :93, never :0.
   Compare what is heard: how many seconds each program takes for the same
   sentence. OpenEVV's libeci.so with a callback that only counts the
   samples tells it without any sound.
+- A voice can pass its test and be no good to listen to. All sixteen
+  releases of DECtalk PC 0.8.2 loaded, spoke and stopped in time, and yet
+  people reported voices that squealed, and with Orca one word at a time
+  (December 28, 2026). The test had listened to the first of nine voices
+  only, and had sent plain text. So:
+  - Try every voice, and measure more than how loud it is. shrillness() and
+    overloaded() in checks/dectalk-pc-test.py find a squeal and a broken
+    voice in plain Python, without a person who listens.
+  - Send a Speech Dispatcher module what the screen readers send. Orca puts
+    a mark in front of every word (<mark name="0:5"/>Hello), so a module
+    that makes sound up to the next mark says single words. The text with
+    marks must take as long as the text without.
+  - Cthulhu sends short pieces without marks, each one when the one before
+    has ended. Silence at the end of a message is then a gap in the reading.
 - One voice at a time. On the text consoles Fenrir reads the screen. A
   console program must only print plain sentences and let Fenrir read
   them. If it also calls spd-say, the two voices talk at once (Fenrir
