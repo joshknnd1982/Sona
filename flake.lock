@@ -191,11 +191,11 @@
     "postroom": {
       "flake": false,
       "locked": {
-        "lastModified": 1798106255,
-        "narHash": "sha256-YGSTaJEFbymPlQIXj0mZqJh45LGnZHuiLgTx5MdITks=",
+        "lastModified": 1798458267,
+        "narHash": "sha256-udeUle2q6aBYGpfLOpTVao1WMJYoMsYFWqyB/bbnzHk=",
         "owner": "sona-linux",
         "repo": "postroom",
-        "rev": "29e825257a3396a3a61bb272986c51f1ec9ce5ed",
+        "rev": "43e5b3088f58f35c9db7ff38996c24821a58377a",
         "type": "github"
       },
       "original": {
@@ -361,11 +361,11 @@
     "sona-magnifier": {
       "flake": false,
       "locked": {
-        "lastModified": 1798240332,
-        "narHash": "sha256-vPuSoM5S4pxBqb0ysxOXUk/QfimQm9Umcsl8HcHXKH0=",
+        "lastModified": 1798434789,
+        "narHash": "sha256-VTMzvw54Y8I1iQIJZM5cFpqN7Ih8Uc6hLcwsS42h/+M=",
         "owner": "sona-linux",
         "repo": "sona-magnifier",
-        "rev": "8d8ee9312e602a2583aacc734ad951604060aadd",
+        "rev": "73990d764dee04a094a47c92f1d4256d2b85a4f9",
         "type": "github"
       },
       "original": {
@@ -425,11 +425,11 @@
     "sona-virtual-machines": {
       "flake": false,
       "locked": {
-        "lastModified": 1798104696,
-        "narHash": "sha256-qeDsbMWLPtWe0Y+l1vOOYBo4AF+hBnkuJRgat9Xid6Y=",
+        "lastModified": 1798458728,
+        "narHash": "sha256-209pAlllatadhuYawY+aTeoy6sDhyTuHzfD5+wT83x4=",
         "owner": "sona-linux",
         "repo": "sona-virtual-machines",
-        "rev": "29f1e8fe8b14c11305a97747b4dbdd0127a9ef0a",
+        "rev": "d925bb1146f40bc41115b833c44f01485f9b2d28",
         "type": "github"
       },
       "original": {
