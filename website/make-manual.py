@@ -86,6 +86,7 @@ GROUPS = [
             "Backups and saving your setup",
             "Bluetooth, pairing and your phone",
             "Fingerprint reader",
+            "Sona Fan: how hot the computer is, its fan and its battery",
             "Maker Tuning: your computer's own sound settings from its maker",
         ],
     ),

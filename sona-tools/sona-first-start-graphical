@@ -383,7 +383,7 @@ class Graphical:
         what = request.get("do")
         log(f"the window asks: {what}")
         if what == "hello":
-            reply({"ok": True, "rate": read_rate(), "system": getattr(fs, "SYSTEM", "nixos")})
+            reply({"ok": True, "rate": read_rate()})
         elif what == "ready":
             with self.lock:
                 self.brain.ready = True
@@ -530,9 +530,8 @@ class Graphical:
         self.stop_session()
         self.close_door()
         empty_home()
-        # On NixOS the new system starts at the restart; on Arch the login
-        # screen starts again, now for the new person.
-        fs.finished(restart=getattr(fs, "SYSTEM", "nixos") == "nixos")
+        # The new system starts at the restart.
+        fs.finished(restart=True)
 
     def close_door(self):
         if self.listener:
@@ -676,7 +675,7 @@ class DemoDoor:
         demo_note("door: " + json.dumps(shown, sort_keys=True))
         what = request.get("do")
         if what == "hello":
-            return {"ok": True, "rate": self.rate, "system": "nixos"}
+            return {"ok": True, "rate": self.rate}
         if what == "rate":
             self.rate = request.get("rate")
         elif what == "apply":

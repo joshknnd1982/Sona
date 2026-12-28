@@ -3,11 +3,9 @@
 (Sona Manager, Accounts, Terminal shell: Zsh or Bash; sona user-shell),
 with no real account touched.
 
-  - NixOS: the choice goes in sona-users.json ("shell") and is rebuilt
+  - The choice goes in sona-users.json ("shell") and is rebuilt
     (flake.nix checks that sona-extra.nix makes it the login shell); the
     same shell again changes nothing; a made-up name or shell is refused.
-  - Arch: usermod sets a shell that is installed and in /etc/shells, and
-    one that is not installed is refused with where to get it.
 
     python3 checks/user-shell-test.py [SONA]   (part of the programs check)
 """
@@ -83,29 +81,6 @@ with tempfile.TemporaryDirectory() as tmp:
             code = cli(args)
         check(code == 2 and "sona user-shell USERNAME zsh (or bash)" in out.getvalue(), what,
               out.getvalue())
-
-# ----- Arch -----
-with patch.object(platform, "freedesktop_os_release", return_value={"ID": "arch"}):
-    arch = manager["detect_backend"]()
-with tempfile.TemporaryDirectory() as tmp:
-    listed = Path(tmp) / "shells"
-    listed.write_text("/bin/sh\n/bin/bash\n/usr/bin/bash\n")
-    with patch.dict(arch.login_shell.__globals__, {"SHELLS": listed}), \
-            patch("os.access", return_value=True), \
-            patch.object(arch, "query", return_value=[]) as query:
-        said = arch.login_shell("pat", "bash")
-        check(query.call_args.args[0] == ["usermod", "-s", "/usr/bin/bash", "--", "pat"],
-              "Arch: usermod sets /usr/bin/bash", repr(query.call_args))
-        query.reset_mock()
-        check("Install the zsh package" in refused(lambda: arch.login_shell("pat", "zsh"))
-              and not query.called,
-              "Arch: Zsh not installed is refused, with where to get it")
-        listed.write_text("/bin/bash\n/usr/bin/zsh\n")
-        arch.login_shell("pat", "zsh")
-        check(query.call_args.args[0] == ["usermod", "-s", "/usr/bin/zsh", "--", "pat"],
-              "Arch: once in /etc/shells, Zsh is set")
-        check("zsh or bash" in refused(lambda: arch.login_shell("pat", "fish")),
-              "Arch: a shell that isn't offered is refused")
 
 print(f"\n{failures} failed" if failures else "\nall passed")
 sys.exit(1 if failures else 0)

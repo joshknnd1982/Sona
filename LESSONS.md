@@ -61,6 +61,20 @@ means a free hidden display number such as :91 or :93, never :0.
   Compare what is heard: how many seconds each program takes for the same
   sentence. OpenEVV's libeci.so with a callback that only counts the
   samples tells it without any sound.
+- A voice can pass its test and be no good to listen to. All sixteen
+  releases of DECtalk PC 0.8.2 loaded, spoke and stopped in time, and yet
+  people reported voices that squealed, and with Orca one word at a time
+  (December 28, 2026). The test had listened to the first of nine voices
+  only, and had sent plain text. So:
+  - Try every voice, and measure more than how loud it is. shrillness() and
+    overloaded() in checks/dectalk-pc-test.py find a squeal and a broken
+    voice in plain Python, without a person who listens.
+  - Send a Speech Dispatcher module what the screen readers send. Orca puts
+    a mark in front of every word (<mark name="0:5"/>Hello), so a module
+    that makes sound up to the next mark says single words. The text with
+    marks must take as long as the text without.
+  - Cthulhu sends short pieces without marks, each one when the one before
+    has ended. Silence at the end of a message is then a gap in the reading.
 - One voice at a time. On the text consoles Fenrir reads the screen. A
   console program must only print plain sentences and let Fenrir read
   them. If it also calls spd-say, the two voices talk at once (Fenrir
@@ -214,16 +228,7 @@ means a free hidden display number such as :91 or :93, never :0.
   nixpkgs#qemu-user) runs one program on an emulated processor of 2008.
 - pocket-tts 4.0.1 from pip asks for "tokenizers 0.21 or newer", and
   tokenizers 1.0 broke it ("no attribute 'get_vocab_size'"). nixpkgs has
-  0.23. On Arch: pipx runpip pocket-tts install "tokenizers<1" ("pipx
-  inject" does not change a library that is already there).
-- Something that should also work on Arch can be tried in Arch without a
-  virtual machine: Arch's bootstrap image (archlinux-bootstrap-x86_64,
-  from an Arch mirror, checked against its sha256sums.txt), unpacked into
-  /tmp/NAME and entered with bubblewrap as root of a private user
-  namespace (--uid 0 --unshare-all --share-net, with no display, sound or
-  session bus). pacman needs --disable-sandbox there. It has Arch's own
-  Python and C library and no /nix, so it shows what a NixOS check
-  cannot: a library or a path that only exists on NixOS.
+  0.23.
 - A library that was built on a Sona computer has the name of a folder of
   the Nix store in it. In somebody's repository it keeps Sona from fetching
   the repository at all: "fixed-output derivations must not reference
@@ -235,6 +240,14 @@ means a free hidden display number such as :91 or :93, never :0.
   tells you that it can't be. Pocket TTS went in without its mirror. No
   other pull request could pass the checks then, and an update failed on
   every computer that had pocket-tts.
+- A number that changes all the time (a temperature, a speed) must be quiet
+  by itself. Linda says the new name of the thing that has the focus each
+  time it changes, so a reading that is new every two seconds never lets a
+  person listen to anything else. Leave its name as it is while the focus is
+  there, and have a key that says it fresh, as an announcement (Sona Fan:
+  F5, or Space). If a bar beside it is only there for eyes, paint it
+  yourself, in the same widget as the words: then a screen reader doesn't
+  find a bar at all.
 
 ## 3. Sound
 
@@ -364,6 +377,29 @@ means a free hidden display number such as :91 or :93, never :0.
   - libnice ties its sockets to a network card. A helper program on the
     same computer must listen on that card's address: 127.0.0.1 can't be
     reached from there.
+- Sound that comes too late is thrown away, and nobody is told. PipeWire
+  does that with what programs send it in PulseAudio's way (GStreamer's
+  pulsesink does). Sona Telegram's calls passed every test with a stand-in
+  for the speaker, and were fine on a quiet computer. On a busy one they
+  had gaps, and with a long way to the ear nothing at all was heard, with
+  no error anywhere. Many Bluetooth headphones need a quarter of a second.
+  - Try all sound that is live (calls, streams) with such a way, in a
+    hidden machine and never on the person's computer: "pactl
+    set-port-latency-offset CARD PORT 250000" (microseconds; "pactl list
+    cards" has the names). Record the output's monitor, count the gaps,
+    and do it again while other programs keep the computer busy.
+  - pulsesink by itself wants each sound to be heard at a certain time,
+    with the whole way counted in. For live sound give the pipeline the
+    system's clock, set slave-method to none, and keep a little sound
+    waiting before it. Speaker in Sona Telegram's callaudio.py does this,
+    and its PLAN.md says why.
+  - In a voice chat, try what happens when one person goes silent and
+    another goes on. A mixer waits for the silent one until the last
+    moment, and then everybody else is late.
+  - What takes out the echo (webrtcdsp) has to know how late the sound
+    comes out of the speaker. Tell it before anybody speaks: each time it
+    is told, it begins anew, and the others hear themselves for some
+    seconds. Test it with something like a voice; it takes out tones.
 - Nobody presses a key during a call, so the desktop switches the screen
   off, locks it and goes to sleep in the middle of it. Ask it not to, for
   as long as the call goes on (Gtk.Application.inhibit; on KDE
@@ -452,8 +488,8 @@ The rule is in ai-rules/on-a-sona-computer.md. This is how to do it.
   (checks/manager-no-terminal-test.py, stand-ins in
   checks/manager-standin.py). bubblewrap works inside the sandbox, and
   binds a private folder over /etc, for the made-up accounts and an
-  os-release that says NixOS (Sona Manager picks its NixOS or Arch part
-  from os-release, and there is none in the sandbox). The sandbox has no
+  os-release that says NixOS (Sona Manager asks os-release which system it
+  is on, and there is none in the sandbox). The sandbox has no
   /usr/bin/env either: give the copies under test a real first line. Add
   new Sona Manager window tests to that file rather than a rig in /tmp,
   which a restart loses.
@@ -469,8 +505,8 @@ The rule is in ai-rules/on-a-sona-computer.md. This is how to do it.
 - Clicking an X11 tray icon for someone (sona-tray): GTK 3 programs,
   wxPython and Linda among them, do not ask for the core button events
   XSendEvent can send; GTK 3 listens for XInput 2 events instead (KDE's
-  xembedsniproxy says the same). Only a real click reaches them. Move the icon's window under the pointer, on
-  top, and click with XTEST where the pointer already is; never move the
+  xembedsniproxy says the same). Only a real click reaches them. Move the
+  icon's window under the pointer, on top, and click with XTEST where the pointer already is; never move the
   pointer, or the screen reader reads whatever is under it. Wine and
   GTK 2 do take sent events. checks/tray-x11-test.py tries both a
   GtkStatusIcon and a wxPython icon, with and without Marco.
@@ -644,6 +680,9 @@ The rule is in ai-rules/on-a-sona-computer.md. This is how to do it.
   turns system.switch.enable off). A test of something that runs it, even
   as a stand-in put over it with mount --bind, must set
   system.switch.enable = true (checks/reset-keep-test.py).
+- The same test with another setting is a few lines (extendNixOS in
+  flake.nix, sona-ubuntu-kernel-test). It needs "specialArgs = sonaArgs"
+  once more, or Nix stops with "infinite recursion encountered".
 - Only one test driver at a time on a computer. A second one hangs at
   "start all VLans".
 - To try a changed test script without rebuilding the machine:
@@ -733,6 +772,18 @@ The rule is in ai-rules/on-a-sona-computer.md. This is how to do it.
   conversation it was closing, was ended before it was done, and the next
   one believed it. That failed only on a busy computer; running the test
   sixty times at once showed it.
+- A busy disk makes a program slower than a busy processor does. Codex
+  writes through to the disk 45 times before its first answer, and while an
+  install disc was packed on the same computer, a minute was not enough:
+  checks/codex-real-test.py failed. Let a test wait minutes for an answer,
+  which costs nothing when all is well, and only seconds once one wait was
+  in vain. (Sona Manager waits for the disk too: it writes its settings
+  through when a category opens, and a window took more than 40 seconds to
+  open. Start such a program with python -X faulthandler and end it with
+  SIGABRT when the wait was in vain: it writes down where it stands.)
+  To try a program with a slow disk: strace -f -qq -o /dev/null
+  -e trace=fsync,fdatasync -e inject=fsync,fdatasync:delay_exit=1500000
+  PROGRAM (each such write then takes 1.5 seconds longer).
 - Claude Code takes a reasoning effort per run with --effort LEVEL, and
   in a stream-json conversation with the control request
   apply_flag_settings, settings {"effortLevel": LEVEL} (null for its own
@@ -807,8 +858,16 @@ The rule is in ai-rules/on-a-sona-computer.md. This is how to do it.
 - A sound at the very start of a recording (the login sound) can make
   whisper write only "[MUSIC PLAYING]" for the speech that follows it:
   Linda's whole welcome after a reset seemed missing. Transcribe in pieces
-  of about 15 seconds (tools/test-reset.py in the Arch packaging does), and
+  of about 15 seconds, and
   accept "Lindo" too: whisper mishears the name.
+- Linda also speaks faster than whisper is used to. Then it writes words
+  that nobody said ("I'm going to go to the next one"), or only "you". Give
+  it each part between two silences by itself, at three quarters of the
+  speed and louder (sox: tempo -s 0.75 norm -3), the short parts too:
+  "Settings, submenu" takes less than a second. heard() in
+  secure-boot/machine.py does that. And run one whisper at a time: several
+  at once, beside the hidden machines, ended with errors. A test that asks
+  for a certain word is worth more than one that counts words.
 - Only let the sound be heard if the person asks: -audiodev pa,id=a plays
   on their default output while wavcapture still records. Say so aloud
   before it starts and when it is over.
@@ -827,6 +886,13 @@ The rule is in ai-rules/on-a-sona-computer.md. This is how to do it.
 - Every network install uses about twenty of GitHub's unsigned requests
   (section 8). Do not run several in a row.
 - For sendkey, the context menu key is called "compose".
+- pkexec gives the program that it starts a new environment. The installer
+  starts nixos-install with it, so variables that a test sets don't arrive:
+  one thought that GitHub was cut off, and it wasn't. Bind a file over
+  /etc/nix/nix.conf instead, refuse GitHub's addresses with iptables, and
+  look in the installer's log whether it was so.
+- "mount" without "-t" asks udev what kind of file system it is. That may
+  not know it yet when it was made a moment ago, so name the kind.
 - xdotool sends Alt+F2 when it is asked for F2 on some newer keyboard
   descriptions (Fedora 44). Press function keys by their key code there.
 - When speech is recorded, also print what the program itself says it
@@ -847,24 +913,15 @@ The rule is in ai-rules/on-a-sona-computer.md. This is how to do it.
   has to happen a moment later (systemd-run in %posttrans; see
   packaging/fedora/sona-telegram.spec in Sona Telegram).
 
-### Sona on Arch in a hidden machine (tools/test-arch.py)
+### More about hidden machines
 
-- The test drives the machine from inside, not from outside: a small
-  drive labelled SONATEST carries the scripts (tools/arch-test). Sona's
-  Arch disc runs its run.sh when started with sona.test=1, and run.sh
-  puts a starter on the new disk that runs agent.sh from the same drive
-  at every start. So a later run brings its own agent, and an installed
-  disk kept with --keep can be used again with --disk.
-- Each start of the installed machine is its own QEMU run, which the
-  agent ends with a power off. Each start then has its own recording, and
-  the agent's "MARK" lines on the serial line say which part of it is
-  which (the start, each Sona Manager step, the update's result).
+(Learned with Sona on Arch, which ended on December 27, 2026. Its code is in
+this repository up to commit d709e45.)
+
 - A program started from a system service (runuser, su) has no password
-  window behind it (section 5 above). Sona Manager is opened the way a
-  person opens it, with Control+Alt+H in the desktop, so its pkexec finds
-  the desktop's password window. The test's own script only types keys
-  (at-spi's generate_keyboard_event, in the machine's own X server) and
-  reads the accessibility bus.
+  window behind it. Open Sona Manager the way a person opens it, with
+  Control+Alt+H in the desktop, so its pkexec finds the desktop's password
+  window.
 - Follow the keyboard with the accessibility bus's focus events
   ("object:state-changed:focused"), not by walking Sona Manager's whole
   tree: every page is in it, with every installed program, and a walk
@@ -877,52 +934,15 @@ The rule is in ai-rules/on-a-sona-computer.md. This is how to do it.
   the step before; "-ml 60 -sow -ocsv" gives short phrases with times.
 - Give Linda time to read a dialog before a key closes it (six to eight
   seconds). The first runs pressed Enter at once, and whisper heard only
-  "Information" instead of "Arch update completed".
-- It is quick: the install from the disc took two minutes (Calamares
-  copies the live system) and a whole run six, on December 24, 2026. So
-  run it for every change that touches Arch.
-- What the first runs found on Arch, December 24, 2026:
-  1. Sona Manager's update stopped on every Arch computer with sdl2:
-     Arch replaced it with sdl2-compat ("replaces"), pacman accepts that
-     by itself, and Sona Manager's guard against unexpected removals then
-     stopped the whole update, with no way through but the terminal. Fixed
-     in the pull request "Sona Manager on Arch: updates go through when
-     Arch replaces a package".
-  2. A system installed from the disc of December 23 says "Arch Linux"
-     (ID=arch) in os-release until its first update, and has no package
-     lists (pacman's sync databases) until then. Anything that asks
-     pacman -Sl which repository a package came from gets nothing there,
-     no program is found, and as long as a single source has no list,
-     pacman -S ends with "could not find database". Sona Manager gets the
-     missing ones by itself (fetch_missing_lists in
-     sona-tools/sona_arch.py), and leaves out a source that gives none.
-  3. /etc/os-release is an absolute link. Read from a mounted disk (the
-     live disc after the install), it leads to the live disc's own file;
-     follow it inside the mount instead.
-  4. Linda's welcome dialog comes back at every start until someone
-     presses OK in it. That is what is heard first after every restart.
-  5. pacman -Syu updates nothing at all when a single source gives no
-     answer: one friend's server was slow for some seconds on December 25,
-     2026, and Arch's own updates stopped with it, on every computer and in
-     the automatic rebuild. checkupdates fails too, and does not say why.
-     Sona Manager now leaves such a source out for that time (transaction
-     and updates in sona-tools/sona_arch.py). pacman's reason differs: "failed to
-     retrieve some files" as root, "unexpected error" without. When a mirror
-     fails and the next one works, pacman still writes a line that starts
-     with "error:", and ends well. With a source off, pacman takes a program
-     of the same name from the next one, so what comes from the silent one
-     is held (IgnorePkg); that does not hold for a program asked for by
-     name with --noconfirm. A test that needs a dead server puts
-     "Server = http://127.0.0.1:9" in the container's pacman.conf.
-  6. Without --sona-tools, the update is made by the Sona Manager that the
-     published disc installed, not today's. The disc of December 23 has
-     one from before the fix in point 1, so a run without --sona-tools
-     (with only --package, for example) stops at sdl2-compat, whatever the
-     packages under test are. That is a finding about computers installed
-     from that disc, not about the change being tested. Run with
-     "--sona-tools ." to test today's Sona Manager; when a run fails at
-     the update, its log now shows pacman's questions and its list of
-     packages ("pacman asked"), with any "[removal]", from every try.
+  "Information" instead of the whole message.
+- /etc/os-release is an absolute link. Read from a mounted disk (the live
+  disc after the install), it leads to the live disc's own file; follow it
+  inside the mount instead.
+- Linda's welcome dialog comes back at every start until someone presses OK
+  in it. That is what is heard first after every restart.
+- When something is missing that many parts read, look at every part that
+  reads it, and at what a person hears there, not only at the parts that
+  ended with an error.
 
 
 ## 6. Made-up hardware
@@ -950,6 +970,14 @@ a virtual machine.
 - Sound cards: null sinks in a private PipeWire (section 3).
 - Braille displays: checks/braille-standin.py and braille-client.py
   (sona-braille-test).
+- Fans, temperatures and the tank of a water cooling: a small kernel module
+  in the machine, with the names and files of the real driver (hwmon). Sona
+  Fan has two in its repository, a laptop made by MSI and a desktop computer
+  (tests/made-up-computers). Write to their parameters to make the computer
+  hot, or to let a fan refuse what it is told, as real ones do.
+- A certain model of a computer: write its name to a file in the machine, and
+  mount --bind FILE /sys/class/dmi/id/product_name
+  (its maker is sys_vendor in the same folder).
 - Computers in general: checks/hardware-test.py feeds the installer's
   hardware detection made-up laptops, desktops, NVIDIA cards old and new,
   and virtual machines.
@@ -991,14 +1019,9 @@ a virtual machine.
 - Before anyone logs in, run a command as a person with setpriv
   (--reuid, --regid, --init-groups, --reset-env), not runuser: runuser
   opens a login session, which waits for the login service, and that isn't
-  up yet. On Arch each account's part of a reset waited about 25 seconds
+  up yet. Each account's part of a reset waited about 25 seconds
   ("Failed to issue io.systemd.Login.CreateSession varlink call: Timer
   expired"). sona-reset uses setpriv since December 24, 2026.
-- Linda on Arch has no OpenEVV driver (only eSpeak and Speech
-  Dispatcher). Sona's own starting settings (linda/nvda.ini) choose
-  OpenEVV, so on Arch Linda falls back to eSpeak and logs an error at
-  every start. The Arch packages give a reset and a new account Linda's
-  own starting settings instead.
 - Anything that runs while a person logs in must have a time limit and
   must never wait on something that might not answer. Home Manager's step
   once read a setting through "dbus-run-session dconf read". It hung, the
@@ -1087,6 +1110,12 @@ a virtual machine.
   keeps display :0. The new LightDM's X server then cannot start ("server
   already running"), and after 3 tries systemd gives up (start-limit-hit),
   leaving no screen and no speech. End KDE first, or restart the computer.
+- A module for NixOS in an app's own repository (sona-fan has one) needs a
+  key, such as key = "github.com/sona-linux/sona-fan"; at its top. Somebody
+  may have had the app before Sona had it, with a copy of that module in
+  /etc/nixos. Without a key, the two copies stop every later update on that
+  computer: "The option ... is already declared". With it, NixOS takes one
+  of them. Nobody can add it later to a copy that is already out there.
 
 
 ## 8. Updates, GitHub and the store of ready-built parts
@@ -1210,10 +1239,39 @@ a virtual machine.
   - "nix copy" refuses a part whose needs are not in the same store.
     ready-built.py first fetches the narinfo files of those needs, then
     copies with --no-recursive, and uploads nar files before narinfos.
-  - When the store's server is down, each Nix run waits about half a
-    minute and then builds locally. Slower, never broken.
+  - When the store's server is down, Nix does not simply build the parts.
+    It ends with an error, if it asked that store in the last seven days
+    (we had long believed "slower, never broken"). So everything in Sona
+    that builds asks the stores first and runs Nix without one that is
+    down (nix_env in sona-tools/sona), never without cache.nixos.org.
   - An install disc only uses the store if it was built after the store
     was added. Old discs build everything.
+- A timer that was missed fires the moment a laptop wakes up, some seconds
+  before its Wi-Fi is back. network-online.target does not help: it was
+  reached at the last start. The daily and the nightly update found no
+  internet then, and waited for the next day, when it was the same again.
+  So what a timer starts waits for the internet itself, before it takes
+  the lock (update_by_timer in sona-tools/sona). What fails all the same
+  leaves a file, and a half-hourly timer looks at that, also after the
+  computer was switched off. Not with Restart= in the service: while
+  systemd waits to start it again, each switch to a new NixOS says "the
+  following units failed" and ends with 4.
+- Nix gives a download five tries, all within a second or two. A Wi-Fi
+  that drops for a moment ends an update that was at work for an hour. So
+  everything that builds goes through run_nix, which waits for the
+  connection and runs Nix again; what it has by then stays. It must know a
+  lost connection by Nix's words, so checks/updates-connection-test.py has
+  them. If Nix words them anew one day, only the waiting is lost.
+- "Nothing new" and "I could not ask" look the same in Nix. When GitHub
+  can't be reached, but Nix still knows its last answer, "nix flake update
+  --refresh" only warns ("using cached version") and ends with 0. The lock
+  file is as before, and Sona said "up to date" for days on a computer
+  whose GitHub was blocked. old_answer in sona-tools/sona looks for these
+  words. Test such things with the server really away (unshare -rn is
+  enough for Nix), not with a stand-in that ends with 1.
+- Take nothing away before the new one is there. The update of a community
+  program removed the old one, and then built the new one: without the
+  internet both were gone.
 - Claude Code, Codex and the other agents are updated by the daily
   refresh. The agent windows (sona-claude, sona-codex, sona-antigravity)
   depend on their headless modes (flags and message shapes), and a change
@@ -1403,13 +1461,11 @@ a virtual machine.
 - Each way to install a program needs a way to update it. Sona Manager
   installed programs from Flathub, but those are in the person's home
   folder, where no update of the system comes, and nothing else updated
-  them. They stayed as they were on the day they were installed. On Arch,
-  Sona Manager said that Sona's apps update every day, and its package had
-  no timer that did it. Nobody heard of either until somebody looked, on
-  December 25, 2026: an old version makes no sound. So when you add a way
-  to install, or write that something happens by itself, put an old one on
+  them. They stayed as they were on the day they were installed. Nobody
+  heard of it until somebody looked, on December 25, 2026: an old version
+  makes no sound. So when you add a way to install, or write that something happens by itself, put an old one on
   a machine and see it move. And what must not update by itself, because
-  nobody at Sona checks it (community programs, the AUR), needs a word that
+  nobody at Sona checks it (community programs), needs a word that
   there is a newer one (waits_for_you in sona-tools/sona).
 - A program whose words you read may speak the person's language. Flatpak
   says "Updating" on an English computer and "wird aktualisiert" on a
@@ -1428,19 +1484,6 @@ a virtual machine.
   test had a real switch, so nobody saw it. checks/app-updates-vm-test.py
   has one now: a specialisation is a second system version that is there
   from the start, and its switch-to-configuration is the real one.
-- A part of Sona Manager that runs by itself on NixOS does not run on Arch
-  because it is in the program. "sona notify" asks about updates at login.
-  On Arch it was not in the list of commands that work there
-  (ArchBackend.commands), no package started it, and its first lines ended
-  it, because it looked for a flake.nix. So nobody on Arch heard that there
-  were updates. Three places, and each one alone keeps it silent. When you
-  add such a part, look at all three, and start it once in the Arch
-  container.
-- "starting full system upgrade" in /var/log/pacman.log does not say that
-  an upgrade was done. pacman writes it before it looks for conflicts and
-  asks whether to go on, so one that failed, or was answered with no, has
-  it too. Only "transaction completed" after it says so
-  (last_full_update in sona_arch.py).
 - A program that has shown a window is known to the accessibility bus from
   then on. If it then only sleeps, it no longer answers there, and a
   screen reader that asks it something waits. "Disabling unresponsive app"
@@ -1450,7 +1493,7 @@ a virtual machine.
   window).
 - Two things that Sona says at the same moment are one thing said. At login
   the notice about updated apps came in the same second as the window with
-  what is new, on Arch each time. The screen reader read the window, nobody
+  what is new. The screen reader read the window, nobody
   heard the notice, and a notice is given once. The log said that it was
   given; only the recording showed that it could not be heard. So a thing
   that comes by itself waits until the one before it is closed.
@@ -1488,9 +1531,24 @@ a virtual machine.
   store cut a test install from 8.5 to 5.5 minutes.
 - The voice chosen in the network installer is not carried into the
   installed system.
-- Secure Boot is not supported (no signing, no shim). The Windows
-  installer only detects it and explains how to turn it off. That was a
-  decision, not an oversight.
+- The regular discs can't start with Secure Boot on. The one that can is
+  .#sona-secure-boot-iso ("Secure Boot", at the end of this section). The
+  Windows installer offers all three discs, and says which of them can't
+  start on this computer. secure-boot/test-from-windows.py tests a disc
+  the way that program starts it, without Windows.
+- Never "swapoff -a" on the live system. Its only swap is compressed
+  memory (zram), and without it an installation ran out of memory with
+  4 GB: Nix alone takes 2 GB. Switch off only swap on the disk that is
+  changed.
+- The full disc carries what a few kinds of computers need
+  (offline-install.nix). What an installer writes into the new computer's
+  configuration must be one of them, or that computer wants the internet.
+  The computer installed from Windows is one, and the version of the
+  installer in flake.lock is part of it. Test it with no network at all.
+- A started system must never name, in one of its own services, the boot
+  menu that starts it: working that out never ends. On December 26, 2026
+  it took 25 GB and froze a desktop. Run evaluations under a limit:
+  systemd-run --user --scope -p MemoryMax=12G -p MemorySwapMax=0 nix ...
 - The Windows side (github.com/sona-linux/sona-linux-installer) needs
   a network installer built from a branch that has its support in it.
   A published disc older than that cannot be used by it.
@@ -1599,12 +1657,14 @@ a virtual machine.
   cache". Nothing should be unpacked:
   sudo env XDG_CACHE_HOME=/tmp/empty nix eval --raw
   /etc/nixos#nixosConfigurations.sona.config.system.build.toplevel.drvPath
-- A real installation from a disc, hidden, in three minutes:
-  tools/test-install-disc.py DISC.iso minimal nogithub
+- A real installation from a disc, hidden, in about ten minutes:
+  tools/test-install-disc.py DISC.iso full nogithub
   (its first lines say how to run it). It installs Minimal Sona or Full
   Sona as the installer does, with the internet working, with GitHub cut
-  off, or with no network card. Run it with "nogithub" before a disc is
-  uploaded, and when the installer or what an installation needs changes.
+  off, with Sona's own server gone, with a network that drops again and
+  again, or with no network card. Run it with "nogithub", "nosona" and
+  "drops" before a disc is uploaded, and when the installer or what an
+  installation needs changes.
   The big disc's Minimal Sona choice was merged without one installation
   of it; this is the test that was missing. For the big disc run it with
   "full nonet" and "full deadnet", and go through the window too, with no
@@ -1630,11 +1690,140 @@ a virtual machine.
   test, and the list of what the big disc carries, run the installer's own
   code (installer/without-window.py). And going through the window once
   belongs to it still: that is how this was found.
+- Test what people do. "nogithub" was the test before each upload, but
+  with Minimal Sona, which the installer had stopped offering. With Full
+  Sona it failed (December 26, 2026): Steam Audio, Codex and RS Games come
+  from GitHub, and the disc may not carry them. Five other servers can end
+  an installation in the same way (Google's, Ubuntu's, BearWare's and
+  more). Now such a program is left out, by name (sona-programs.json).
+- Nix does not wait for the internet. It tries a file five times, all in
+  about one second, and then the installation is over; what a Wi-Fi does
+  when it drops for a moment. What it has by then stays, so
+  sona-nixos-install.py waits until cache.nixos.org answers, and runs it
+  again. Worse is the store's very first answer (nix-cache-info): without
+  it Nix goes on without that store and builds everything from its
+  sources, beginning with a compiler for the compiler: 621 builds for
+  "hello". So the installer stops Nix at the warning "unable to download
+  '.../nix-cache-info'" that has no "retrying" in it. To see all this in
+  seconds: "nix copy" a small package to file:///tmp/x, serve that folder
+  with a few lines of Python that can refuse to answer, and build the
+  package with --store /tmp/y --substituters http://127.0.0.1:PORT.
+- A store that answered before, and is down now, ends every work of Nix
+  that needs a part which the other stores don't have, even when the part
+  could be made here: "error: unable to download '.../x.narinfo'". Nix
+  keeps a store's first answer for seven days, and then takes for granted
+  that it is there. Only a store that it never asked is passed over with a
+  warning, so a test with a new, empty cache shows the wrong thing. When
+  Sona's own server is silent for three minutes, the installer leaves it
+  out ("substituters" in NIX_CONFIG), and Nix makes the parts itself.
+- Making them needs memory. Nix makes as many parts at once as there are
+  cores, each with as many processes, and "nix build" of a whole system
+  holds 4 GB meanwhile. With 6 GB of memory the kernel ended Nix (exit
+  status 137), and the installation with it. Now it makes only as much at
+  the same time as fits (less_at_once), and when the memory is full all
+  the same, it goes on where it was: what is made by then is kept.
 - The big disc takes 7 GB of memory to work out, for the computers in
   offline-install.nix, and "nix build" keeps it until the disc is packed.
   Work it out first, and build the recipe that comes out:
   nix build "$(nix eval --raw .#packages.x86_64-linux.sona-mega-iso.drvPath)^*"
 
+
+### Secure Boot (secure-boot/)
+
+- What it is: Sona with Ubuntu's shim, GRUB and kernel, as Microsoft and
+  Canonical signed them. Nobody else has their keys, and nobody needs
+  them. ubuntu.nix says who signed what, live.nix is the disc,
+  installed.nix and install-loader.py are the installed computer, and
+  refresh.py brings newer versions. LOG.md says how each was tried.
+- A newer shim is worse. PCs from before 2023 know only Microsoft's key of
+  2011, and Microsoft signs new ones with that of 2023. Of two signatures,
+  older firmware looks only at the first. So ubuntu.nix and refresh.py
+  refuse a shim whose first signature is not of the key of 2011. That this
+  key ran out in June 2026 does no harm: firmware doesn't look at the date.
+- "sbverify --cert WHO FILE" passes a file that somebody else has signed,
+  when the signature has its own chain of certificates with it. signed-by
+  (ubuntu.nix) looks at who stands at the end. Let such a check say no
+  once, on purpose, in the same build.
+- A kernel that is not one of NixOS's own must say what it can
+  (passthru.features, such as ia32Emulation), or Nix refuses to work the
+  system out. The first test installed Minimal Sona, which has no 32 bit
+  programs, and passed. Full Sona, which is what the installer installs,
+  could not be installed at all.
+- Give a hidden PC the keys that a real one of its age has. The settings
+  that come with QEMU's firmware have the new keys too. machine.py makes
+  its own (virt-fw-vars): "2014", "updated" and "2023".
+- Firmware finds a disc in two ways: by the partition table (a USB stick)
+  or by the CD's start record (El Torito). test-live.py tries each without
+  the other. To take the record away, change only its name, "EL TORITO
+  SPECIFICATION": without that whole sector GRUB can't read the disc.
+- One time in twenty QEMU's UEFI firmware stands still for a minute before
+  it reads anything. Count the time from "BdsDxe: loading" on the serial
+  line (wait_for_firmware in machine.py). A few starts in a hundred then fail
+  to read, too: "Failed to read header: Unsupported", "Device Error", or no
+  word at all. That is not the disc: a bare stick with only Ubuntu's shim and
+  GRUB does the same. (Compare with such a stick before you look for a fault in
+  the disc, or say that it is QEMU's.) After standing still it can also have
+  lost "Sona" from its list of systems; the start files in EFI/BOOT start it
+  then. (Seen in 5 of 48 restarts, each time after standing still.)
+- QEMU leaves the silence out of a recording when the computer is busy, so two
+  beeps can sound like one. Measure how long it beeps in all.
+- GRUB reads ext4 without its journal. What was written a moment ago may be
+  only in there, so "sync" comes before the menu that names it. Otherwise a
+  power cut leaves a menu whose files GRUB can't find.
+  checks/secure-boot-menu-test.py cuts the power after every step.
+- While Sona is being installed, the new system has no udev, and "lsblk"
+  has no partition numbers then. Sona never got onto the firmware's list of
+  systems, and nothing said so. On an empty disk it started all the same;
+  next to Windows, the computer would have gone on starting Windows.
+  "blkid -p" reads the disk itself. So test with a second system there.
+- "bootctl update", which NixOS runs, stops when systemd-boot is not on the
+  start partition. After another boot menu, NIXOS_INSTALL_BOOTLOADER=1 puts
+  it there anew. That first takes over how the computer starts, and only then
+  copies the kernels of all versions. If they don't fit, it ends there, with a
+  computer that starts an old version or nothing. So Sona puts its own menu
+  back then (install-loader.py --stay).
+- nixos-rebuild makes a new system the newest version before the boot menu is
+  written. When that fails (exit status 1), "nothing was changed" isn't true
+  yet: the newest version is one that never ran, and Clean Up, which could
+  make room on a full start partition, refuses to work. back_to_version in
+  sona-tools/sona goes back to the version before, and removes the new one.
+  "nix-env --rollback" is not that: it goes to the next lower number, which
+  can be another one that never ran.
+- Before a boot loader is taken away, ask whose it is. systemd-boot can be
+  another Linux's, though it has no entries on the start partition: they can
+  be on a partition of their own (its kind is XBOOTLDR).
+- A start partition is full at some size that nobody thought of. The test of
+  the menu gives its made-up partition a size, and writing past the end fails.
+  Give the old versions their real size too: with tiny ones "enough room" was
+  always there, and the test hid that a menu without any version came first.
+- Before the old way to start goes, ask what starts the new one. The firmware
+  may refuse an entry for its list (its memory is full), or have no list, and
+  the place where it looks by itself may be Windows's.
+- A computer whose firmware demands a setting must not lose it. Look for
+  every way to lose it: Settings, Reset This Computer, Restore My Setup,
+  Undo, a rollback by hand, the fix for another thing. Here each of them
+  needed something.
+- The start partition's EFI/BOOT is what firmware starts when it has lost its
+  list. A real Ubuntu has the same shim there, byte for byte, as Sona. What
+  tells them apart is beside it: fbx64.efi, which shim starts before GRUB, and
+  which lists every system with a BOOTX64.CSV again.
+- Whether Linux refuses drivers from elsewhere is in
+  /sys/kernel/security/lockdown. Secure Boot alone doesn't say so: Ubuntu's
+  kernel refuses them then, others don't.
+- Ubuntu hands an update out to a part of its computers first
+  ("Phased-Update-Percentage" in its lists). As long as it does, the version
+  before that one is on no list at all, only the very first is.
+- Two lists tell a PC which start files to refuse: the firmware's (dbx), and
+  shim's (SbatLevel), which goes by generations: "strings" shows a file's own
+  in its section .sbat, such as grub,5. shim's lists are in its repository
+  (SbatLevel_Variable.txt), and "virt-fw-vars --set-sbat-level FILE" gives one
+  to a pretend PC. On December 26, 2026 Ubuntu's GRUB started with all lists
+  up to that of May 2025, and not with the newer ones (grub,6 and grub,7),
+  which shim 17 brings. All of Ubuntu's releases have that same GRUB.
+- What is unpacked from another system's package needs a fingerprint of its
+  own (outputHash in ubuntu.nix), not only the package. Without it, each
+  update of NixOS unpacked the same kernel again, and downloaded its 190 MB
+  for that, because the package had been cleaned away.
 
 ## 10. Wine and Windows games
 
@@ -1788,7 +1977,7 @@ a virtual machine.
 - In nixpkgs, nine packages in ten are in pkgs/by-name, so the folder of
   a recipe says little about what kind of program it is. All Software's
   categories use, in this order, a menu entry's freedesktop Categories,
-  the folder, Arch's package groups, and the words of the description
+  the folder, and the words of the description
   (sona-tools/sona, software_category). Reading every recipe's folder,
   menu entries, main program and whether it uses GTK's or Qt's wrapper
   (sona-tools/software-categories.nix, with nix-instantiate --eval) takes
@@ -1836,6 +2025,44 @@ a virtual machine.
   program that talks to a mail or chat server. Python 3.14's imaplib
   keeps a SELECT's own "* N EXISTS" in untagged_responses (it uses get,
   not pop): clear it, or news looked for there is always "new".
+- Sona Fan: Linux loads no driver for the fan chips of most main boards, so
+  most desktop computers show no fan at all. The drivers (nct6775, it87 and
+  others) have to look for their chip, and a few computers have stopped
+  during that, or some time after it. Its way is good for anything that
+  might stop a computer. A person asks for it, with a password. What is about
+  to happen is written down first, and is on the disk before it happens
+  (fsync). It is also written down when the computer is switched off
+  properly. If the next start finds another /proc/sys/kernel/random/boot_id
+  and no such end, it leaves it alone. "It ran for a minute" was not enough:
+  a computer that stops after five minutes would have done so after every
+  start. And a quick end is no good end: a person whose computer acts
+  strangely switches it off. The other way round for what a person tries
+  first and a service then repeats at each start: do it, wait a minute, and
+  only then write it down. The way back is an order, too, and the computer
+  may go off because of it: so a note that says what to put back is deleted
+  from the disk before it is used. And if deleting a file is the way to undo
+  something, the running service must not write that file anew at its end.
+- fsync can take many seconds on a busy disk, and a computer is hot because
+  it is busy. So what watches over something must not wait for the disk: a
+  thread writes. Who has to know that it is done waits for that same thread
+  the next time. Beginning a new write each time never comes to an end.
+- Some old drivers in Linux (f71882fg and w83627hf, for the fan chips of main
+  boards) put their name and all their files into /sys/class/hwmon/hwmonN/device,
+  and hwmonN itself has no name. The program sensors looks there, too.
+- A list made by others (NBFC's, for the fans of 287 laptops) has to be used
+  as its own program uses it. Sona Fan calculated speeds between the steps
+  that some lists know, and wrote numbers that NBFC never writes. Compare
+  what is written with the original program for every entry, not for a few.
+- Any program of the person at the computer can call a system service, not
+  only the window with its question. What the question protects needs a
+  polkit action of its own.
+- A filter on a D-Bus connection (Gio's add_filter, in Python) runs in a
+  thread of GLib. If a message comes while Python is ending, GLib goes on
+  with nonsense ("g_dbus_message_lock: assertion ... failed"). So close the
+  connection (close_sync) before the program ends.
+- Of all water coolings that Linux knows, only the Leakshield by Aqua
+  Computer tells how full its tank is. Its driver shows that among the fans,
+  beside the pressure and the flow ("Reservoir Filled [ml]").
 
 ## 12. Working with other AI helpers
 

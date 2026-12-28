@@ -175,7 +175,6 @@ check("at the end it is said that the computer will wait for the passphrase", t.
 check("before the key that restarts it", 0 < t.said[-1].index("passphrase") < t.said[-1].index("Alt+D"), t.said)
 t.log(START + DISK + END + FINISHED)
 check("and not after another installation, without one", t.said[-1] == speech.FINISHED, t.said)
-# On Arch it is always there, and does nothing without encryption.
 check("the step that sets up its key is not said", speech.phrase(
     '2026-12-25 - 12:53:20 [6]:     Starting job "Configuring LUKS key file." ( 11 / 30 ) \n') is None)
 with open(os.path.join(TOP, "installer", "calamares-spoken.patch"), encoding="utf-8") as f:
@@ -306,6 +305,10 @@ check("the first fault that Nix names, not what follows from it", why(
 check("also when it stands on a later line", why(
     "error:\n       … while calling z\n\n       error: undefined variable 'foo'\n") ==
     "The reason: undefined variable 'foo'. ")
+check("what sona-nixos-install says goes before that", why(
+    "error: Cannot build '/nix/store/0abc-x.drv'.\n  Reason: builder failed.\n"
+    "sona-nixos-install: The reason: A file for x could not be downloaded.\n") ==
+    "The reason: A file for x could not be downloaded. ")
 check("without one, the last line", why("one\ntwo\n\n") == "The reason: two. ")
 check("nothing when there is nothing", why("") == "")
 check("nothing that looks like HTML", why("error: no <nixpkgs>") == "The reason: no &lt;nixpkgs>. ")

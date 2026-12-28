@@ -103,6 +103,11 @@
     # desktop (sona-desktop.nix has its Super+Alt keys).
     sona-magnifier.url = "github:sona-linux/sona-magnifier";
     sona-magnifier.flake = false;
+    # Sona Fan: how hot the computer is, its fan, its battery and the water
+    # of a water cooling. Its module brings the system service that sets the
+    # fan (sona.nix).
+    sona-fan.url = "github:sona-linux/sona-fan";
+    sona-fan.flake = false;
     # Sona Virtual Machines: Chase's QEMU and KVM virtual machines in a
     # window made for screen readers. Offered in All Software, not
     # installed by itself (sona.nix turns on what it needs with it).
@@ -140,7 +145,7 @@
       lib = nixpkgs.lib;
 
       # The programs above that are not a core part of Sona, by name.
-      sonaApps = lib.getAttrs [ "sona-studio" "sona-mud" "sona-jukebox" "talking-maps" "audiovault-desktop" "virtual-cables" "sonobus-window" "sona-chat" "barnard-window" "teamtalk-bot" "codex-access" "coderabbit" "sound-packs" "sona-media-center" "purple-desserts" "storyshelf" "retro-tts-pack" "sona-magnifier" "sona-virtual-machines" ] inputs;
+      sonaApps = lib.getAttrs [ "sona-studio" "sona-mud" "sona-jukebox" "talking-maps" "audiovault-desktop" "virtual-cables" "sonobus-window" "sona-chat" "barnard-window" "teamtalk-bot" "codex-access" "coderabbit" "sound-packs" "sona-media-center" "purple-desserts" "storyshelf" "retro-tts-pack" "sona-magnifier" "sona-fan" "sona-virtual-machines" ] inputs;
       # The apps among the inputs: the ones a computer may update every day,
       # without waiting for the weekly release of the core (app-pins.nix,
       # "sona update apps"). Every input above that is a program of its
@@ -314,6 +319,49 @@
         environment.sessionVariables.SONA_XMAS_DATE = "07-01";
       };
 
+      # Sona Fan with Linda, on a whole Sona that has a made-up MSI laptop in
+      # it, or a made-up desktop computer (checks/sona-fan-test.py).
+      sonaFanTest = computer: nixpkgs.lib.nixos.runTest {
+        name = "sona-fan-${computer}";
+        hostPkgs = nixpkgs.legacyPackages.x86_64-linux;
+        node.specialArgs = sonaArgs;
+        nodes.machine = { config, pkgs, ... }: {
+          imports = sonaModules { dir = ./.; users = [ "sona" ]; modules = [ testMachine ]; };
+          boot.kernelModules = [ (if computer == "laptop" then "msi-ec" else "made-up-desktop") ];
+          # What the driver of many main boards would find here.
+          boot.extraModprobeConfig = ''
+            options made-up-desktop cooled=1
+            install nct6775 ${pkgs.kmod}/bin/modprobe made-up-desktop
+          '';
+          boot.extraModulePackages = [ (config.boot.kernelPackages.callPackage "${sonaApps.sona-fan}/tests/made-up-computers" { }) ];
+          users.users.sona.password = "sona";       # to look for the fans takes one
+          virtualisation.memorySize = 3072;
+          virtualisation.cores = 4;
+          virtualisation.diskSize = 8192;
+          virtualisation.qemu.options = [
+            "-audiodev none,id=nowhere"
+            "-device intel-hda"
+            "-device hda-output,audiodev=nowhere"
+          ];
+          environment.systemPackages = [
+            (pkgs.writeShellScriptBin "sona-test-as" ''
+              uid=$(id -u sona)
+              file=$(${pkgs.coreutils}/bin/mktemp /tmp/sona-test-as.XXXXXX)
+              {
+                echo "export DISPLAY=:0 XDG_RUNTIME_DIR=/run/user/$uid"
+                echo "export DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$uid/bus"
+                echo "rm -f $file"
+                printf '%s\n' "$1"
+              } > "$file"
+              ${pkgs.coreutils}/bin/chown sona "$file"
+              exec su - sona -c ". $file"
+            '')
+            pkgs.xdotool
+          ];
+        };
+        testScript = "COMPUTER = \"${computer}\"\n" + builtins.readFile ./checks/sona-fan-test.py;
+      };
+
       # A computer set up for Sona Kids (kids.nix): a child's account "kid"
       # that logs in automatically to the locked kids launcher, and a
       # grown-up admin "parent" whose password leaves it. The kids VM test
@@ -471,6 +519,7 @@
             ];
           };
           pkgs = system.pkgs;
+          ubuntu = import ./secure-boot/ubuntu.nix { inherit lib pkgs; };
         in
         {
           sona-iso = self.nixosConfigurations.sona-iso.config.system.build.isoImage;
@@ -478,57 +527,28 @@
           # NVIDIA's drivers on it (mega-iso.nix), so nothing needs the
           # internet while installing: nix build .#sona-mega-iso
           sona-mega-iso = self.nixosConfigurations.sona-mega-iso.config.system.build.isoImage;
-          # Separate live test. Do not use this for the regular installer.
+          # The regular disc, which can start with Secure Boot on too, and
+          # then installs a Sona that does (secure-boot/live.nix). Tested
+          # with secure-boot/test-live.py and secure-boot/test-install.py.
           sona-secure-boot-iso = (self.nixosConfigurations.sona-iso.extendModules {
             modules = [ ./secure-boot/live.nix ];
           }).config.system.build.isoImage;
-          # Secure Boot on an installed disk (secure-boot/installed.nix), for
-          # secure-boot/test-installed.py: a small system with Sona's Secure
-          # Boot loader, and two more versions of it in its store to switch
-          # to: "two" (signed, to update and go back) and "unsigned" (a
-          # stock NixOS kernel, which the loader must refuse).
-          sona-secure-boot-disk =
-            let
-              machine = extra: lib.nixosSystem {
-                system = "x86_64-linux";
-                modules = [
-                  ./secure-boot/installed.nix
-                  ({ modulesPath, ... }: {
-                    imports = [ "${modulesPath}/profiles/qemu-guest.nix" ];
-                    sona.secureBoot.enable = true;
-                    boot.loader.efi.canTouchEfiVariables = true;
-                    fileSystems."/" = { device = "/dev/disk/by-label/nixos"; fsType = "ext4"; };
-                    fileSystems."/boot" = { device = "/dev/disk/by-label/ESP"; fsType = "vfat"; };
-                    services.qemuGuest.enable = true;
-                    environment.systemPackages = [ pkgs.efibootmgr pkgs.sbsigntool ];
-                    users.users.root.initialHashedPassword = "!";
-                    documentation.enable = false;
-                    system.stateVersion = "26.05";
-                  })
-                  extra
-                ];
-              };
-              one = machine { environment.etc."sona-sb-version".text = "one"; };
-              two = machine { environment.etc."sona-sb-version".text = "two"; };
-              unsigned = machine ({ pkgs, ... }: {
-                environment.etc."sona-sb-version".text = "unsigned";
-                boot.kernelPackages = lib.mkOverride 10 pkgs.linuxPackages;
-              });
-            in
-            (import "${nixpkgs}/nixos/lib/make-disk-image.nix" {
-              inherit lib pkgs;
-              inherit (one) config;
-              format = "raw";
-              partitionTableType = "efi";
-              diskSize = "auto";
-              additionalSpace = "1024M";
-              bootSize = "512M";
-              additionalPaths = [ two.config.system.build.toplevel unsigned.config.system.build.toplevel ];
-            }) // {
-              one = one.config.system.build.toplevel;
-              two = two.config.system.build.toplevel;
-              unsigned = unsigned.config.system.build.toplevel;
-            };
+          # What Ubuntu signed, which Sona starts with then: shim and GRUB, and
+          # the kernel (secure-boot/ubuntu.nix).
+          sona-ubuntu-loader = ubuntu.loader;
+          sona-ubuntu-kernel = ubuntu.kernel;
+          # An installed computer with Secure Boot on, in hidden machines
+          # (secure-boot/test-installed.py): it starts, updates, goes back,
+          # refuses what isn't signed, and leaves other systems alone.
+          #     nix build -L .#sona-secure-boot-test
+          sona-secure-boot-disk = import ./secure-boot/test-disk.nix { inherit nixpkgs pkgs; };
+          sona-secure-boot-test = pkgs.runCommand "sona-secure-boot-test"
+            {
+              nativeBuildInputs = [ pkgs.python3 pkgs.python3Packages.virt-firmware pkgs.qemu_kvm pkgs.openssl ];
+              requiredSystemFeatures = [ "kvm" ];
+              SONA_OVMF = "${pkgs.OVMFFull.fd}/FV";
+            }
+            "python3 ${./secure-boot}/test-installed.py ${self.packages.x86_64-linux.sona-secure-boot-disk} $out";
           # What the Sona Linux Installer for Windows takes from the live
           # disc besides its store: the kernel, the initrd that finds the
           # store on the SONAWIN partition, the boot loader and boot.json
@@ -539,6 +559,19 @@
           # GitHub builds this before it lets new versions of Linda or
           # NixOS into main (.github/workflows/refresh-versions.yml).
           sona-system = system.config.system.build.toplevel;
+          # The same computer with Secure Boot on (secure-boot/installed.nix).
+          # Its settings also ask for two drivers that Secure Boot refuses
+          # (the "hardware" check looks what becomes of them).
+          sona-secure-boot-system =
+            let
+              computer = system.extendModules {
+                modules = [
+                  (import ./sona-extra.nix { dir = ./checks/secure-boot-drivers; })
+                  { fileSystems."/boot" = { device = "/dev/disk/by-label/ESP"; fsType = "vfat"; }; }
+                ];
+              };
+            in
+            computer.config.system.build.toplevel // { inherit computer; };
           # Sona Manager and the Sona desktop's own programs, by themselves.
           sona-manager = nixpkgs.lib.findFirst (p: (p.pname or "") == "sona-manager") null
             system.config.environment.systemPackages;
@@ -600,6 +633,14 @@
               ];
             };
             testScript = builtins.readFile ./checks/vm-test.py;
+          };
+          # The same, all of it, on Ubuntu's signed kernel, which a computer
+          # with Secure Boot has: its drivers for sound, screens and USB
+          # sticks are others. (sona-secure-boot-test is for how that starts.)
+          #     nix build -L .#sona-ubuntu-kernel-test
+          sona-ubuntu-kernel-test = self.packages.x86_64-linux.sona-vm-test.extendNixOS {
+            module.sona.secureBoot.enable = true;
+            specialArgs = sonaArgs;
           };
           # Sona with KDE Plasma chosen as the computer's desktop, in a
           # virtual machine nobody sees: it must log in to KDE, and Linda
@@ -1036,17 +1077,20 @@
           # brings that version with the core. GitHub is a stand-in inside
           # the machine (checks/fake-github.py) and the list is published
           # there by the real tools/publish-app-pins.sh; building and
-          # switching are stand-ins (checks/app-updates-vm-test.py).
+          # switching are stand-ins (checks/app-updates-vm-test.py). NixOS's
+          # store and Sona's are stand-ins too (checks/fake-store.py): they
+          # are stopped, as without the internet, and the updates wait.
           #     nix build -L .#sona-app-updates-test
           sona-app-updates-test = let
             hostPkgs = nixpkgs.legacyPackages.x86_64-linux;
             fakeGithubCert = hostPkgs.runCommand "fake-github-cert"
               { nativeBuildInputs = [ hostPkgs.openssl ]; } ''
                 mkdir $out
+                # Python (Sona Manager) is stricter than Nix and wants a keyUsage.
                 openssl req -x509 -newkey rsa:2048 -nodes -days 3650 -subj "/CN=Sona test authority" \
-                  -keyout ca.key -out $out/ca.pem
+                  -addext "keyUsage=critical,keyCertSign,cRLSign" -keyout ca.key -out $out/ca.pem
                 openssl req -newkey rsa:2048 -nodes -subj "/CN=github.com" -keyout $out/key.pem -out req.csr
-                printf 'subjectAltName=DNS:github.com,DNS:api.github.com\n' > ext
+                printf 'subjectAltName=DNS:github.com,DNS:api.github.com,DNS:cache.nixos.org,DNS:sonalinux.com\n' > ext
                 openssl x509 -req -in req.csr -CA $out/ca.pem -CAkey ca.key -CAcreateserial \
                   -days 3650 -extfile ext -out $out/cert.pem
               '';
@@ -1054,7 +1098,13 @@
             name = "sona-app-updates";
             inherit hostPkgs;
             node.specialArgs = sonaArgs;
-            nodes.machine = { pkgs, ... }: {
+            nodes.machine = { pkgs, ... }: let
+              fakeStore = address: {
+                wantedBy = [ "multi-user.target" ];
+                serviceConfig.ExecStart = "${pkgs.python3}/bin/python3 ${./checks/fake-store.py} "
+                  + "${address} ${fakeGithubCert}/cert.pem ${fakeGithubCert}/key.pem";
+              };
+            in {
               imports = sonaModules {
                 dir = ./.;
                 users = [ "sona" ];
@@ -1080,6 +1130,10 @@
               environment.etc."sona-test/publish-app-pins.sh".source = ./tools/publish-app-pins.sh;
               environment.systemPackages = [ pkgs.git pkgs.curl pkgs.python3 ];
               networking.hosts."127.0.0.1" = [ "github.com" "api.github.com" ];
+              networking.hosts."127.0.0.2" = [ "cache.nixos.org" ];
+              networking.hosts."127.0.0.3" = [ "sonalinux.com" ];
+              systemd.services.fake-nixos-store = fakeStore "127.0.0.2";
+              systemd.services.fake-sona-store = fakeStore "127.0.0.3";
               nix.settings.flake-registry = "";
               security.pki.certificateFiles = [ "${fakeGithubCert}/ca.pem" ];
               systemd.services.fake-github = {
@@ -1411,6 +1465,13 @@
             };
             testScript = builtins.readFile ./checks/virtual-machines-test.py;
           };
+          # Sona Fan with Linda: Linda must read all of it, on a laptop and on
+          # a desktop computer, and the fan must do what was chosen. Not run by
+          # GitHub; by hand, one after the other:
+          #     env -u DISPLAY -u WAYLAND_DISPLAY nix build -L .#sona-fan-laptop-test
+          #     env -u DISPLAY -u WAYLAND_DISPLAY nix build -L .#sona-fan-desktop-test
+          sona-fan-laptop-test = sonaFanTest "laptop";
+          sona-fan-desktop-test = sonaFanTest "desktop";
           sona-desktop-keys-test = nixpkgs.lib.nixos.runTest {
             name = "sona-desktop-keys";
             hostPkgs = nixpkgs.legacyPackages.x86_64-linux;
@@ -1957,6 +2018,7 @@
           brailleblaster = pkgs.callPackage ./brailleblaster.nix { };
           google-voice = pkgs.callPackage ./google-voice.nix { };
           sona-magnifier = pkgs.callPackage "${sonaApps.sona-magnifier}/package.nix" { };
+          sona-fan = pkgs.callPackage "${sonaApps.sona-fan}/package.nix" { };
           sona-virtual-machines = pkgs.callPackage "${sonaApps.sona-virtual-machines}/package.nix" { };
           # CodeRabbit's command line (not free software, like Claude Code).
           coderabbit = (import nixpkgs { system = "x86_64-linux"; config.allowUnfree = true; }).callPackage "${sonaApps.coderabbit}/package.nix" { };
@@ -2265,7 +2327,7 @@
           # the shell scripts pass shellcheck, the JSON files are valid,
           # and no merge markers are left in a file (checks/programs.sh).
           programs = pkgs.runCommand "sona-programs-check"
-            { nativeBuildInputs = [ pkgs.python3 pkgs.python3Packages.pyflakes pkgs.shellcheck pkgs.git ]; }
+            { nativeBuildInputs = [ pkgs.python3 pkgs.python3Packages.pyflakes pkgs.shellcheck pkgs.git pkgs.procps ]; }
             ''
               bash ${./checks/programs.sh} ${sonaTestRoot}
               # Programs that come with Sona and can be removed and put back
@@ -2277,7 +2339,7 @@
               echo "${desktopsChecked}"
               echo "${speechdChecked}"
               echo "${shellChecked}"
-              # Choosing the terminal shell, NixOS and Arch, with no real
+              # Choosing the terminal shell, with no real
               # account touched (checks/user-shell-test.py).
               python3 ${./checks/user-shell-test.py} ${sonaTestRoot}
               python3 ${./checks/removable-programs-test.py} ${sonaTestRoot}
@@ -2302,13 +2364,16 @@
               bash ${./checks/promote-stable-test.sh} ${sonaTestRoot}
               # Apps update every day on their own, apart from the core: what a
               # computer accepts of the list, is it open, which apps move,
-              # sona update apps, revert, the choice, cleaning, Arch
+              # sona update apps, revert, the choice, cleaning
               # (checks/app-updates-test.py), and the daily publishing of
               # main's app versions (checks/publish-app-pins-test.sh).
               echo "${appPinsChecked}"
               python3 ${./checks/app-updates-test.py} ${sonaTestRoot} \
                 ${builtins.toFile "app-versions.json" (made ./. { }).environment.etc."sona/app-versions.json".text}
               bash ${./checks/publish-app-pins-test.sh} ${sonaTestRoot}
+              # Updates wait for the internet, and do without a store of
+              # ready-built parts that is down (checks/updates-connection-test.py).
+              python3 ${./checks/updates-connection-test.py} ${sonaTestRoot}
               # The daily version refresh (tools/refresh-programs.py,
               # refresh.nix): no program is left out, each moves in the
               # right place, one that fails holds back no other, and what
@@ -3198,10 +3263,12 @@
           # speech-dispatcher drives it: each of its sixteen releases must
           # load, list its voices in its own language and say a sentence,
           # with real sound streamed to the server as it is made, and a stop
-          # must be heard at once (checks/dectalk-pc-test.py). Its ROMs and
-          # software aren't free: this fetches them from its repository, as
-          # a Sona computer that adds it does, and they go nowhere else.
-          # And the download itself must name no Nix store path.
+          # must be heard at once (checks/dectalk-pc-test.py). None of its
+          # voices may squeal, and text the way Orca sends it must not fall
+          # apart into single words. Its ROMs and software aren't free: this
+          # fetches them from its repository, as a Sona computer that adds it
+          # does, and they go nowhere else. And the download itself must name
+          # no Nix store path.
           dectalk-pc =
             let
               unfree = import nixpkgs { system = "x86_64-linux"; config.allowUnfree = true; };
@@ -3216,12 +3283,35 @@
           # laptops and desktops with one or two graphics chips, old and
           # new NVIDIA cards, virtual machines. What it writes for each
           # must be right, and must be Nix (checks/hardware-test.py).
-          hardware = pkgs.runCommand "sona-hardware-check"
-            { nativeBuildInputs = [ pkgs.python3 pkgs.nix ]; }
+          hardware =
+            let
+              # NVIDIA's driver and Broadcom's wl wait while Secure Boot is
+              # on, and come back after it (sona-extra.nix).
+              locked = self.packages.x86_64-linux.sona-secure-boot-system.computer;
+              open = locked.extendModules { modules = [{ sona.secureBoot.enable = lib.mkForce false; }]; };
+              drivers = computer: with computer.config; {
+                nvidia = lib.elem "nvidia" services.xserver.videoDrivers;
+                nouveau = !lib.elem "nouveau" boot.blacklistedKernelModules;
+                wl = lib.elem "wl" boot.kernelModules;
+                b43 = !lib.elem "b43" boot.blacklistedKernelModules;
+              };
+            in
+            assert drivers locked == { nvidia = false; nouveau = false; wl = false; b43 = true; };
+            assert drivers open == { nvidia = true; nouveau = false; wl = true; b43 = false; };
+            pkgs.runCommand "sona-hardware-check"
+            { nativeBuildInputs = [ pkgs.python3 pkgs.nix pkgs.gnupg pkgs.dpkg ]; }
             ''
               export NIX_STATE_DIR=$TMPDIR/nix-state NIX_STORE_DIR=$TMPDIR/nix-store
               export NIX_LOG_DIR=$TMPDIR/nix-log NIX_CONF_DIR=$TMPDIR/nix-conf HOME=$TMPDIR
               python3 ${./checks/hardware-test.py} ${sonaTestRoot} --nix
+              # A computer with Secure Boot on: a whole one can be worked out,
+              # and its boot menu, on made-up computers, lists the right
+              # versions, fits on small start partitions, leaves other systems
+              # alone and bears a power cut (checks/secure-boot-menu-test.py).
+              echo "${builtins.unsafeDiscardStringContext self.packages.x86_64-linux.sona-secure-boot-system.drvPath}"
+              python3 ${./checks/secure-boot-menu-test.py} ${sonaTestRoot} ${pkgs.grub2_efi}/bin/grub-script-check
+              # And how it gets Ubuntu's newest signed kernel.
+              python3 ${./checks/secure-boot-refresh-test.py} ${sonaTestRoot}
               touch $out
             '';
           # Working a Sona system out must not download the sources of

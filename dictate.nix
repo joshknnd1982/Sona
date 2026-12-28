@@ -306,7 +306,7 @@ writeShellApplication {
       # create the file ~/.config/sona/dictate-quiet.
       # It waits until the reading is done (-w), but never for ever:
       # if speech is stuck, spd-say -w would never end (December 16, 2026,
-      # on Arch with speech that could not play). Half a minute and a
+      # with speech that could not play). Half a minute and a
       # second for every five letters is far longer than any reading.
       if [ ! -e "$HOME/.config/sona/dictate-quiet" ]; then
         sleep 0.3

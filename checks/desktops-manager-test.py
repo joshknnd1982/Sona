@@ -56,7 +56,6 @@ m.FLAKE_FILE = os.path.join(STATE, "flake")
 with open(m.FLAKE_FILE, "w") as f:
     f.write(ETC + "#sona")
 m.flake = lambda: ETC + "#sona"
-m.on_arch = lambda: False
 m.mate_installed = lambda: True
 kids = []
 m.kids_users = lambda: list(kids)

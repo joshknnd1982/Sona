@@ -1,8 +1,7 @@
 # Sona Manager's categories in the menus: one line each, separated by |:
 # category id | name | what it is | icon | menu categories.
 # Each becomes sona-ID.desktop (sona gui --tab ID), shown only on Sona's desktop
-# (OnlyShowIn=Sona), in its Settings menu. Read by sona-tools.nix (NixOS) and the Arch
-# sona-manager package.
+# (OnlyShowIn=Sona), in its Settings menu. Read by sona-tools.nix.
 
 sound|Sound|Speakers, headphones, microphones and volume|audio-volume-high|Settings;HardwareSettings;
 printers|Printers and Scanners|Add and set up printers and scanners|printer|Settings;HardwareSettings;

@@ -29,6 +29,9 @@ What you get
   reader, with the Windows XP look. It has no panel and no icons to
   hunt for: the menu, the Desktop, notifications and the time are each
   one key away (see "The Sona desktop" below).
+- Sona Fan, which shows how hot the computer is, sets its fan where the
+  computer allows it, and says how good the battery still is (see "Sona Fan:
+  how hot the computer is, its fan and its battery").
 - Sound packs to choose from: Oxygen (the default), Sona's own five
   (Coffee House, Arcade, Orchestra, Woodland and Country; see
   https://github.com/sona-linux/sound-packs), Windows XP, Ocean, Yaru and freedesktop. Pick one in Sona Manager's Sound category, under Sound
@@ -139,9 +142,8 @@ What you get
   by its speaker; your own voices, from a recording of 15 to 30 seconds,
   go in the folder pocket-tts-voices in ~/.local/share, and need a free
   Hugging Face account for Kyutai's voice cloning model; it uses about
-  1.1 GB of memory; on Sona for Arch it is not put in place by itself
-  yet: the add-on's page, github.com/kb3icc/pockettts-linda, says how to
-  install it there, and how to make your own voices), Sona MUD (an
+  1.1 GB of memory; the add-on's page, github.com/kb3icc/pockettts-linda,
+  says how to make your own voices), Sona MUD (an
   accessible Linux-native MUD and MOO client under Games, pre-loaded
   with twenty active blind-accessible MUDs and MOOs including
   Prometheus, Cosmic Rage, Alter Aeon, Miriani, Star Conquest, Starfall
@@ -187,14 +189,17 @@ What you get
   team" under Sona Manager): by Josh, Sona Media Center, Talking Maps,
   Sona Jukebox, Open World and the Talking Clock's sound
   packs; by Carol Weeks, Sona Bluetooth Pairing, Story
-  Shelf and Purple Desserts.
+  Shelf and Purple Desserts; by Jessy M, Sona Fan.
 - Automatic login, so Linda can start talking straight away. If you turn
   it off, a login screen that talks by itself asks for your password (see
   "Logging in").
 - A welcome window the first time you log in.
 - The boot menu beeps when it appears, so you know the computer is about
   to start (on computers with a PC speaker or a sound chip that passes the
-  beep on).
+  beep on). To turn the beep off: Sona Manager, System, "Beep when the boot
+  menu appears".
+- Secure Boot can stay on: Sona can start with the files that Ubuntu and
+  Microsoft have signed (see "Secure Boot").
 
 
 Sona Kids
@@ -665,8 +670,15 @@ so the computer needs a connection. They are the newest ones, however old
 your USB stick is: the installer looks for the newest weekly Sona and the
 newest versions of the apps, and says so when it finds a newer Sona than
 the one on the stick. If the newest can't be had, it installs the one on
-the stick. Sona's big disc (sona-full.iso) installs without a connection,
-exactly what is on it. The first update then brings what is newer.
+the stick. If the connection drops in the middle, the installer says so,
+waits for it for up to an hour, and goes on by itself where it was. Some
+programs come from their makers' own servers (Sona MUD's sound library,
+TeamTalk and Codex, for example). If one of those does not answer, Sona is
+installed without that program. The installer says which one, and you can
+add it later in Sona Manager, Installed Programs. If Sona's own server is
+down, your computer makes the parts from there itself, which takes longer.
+Sona's big disc (sona-full.iso) installs without a connection, exactly
+what is on it. The first update then brings what is newer.
 
 On an Intel Mac, hold the Option key at the startup chime and choose
 "EFI Boot". Both install discs carry Broadcom's Wi-Fi driver, which most
@@ -676,9 +688,10 @@ safer choice. Macs from 2018 on (with Apple's T2 chip) do not work yet.
 
 If the computer won't start from the USB stick, or says "Secure Boot
 violation", switch Secure Boot off in the computer's setup screen first.
-Sona can't start while it is on. On a Lenovo, press F2 or F1 right after
-turning on (or the small Novo button on some models), then look under
-Security. F12 picks the USB stick to start from.
+Sona's regular disc can't start while it is on. (There is another disc
+that can: see "Secure Boot" below.) On a Lenovo, press F2 or F1 right
+after turning on (or the small Novo button on some models), then look
+under Security. F12 picks the USB stick to start from.
 
 The installer finds your hardware by itself: disks, Wi-Fi, sound,
 graphics and so on.
@@ -729,29 +742,43 @@ https://github.com/sona-linux/sona-linux-installer/releases.
 
 1. Run SonaLinuxInstaller.exe and say yes when Windows asks to let it make
    changes. It checks the computer and says plainly what is in the way:
-   it needs a UEFI computer with a GPT disk, Secure Boot off (a sighted
-   helper switches it off in the firmware settings; the program can
-   restart straight into them), the charger plugged in, the internet for
-   the download, and about 11 GB free on drive C.
-2. Choose "Next to Windows" (pick how many gigabytes Sona gets, at least
+   it needs a UEFI computer with a GPT disk, the charger plugged in, and
+   the internet for the download.
+2. Choose which image of Sona it downloads. It says which one suits your
+   computer, and what is in the way of the others:
+   - The regular image, about 5 GB. It needs the internet for the download
+     and again while Sona installs, and Secure Boot off.
+   - The full image, about 11 GB. Once it is downloaded, Sona installs
+     without the internet. It needs Secure Boot off too.
+   - The Secure Boot image, about 5 GB, for computers on which Secure Boot
+     stays on. It may or may not start on yours: that depends on the
+     firmware its maker put in. If you hear nothing for five minutes, hold
+     the power button to switch the computer off, and switch it on again:
+     Windows starts as before. It needs the internet while Sona installs.
+   Drive C needs about 7 GB free for the smaller ones, and about 13 GB for
+   the full one. For the first two, a sighted helper can switch Secure Boot
+   off in the firmware settings; the program can restart straight into them.
+3. Choose "Next to Windows" (pick how many gigabytes Sona gets, at least
    40) or "Replace Windows" (it asks twice, naming the disk, and offers to
    copy your Documents, Desktop, Music, Pictures, Videos and Downloads to
    a USB drive first). Then your user name, password and computer name.
    If Windows is on Wi-Fi, it offers to carry that network over to Sona.
-3. It downloads Sona's install disc (about 6 GB, from sonalinux.com) and
+4. It downloads that image from sonalinux.com and
    checks its fingerprint, reads you a summary, and only then changes
-   anything: it shrinks drive C with Windows' own tools, makes a 9 GB
-   partition called SONAWIN, copies the disc onto it, deletes the download
+   anything: it shrinks drive C with Windows' own tools, makes a
+   partition called SONAWIN (6 GB, or 12 GB for the full image), copies the disc onto it, deletes the download
    from drive C, and adds a startup entry used once. If anything goes
    wrong before the restart, it puts everything back.
-4. The computer restarts into the install disc, which starts as from a
+5. The computer restarts into the install disc, which starts as from a
    USB stick: the Sona desktop with Linda talking. Instead of the usual
    installer, a window opens that says what is going to happen and gives
    you 30 seconds to press Escape and stop before anything is changed.
    Then Sona installs from that partition by itself, says how far it is,
    and restarts into Sona. The newest Sona comes from the internet, so
    the disc connects first, by cable or to the Wi-Fi network carried over
-   from Windows; with no internet it stops before changing anything.
+   from Windows; with no internet it stops before changing anything. (The
+   full image asks for no internet. It installs the Sona that is on it, and
+   the first update brings what is newer.)
 5. At Sona's first start, the SONAWIN partition is removed and Sona gets
    its space. (It can't go sooner: the install runs from it.)
 
@@ -781,6 +808,90 @@ do", "Change settings that are currently unavailable", then clear "Turn
 on fast startup". Never force such a drive open for writing: Windows
 can lose files. Opening Windows' own drive inside the computer asks for
 your password; that is normal.
+
+
+Secure Boot
+-----------
+
+Secure Boot is a lock in the computer's firmware. With it on, the computer
+starts only what Microsoft has signed, or somebody whom Microsoft trusts.
+Nearly every PC that came with Windows 8, 10 or 11 has it, switched on.
+To switch it off you need the computer's setup screen, which doesn't talk.
+
+Sona can start with Secure Boot on. It then uses the start files and the
+Linux kernel of Ubuntu, just as Microsoft and Ubuntu signed them. So there
+is nothing to set up in the firmware, and old PCs can do it too, also one
+of 2014 that never got an update of its firmware. All the rest is the same
+Sona, with the same updates.
+
+Installing it: the disc for this is
+https://sonalinux.com/sona-secure-boot.iso (about 5 GB). From Windows, choose
+the Secure Boot image in the Sona Linux Installer ("Installing from Windows,
+without a USB stick", above).
+
+It is for every 64 bit PC: with Secure Boot on, with Secure Boot off, and
+for older ones without UEFI. Two beeps say that it has started (on
+computers that pass them on), and Sona comes by itself ten seconds later.
+When Secure Boot was on, the Sona that you install from it starts with
+Secure Boot on too. When it was off, you get the regular Sona. If Sona
+doesn't come up on an old PC, start the disc again, press Down Arrow once
+within those ten seconds, and then Enter: that starts it with Ubuntu's
+kernel, and what you install then uses that one as well.
+
+On a computer that has Sona already:
+
+1. In Sona Manager, Settings (Alt+G), search for "secure boot", and switch
+   on sona.secureBoot.enable. In a terminal:
+   sona set sona.secureBoot.enable true
+2. Restart the computer.
+3. Switch Secure Boot on in the computer's setup screen.
+
+To go back, do it the other way round: first Secure Boot in the setup
+screen, and then the setting. While Secure Boot is on, Sona refuses to
+switch the setting off, also with Undo, because the computer would not
+start any more. Without the setting, Sona needs more room on the small
+partition that the computer starts from. If there isn't enough, as on many
+that Windows made, Sona says so, and everything stays as it is. Reset This
+Computer and Restore My Setup don't change the setting.
+
+What is different with it:
+
+- Only the drivers that are part of Ubuntu's kernel work. NVIDIA's own
+  driver is not. Sona runs without it, as it does before you set it up.
+  Nor is Broadcom's own Wi-Fi driver, which a few cards need: the
+  BCM43142, BCM4352 and BCM4360. For those, use a cable, a USB Wi-Fi
+  adapter, or a phone that shares its internet over a USB cable. The
+  installer and Sona Manager's Hardware category say so when your computer
+  has such a card. If you had set one of these drivers up before, it works
+  again once the setting is off.
+- The boot menu is another one. The keys are nearly the same: after the
+  beep, Down Arrow and Enter start the version before. Next to Windows, W
+  starts Windows at once, without Enter. "Restart into Windows" in Sona
+  doesn't make BitLocker ask for its recovery key; starting Windows from
+  the boot menu can.
+- The versions of Sona from before you switched the setting on start only
+  with Secure Boot off. While it is on, the boot menu leaves them out.
+- The computer can't hibernate. It sleeps instead.
+- Secure Boot checks the start files, the Linux kernel and the drivers. It
+  does not check the rest of Sona. So it is no reason to leave out
+  "Encrypt system", if somebody else could get hold of the computer.
+
+If the disc doesn't start with Secure Boot on, there are no beeps and no
+speech. These are the reasons, and with Secure Boot off it starts in each
+case:
+- Some PCs from about 2022 on trust only Windows at first. Their setup
+  screen has a switch for the others; on a Lenovo it is "Allow Microsoft
+  3rd Party UEFI CA".
+- A new PC that knows only Microsoft's key of 2023 can't start it yet,
+  because Ubuntu has nothing for those so far.
+- A PC can have a list of older start files that it must refuse. It gets
+  one from another Linux, or from Windows. The newest list, of autumn 2026,
+  has Ubuntu's present files on it too, until Ubuntu brings new ones.
+
+If the disc starts and the Sona that you installed from it doesn't: some
+Acer computers want to be told about each new system. It is in their setup
+screen, "Select an UEFI file as trusted for executing": choose EFI, then
+sona, then shimx64.efi.
 
 
 If you hear nothing: more than one sound card
@@ -891,15 +1002,15 @@ mic-effects list" lists them. What you chose is kept in
 of their own (the sona-mic-effects user service), only while an effect is
 on: one holds Sona microphone (with effects), and stays; the other makes
 the effects, and is made again when they change. Your own PipeWire is not
-restarted and its settings are not written. On Arch, the category is there once the sona-manager package
-includes sona-mic-effects.
+restarted and its settings are not written.
 
 
 Logging in
 ----------
 
 Sona logs you in by itself when the computer starts (automatic login).
-You can turn that off in Sona Manager: Accounts, Automatic login. Then,
+You can turn that off in Sona Manager: Accounts, Automatic login (or, in
+a terminal, sona autologin off, and sona autologin NAME for on). Then,
 and whenever you log out, Sona's login screen comes up. It talks by
 itself, before any screen reader is running:
 
@@ -1058,16 +1169,11 @@ Super key opens MATE's menu, and USB drives are said aloud. Your
 settings in each desktop are kept apart. The login screen's list of
 sessions has "Sona desktop" and "MATE" too.
 
-On Sona on Arch, i3 with I38 is the sona-i3 package. The Desktops
-category lists it even before it is installed: Install the selected
-desktop installs it (with an update of the whole system, as Arch needs)
-and Remove the selected desktop removes it; then Use the selected desktop
-chooses it for your account, as on NixOS. MATE comes from Arch (sudo
-pacman -S mate). I38's setup, at your first log in to i3, writes a
+I38's setup, at your first log in to i3, writes a
 startup entry for the first screen reader it finds (Orca, if it is
 installed) into .config/autostart in your home folder, which every
 desktop reads, so Orca would talk over Linda. Sona takes that entry away
-again at once, on NixOS and Arch: the screen reader is the one you chose
+again at once: the screen reader is the one you chose
 (Control+Alt+Shift+S switches).
 
 - The Desktop (Super+D) is one plain list of what is in your Desktop
@@ -1120,7 +1226,8 @@ again at once, on NixOS and Arch: the screen reader is the one you chose
   (Control+Alt+T; Terminator is still installed), and Calculator. They
   come with MATE.
 - The battery: Sona says when it is low (10 percent) and very low
-  (3 percent).
+  (3 percent). Sona Fan says how much it still holds of what it held when
+  it was new.
 - The screen lock is off unless you switch it on (Sona Manager, Power:
   "Lock the screen when not in use"). A locked screen says
   nothing: type your password and press Enter. A rising tone means it
@@ -1203,11 +1310,8 @@ On Sona it works with Sona's own parts:
 - Command Prompt is the terminal for programs that need one, but only in
   LinDeck Classic: the other desktops keep MATE Terminal.
 
-On Sona on Arch, LinDeck Classic is the lindeck-classic package, which
-Sona installs; the Desktops category chooses it, as on NixOS. Sona builds
-it from Chase's copy of Aaron's work, with the changes listed in
-/usr/share/doc/lindeck-classic/SONA-CHANGES.txt (on NixOS in the package's
-share/doc folder).
+Sona builds LinDeck Classic from Chase's copy of Aaron's work, with the
+changes listed in SONA-CHANGES.txt in the package's share/doc folder.
 
 
 The Claude Code Window
@@ -2998,13 +3102,6 @@ straight onto Sona's server. It is not installed by default any more;
 Sona Chat's window does not need it. Both use the same servers,
 settings and certificate.
 
-On Sona on Arch both are Sona's own packages, built from the same Sona
-Chat as on NixOS: sona-chat (the window and its engine) and barnard
-(terminal Barnard, barnard-ui and sona-voice-chat, with Sona's changes;
-it takes the place of barnard-git). Sona Manager installs them by their
-usual names (Sona Chat, and Barnard (terminal Mumble client)), and they
-update with Sona's other apps.
-
 Scripts and shortcuts: "sona-chat --talk" turns talking on or off in the
 open window. To talk from any program, give it a key in Sona Manager,
 Keyboard Shortcuts, Add a shortcut, with the command sona-chat --talk; "sona-chat --command 'say Hello'" gives the window a
@@ -3404,9 +3501,7 @@ shortcuts for those same buttons.
     offered), which the file manager shows. ext4, Btrfs, NTFS, exFAT and
     FAT32. A drive that is gone never stops the computer starting.
   - Stop opening it at start: takes that back; nothing on the drive is
-    changed. On Sona (NixOS), Undo in Recent Changes does the same. On
-    Arch it is a line in /etc/fstab, by UUID and with nofail, after a line
-    that says Sona Manager put it there.
+    changed. Undo in Recent Changes does the same.
   - Check the selected drive looks for problems and changes nothing;
     Repair fixes what it can (NTFS, exFAT and FAT32).
   - Erase and format: a USB drive or memory card's part is formatted as
@@ -3448,7 +3543,8 @@ shortcuts for those same buttons.
   output. What stays: your files (Documents, Desktop, Downloads, Music,
   Pictures, Videos and everything else that isn't a setting), the
   accounts and passwords, how you log in, the keyboard layout, the Wi-Fi
-  networks, the hardware fixes, and Sona's version. It explains all of
+  networks, the hardware fixes, the setting for Secure Boot, and Sona's
+  version. It explains all of
   this and asks before anything changes, then asks for your password,
   makes the new system and restarts the computer; the accounts' settings
   are put back at that start, before anyone logs in. Recent Changes can
@@ -3536,7 +3632,9 @@ shortcuts for those same buttons.
   their own. In a terminal, without a password: sona update flathub.
   "Update apps by myself every day" does the same quietly every day,
   between noon and 4 PM (or at the next start if the computer was off);
-  it is on unless you turn it off. App updates ask nothing and show no
+  it is on unless you turn it off. If there is no internet just then, as
+  when a laptop was opened a moment ago, Sona waits for it, and tries
+  again every half hour until it works. App updates ask nothing and show no
   "update available"; each one is in Recent Changes, where it can be
   taken back. A version you took back doesn't come again by itself; the
   next newer one does. (Programs from Flathub are not part of the
@@ -3563,172 +3661,9 @@ few minutes. A message tells you when they are done.
 When you log in, Sona checks for updates once a day. If there are any, a
 window asks whether to update now. Choose Update now, or Not now to be
 asked again tomorrow. To check yourself: Check for Updates in Sona
-Manager's Actions menu, or sona check in a terminal. (On Arch something is
-new nearly every day, so there the window comes once a week: when your last
-update of the whole system is seven days old.)
+Manager's Actions menu, or sona check in a terminal.
 
-Sona Manager on Arch Linux
-
-Install the sona-manager package. Run sona gui or open Sona Manager.
-On the Sona desktop, press Control+Alt+H to open Get Support.
-On Arch and NixOS the same window opens. F1 gives keyboard help. Use
-Control+Page Down and Control+Page Up to change categories. In Find New
-Software, type a name and press Enter. Space picks programs. Control+Enter
-reviews and installs your picks. T tries a program. Pacman downloads it
-and any missing dependencies without installing them. The trial runs
-with your account's permissions. Some programs need to be installed to
-work. Delete removes a program in Installed Programs.
-
-In All Software, choose Made by the Sona team or pick the Minimal
-or Full set. Review the list before installing. This adds available
-programs and keeps your other programs. Some Sona programs have no
-Arch build yet. Manager says which ones are missing. Try sona edition
-to read both lists. If Flatpak is installed, you can also use Flathub.
-
-All Software (Alt+L, or Alt+P) is the same app store as on NixOS: the
-Software categories first (Recommended, Made by the Sona team, Included
-with Sona, and the kinds of program, from Speech and voices to Other),
-then Everything, each repository (core, extra, multilib, Sona's and any
-other this computer uses), the AUR, and what is installed: all of it,
-what you asked for, what came as a dependency, what nothing needs any
-more, and what came from the AUR or a file. On Arch, where a package
-belongs comes from its menu entry (for installed programs, and for the
-others when pacman's files database is there: pacman -Fy), its package
-groups (pro-audio, kde-games and the like) and the words of its
-description; python-, perl-, lib and similar packages are in no
-category, and a search finds them. Each line says the name, the version,
-where it is from, whether it is installed, and what it is. The search
-box searches everything and the AUR. Enter on a package says what it
-needs and what needs it. Before installing or removing, Sona Manager
-says what comes with it (and how much it downloads) or what goes with
-it, and asks. Remove what nothing needs takes away the dependencies no
-package needs any more.
-
-AUR packages are built on this computer, as you and never as root, from
-recipes (PKGBUILDs) that anyone can write and nobody checks. Read its AUR
-recipe shows the recipe before you build it. What an AUR package needs
-from the repositories is installed first, then the AUR packages it needs,
-then the package. Update AUR packages builds the newer versions. An
-update of everything does not, but Sona Manager says after it when the AUR
-has newer ones, and a notice after you log in does, once a week at most. In
-a terminal: sona aur-find WORDS, sona aur-add NAME, sona aur-updates, and
-sona needs NAME for what a package needs.
-
-Recommended Services and All Services change what starts at the next
-boot. Turning on a missing recommended service can install its package
-and update Arch. Accounts can add people, set passwords, change wheel
-membership and choose whether speech starts at the next Sona login.
-Removing an account keeps its files. Your login manager and sudo rules
-still decide who can sign in and administer this computer.
-
-System and Date and Time use Arch's system tools. Hardware can set up
-supported NVIDIA and Broadcom drivers. Check the warning about older
-Broadcom drivers first. Enable Braille displays in Recommended Services
-to use BRLTTY. Health Check checks speech, sound and Arch updates.
-
-Use the Backup menu for files and for your setup. Restore My Setup
-installs missing packages, restores recommended services, system
-settings changed here, Linda settings and your Flathub list. Use a
-trusted Arch backup. Use What's New in Help to read about changes.
-
-Use sona find WORDS to search configured repository lists, sona list for
-explicitly installed packages, and sona check for pending updates. A check
-uses checkupdates from pacman-contrib and leaves the live database alone.
-Use sona add NAME to install and fully update Arch, sona remove NAME to
-remove just that package, and sona update for a full system upgrade.
-If a software source that is neither Arch's nor Sona's own does not work,
-an update leaves it out that time, updates everything else and says so.
-What you have from that source stays as it is until it works again.
-Type yes to confirm in a terminal. Manager refuses to remove core speech,
-sound and desktop packages. It stops if pacman proposes extra removals.
-Review replacements separately. See /var/log/sona-manager-pacman.log
-for details of the last transaction. AUR helpers are outside this tool.
-
-Use Updates to hold a package that breaks speech. Or type sona hold NAME,
-sona holds and sona unhold NAME. If a held package would change, Manager
-stops the entire transaction, so nothing else is updated either. A notice
-after you log in tells you so, once a week, until you release the hold.
-Running pacman outside Manager bypasses these holds. Nightly updates are
-off unless you turn them on in Services.
-
-Recovery is optional. Without a configured Snapper root, there are no
-automatic restore points. With a Btrfs root config, Manager makes one
-before each package change and stops if it cannot. Use sona snapshot to
-make a point, sona snapshots to list points and sona undo NUMBER to
-select one for the next boot. Back up your files separately. Restoring
-affects the entire root, including system settings and data stored there.
-
-Automatic rollback requires a bootloader using the default Btrfs
-subvolume, no fixed root subvolume in fstab or the kernel arguments,
-a shared root for /boot, /usr, /etc and /var/lib/pacman, and persistent
-separate mounts for /home and /.snapshots. On other layouts use manual
-recovery. Save your work and restart after selecting a point. Manager
-does not restart the computer. Recent Changes lists Sona restore points.
-
-Reset This Computer works on Sona on Arch too (the sona package; not on
-Arch with only Sona's programs). Arch can't make its system again from
-its settings as NixOS does, so Sona keeps a note of how the computer was
-set up: the programs installed by name, and the services. The installer
-makes it, so does convert.sh, and on a computer set up before December
-24, 2026 the first update that brings this makes it (the reset then says
-that day). "Reset, keeping my files" (sona reset keep-files) removes the
-programs added since then, with what only they needed, brings back the
-ones removed (with an update of the whole system, as Arch needs), turns
-the services back as they were and puts back the system settings changed
-in Sona Manager, except the keyboard layout. The kernels, drivers and
-firmware, the firewall, the software sources, the screen readers and the
-braille display stay as they are, and so do the accounts, passwords, how
-you log in and the Wi-Fi networks. With a Snapper root it makes a restore
-point first. Then the computer restarts, and before anyone logs in, each
-account's desktop, Sona and Linda settings go back to the ones a new
-account starts with, as on NixOS (on Arch that is Linda's own starting
-settings; Linda's voice and speed stay). "Remove everything" (sona reset
-everything, --no-wifi for the Wi-Fi networks too) does the same, then at
-the restart removes every account and its files, and the talking
-first-start setup on the first text screen makes a new account, as on
-NixOS. On Arch it gives the account its login as the installer does, the
-computer its name, and the speed chosen to the new account's Linda and
-Speech Dispatcher.
-
-The repair menu (sona-repair, and the console menu after logging in at a
-text console) works on Arch too. There its Undo choice is "Go back to a
-restore point": it lists Sona's Snapper restore points (with your
-password) and chooses one for the next start. Sona Assist is not offered,
-because it is part of Sona on NixOS only.
-
-In Accounts, choose Automatic login to set who LightDM signs in at the
-next start. Or run sona autologin USER or sona autologin off. Anyone at
-the computer can use an account that logs in automatically. LightDM may
-not speak when it asks for a password. Manager leaves another login
-manager or a separately configured automatic login alone.
-
-In Family, add a child or turn Sona Kids on for a regular account. Choose
-Sona at login. Other desktops and text consoles remain available outside
-the Sona session. This is not a system-wide restriction. Control+Alt+N
-starts the screen reader. Use the Family screen reader button to save
-that choice. Control+Alt+Shift+Q asks for the adult administrator's
-password to leave. Install gcompris-qt or ktuberling for Learn and Play
-or Stickers. Missing games appear as unavailable. Turn Sona Kids off to
-return to the regular desktop at the next login. The child's files stay.
-
-In Bluetooth, choose Your phone on this computer. Android uses scrcpy
-and android-tools. For iPhone, choose Let an iPhone show its screen here.
-This installs UxPlay and enables Avahi at the next start. It leaves your
-firewall alone. On a trusted network the receiver needs TCP 7000, 7001
-and 7100 and UDP 5353, 6000, 6001 and 7011. Choose Start phone screen
-and sound in the phone window. Close that window to stop. Turning the
-iPhone option off removes UxPlay and keeps Avahi for other programs.
-
-Sign-in and Security can enroll your face with an infrared camera and
-an existing Howdy setup. Manager does not change authentication rules.
-Turning Howdy on or off affects everyone and keeps saved faces. A
-password is safer. Sighted help requires an existing TeamViewer setup.
-Disk Space can schedule
-cleaning of old package downloads, logs, trash and cache. Cleaning is
-off until you choose it. Pick Never to turn it off. Advanced Software
-needs Nix. Other optional tools need their matching packages.
-
-On NixOS these commands work in a terminal:
+These commands work in a terminal:
 
     sona find audio editor
     sona add audacity
@@ -3750,8 +3685,8 @@ reader mode".
 Community programs
 ------------------
 
-Sona Community is a list of programs made by people in Sona's community,
-a little like Arch's AUR. It lives at
+Sona Community is a list of programs made by people in Sona's community.
+It lives at
 https://github.com/sona-linux/sona-community. In Sona Manager it is the
 Community Programs category, under Software.
 
@@ -3861,6 +3796,9 @@ Installed Programs, such as linda or yaru):
 - storyshelf and purple-desserts:
   Carol's programs. While a Sona Kids account shows Memory Match, Purple
   Desserts stays installed for it, even if it was removed.
+- sona-fan: Sona Fan, by Jessy M. While it is removed, the computer alone
+  decides how fast its fan turns, and nobody warns when the water of a
+  water cooling gets low.
 - system-tray: the System Tray, by Kevin. Optional: it is installed only
   when added (All Software, Made by the Sona team, or "sona add
   system-tray"), and works from the next log in. Super+B, or System Tray
@@ -3989,7 +3927,11 @@ own page on GitHub says how to get it there.
   goes on. Tab goes to the people: Left and Right arrows make one quieter
   or louder for you, and Enter has more. Alt+D writes to everybody there.
   In a group or channel you run, Start a voice chat, beside its name,
-  starts one, now or later.
+  starts one, now or later. Where very many people listen, you hear
+  everybody about three seconds late, until an admin lets you speak. What
+  somebody sends with another program, like OBS, is heard too; to send
+  like that yourself, check Send with another program when you start one,
+  and you get the server and the key for it.
 - New messages: the one in the chat you are reading is read out; one in
   another chat gets your sound pack's message sound and a spoken notice.
   Muted chats stay quiet. Settings, Notifications and sounds: say new
@@ -4005,9 +3947,7 @@ own page on GitHub says how to get it there.
 - Your login and chats are in ~/.local/share/sona-telegram, which only
   you can read. Nothing is logged with message text. A passcode can lock
   the window: Settings, Privacy and security.
-- Not in it yet: video, and live streams with more than about 30
-  listeners, or voice chats with more than about 1000: Telegram sends
-  those in another way.
+- Not in it yet: pictures in calls, voice chats and live streams.
 
 Berry Burst Radio
 -----------------
@@ -4113,7 +4053,8 @@ press Enter or Space; it asks before changing anything.
 - Docker: containers. Off.
 - File sharing: the Shared folder in your home folder can be read by
   Windows and Mac computers on your network, without a password. Off.
-- Automatic updates: update every night at 3:30 by itself. Off.
+- Automatic updates: update every night at 3:30 by itself. If the computer
+  is off then, or has no internet, it updates as soon as it can. Off.
 - iPhone screen mirroring: an iPhone can show its screen and play its
   sound here (AirPlay), from Your phone on this computer. It announces
   this computer on your home network and opens the ports AirPlay uses
@@ -4354,6 +4295,56 @@ know the finger); until then the window says "Place your finger on the
 reader".
 
 
+Your face instead of a password
+-------------------------------
+
+If your computer has an infrared (IR) camera, as many laptops with
+Windows Hello do, it can know you by your face: Sona Manager, Sign-in and
+Security, Set up face recognition. It is less safe than a password,
+because a good photo can sometimes fool it. Turn face recognition off is
+next to it. In a terminal: sona face on, sona face add and sona face off.
+
+
+Sona Fan: how hot the computer is, its fan and its battery
+----------------------------------------------------------
+
+Sona Fan (Main Menu, Programs, System Tools, Sona Fan, or sona-fan) shows in
+one window how hot the computer is, how fast its fan turns, how full the
+battery is and how good it still is. Where the computer allows it, it also
+sets the fan.
+
+- Tab goes from one reading to the next, and each is said as one sentence,
+  such as "Your computer is hot. Temperature: 84 percent, 183 degrees
+  Fahrenheit." 100 percent is the heat at which the computer has to protect
+  itself. F5 says everything as it is now. The numbers change all the time,
+  but nothing is said by itself then.
+- The fan: Automatic (the computer decides), Faster (more air whenever it
+  gets hot), Full speed, and on some computers a speed of your own. Cool
+  down now is full speed until the computer is cool. What you chose goes on
+  when the window is closed, and after a restart.
+- When the computer gets too hot, Sona Fan says so, and the fan goes to full
+  speed, whatever you chose. On laptops whose fan is only known from a list,
+  that begins after you have set the fan once: the window says so.
+- Less heat lets the processor work a little slower, so the computer stays
+  cooler. This also works where no program can set the fan, as some
+  computers lock it.
+- On a desktop computer, Linux often doesn't see the fans by itself. Then
+  the button Look for the fans finds them. It asks first, and it takes the
+  password of an administrator.
+- Laptops made by MSI and ThinkPads need a driver or a setting besides:
+  Sona Manager's Hardware category offers it, when it is missing.
+- With a water cooling that tells Linux how full its tank is (the Leakshield
+  by Aqua Computer), you hear when 20 percent are left, and again at every 5
+  percent below that. From 1 percent down a message says that the tank needs
+  to be refilled before the computer overheats. This also works while the
+  window is closed. Other water coolings tell the computer nothing.
+
+F1 in the window says more, and so does its README, in
+/run/current-system/sw/share/doc/sona-fan. In a terminal, sona-fan --text
+prints everything. To take it off: Sona Manager, Installed Programs, or
+sona remove sona-fan.
+
+
 Maker Tuning: your computer's own sound settings from its maker
 ---------------------------------------------------------------
 
@@ -4448,8 +4439,7 @@ app whose new version needs a newer core waits for the weekly release.
 Each app update is a change in Recent Changes, so Undo, sona revert and
 the boot menu's older versions take it back like any other. While the
 computer runs an older version from the boot menu, the apps stay as they
-are too. On Arch, the same buttons update Sona's installed app packages
-from Sona's repository, apart from the rest of Arch.
+are too.
 
 The programs you add yourself (All Software, or sona add NAME) come in
 their newest version. The core stands on a release of NixOS, and a release
@@ -4468,8 +4458,7 @@ to download and 1 to 2 GB on the disk, and the others share them. To have
 the release's versions instead: Sona Manager, Settings, search for newest,
 or sona.newestPrograms = false; in configuration.nix. A program may then
 go back to an older version. Programs that you write into
-configuration.nix by hand always come from the release. On Arch there is
-nothing to choose: Arch always has the newest.
+configuration.nix by hand always come from the release.
 
 The programs from Flathub are not in the system at all. Each person's are
 in their own home folder (~/.local/share/flatpak), where Flatpak installs

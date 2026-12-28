@@ -67,6 +67,10 @@ m.PROGRAMS_FILE = os.path.join(ETC, "sona-programs.json")
 m.PROGRAMS_STATE = os.path.join(STATE, "programs.json")
 m.INSTALLED_STATE = os.path.join(STATE, "installed.json")
 m.FLAKE_FILE = os.path.join(STATE, "flake")
+m.LEFT_OUT_STATE = os.path.join(STATE, "left-out.json")
+installed_for_real = m.installed_programs
+# (The new system's own list has the same path under this folder.)
+m.SYSTEM_PROFILE = os.path.join(STATE, "new-system")
 # The functions' own defaults were fixed when the file was read: point
 # them at the scratch folder too, so nothing can reach the real /etc/nixos.
 m.load_apps.__defaults__ = (m.APPS_FILE,)
@@ -79,10 +83,18 @@ with open(m.FLAKE_FILE, "w") as f:
 # Never the real nix or nixos-rebuild.
 builds = []
 build_works = [True]
+# What NixOS can't build: the system is built without it (programFor in
+# sona-tools.nix), and says so in left-out.json.
+cannot_build = {"seadrive-gui"}
 
 
 def stand_in_rebuild(log):
     builds.append(load_removed_now())
+    if build_works[0]:
+        path = m.SYSTEM_PROFILE + m.LEFT_OUT_STATE
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w") as f:
+            json.dump([a for a in m.load_apps() if a in cannot_build], f)
     return build_works[0]
 
 
@@ -95,9 +107,8 @@ def load_removed_now():
 
 
 m.rebuild = stand_in_rebuild
-m.exists = lambda name: name in ("hello", "audacity")
+m.exists = lambda name: name in ("hello", "audacity", "seadrive-gui")
 
-# The same catalog is read by NixOS and Arch.
 with open(os.path.join(TOP, "sona-tools", "catalog.json")) as f:
     ids = [item["id"] for item in json.load(f)]
 with open(os.path.join(TOP, "team-software", "catalog.json")) as f:
@@ -496,6 +507,43 @@ with open(clock2.CONFIG, "w") as f:
     json.dump({"chime_sound": "my_song", "alarm_sound": "my_song"}, f)
 check("chosen own sounds are kept when the settings are read",
       (clock2.load()["chime_sound"], clock2.load()["alarm_sound"]) == ("my_song", "my_song"))
+
+# A program that NixOS can't build (SeaDrive, December 2026: a part it needs
+# is marked broken) was left out of the system without a word, and Sona
+# Manager said it was installed.
+m.save_apps(["hello"])
+try:
+    out = m.do_add(["seadrive-gui"], log)
+except RuntimeError as e:
+    out = f"error: {e}"
+check("a program that can't be built is an error, not Installed",
+      out.startswith("error: seadrive-gui can't be installed now") and "Nothing was installed" in out)
+check("and it doesn't stay on the list", m.load_apps() == ["hello"])
+out = m.do_add(["seadrive-gui", "audacity"], log)
+check("with another program, both are said",
+      out.startswith("Installed: audacity.") and "Not installed: seadrive-gui can't" in out
+      and m.load_apps() == ["audacity", "hello"])
+# One that got on the list before this, or that NixOS stopped building later.
+m.save_apps(["hello", "seadrive-gui"])
+m.installed_programs = installed_for_real
+with open(m.LEFT_OUT_STATE, "w") as f:
+    json.dump(["seadrive-gui"], f)
+rows = dict(m.installed_rows(["seadrive-gui"]))
+check("Installed Programs says that it isn't installed",
+      m.LEFT_OUT in rows.get("seadrive-gui", "") and "added by you" not in rows["seadrive-gui"])
+check("and the others are as before", "added by you" in dict(m.installed_rows(["hello"])).get("hello", ""))
+popular = {name: st for _, name, _, _, st in m.popular()}
+check("All Software calls neither one that it isn't",
+      popular.get("seadrive-gui", m.LEFT_OUT) == m.LEFT_OUT)
+try:
+    out = m.do_add(["seadrive-gui"], log)
+except RuntimeError as e:
+    out = f"error: {e}"
+check("adding it again says why, and doesn't call it installed",
+      out.startswith("error: seadrive-gui can't be installed now") and "stays on your list" in out)
+m.do_remove(["seadrive-gui"], log)
+check("it can be taken off the list", m.load_apps() == ["hello"])
+os.remove(m.LEFT_OUT_STATE)
 
 if failures:
     print(f"{len(failures)} failed.")

@@ -33,7 +33,7 @@ with the team.
 Who Sona is for, and the one rule above all
 -------------------------------------------
 
-Sona is built on NixOS, and also ships as packages for Arch Linux. It
+Sona is built on NixOS. It
 starts talking from the first second, with the Linda screen reader, and
 everything in it must work by keyboard and by speech. Most of its
 developers use screen readers themselves.
@@ -146,9 +146,6 @@ If an update leaves your computer in a bad state, choose the earlier
 Sona version in the menu at startup. Everything comes back as it was
 before that update. Then report it.
 
-Weekly or daily updates is a choice for Sona on NixOS. Sona on Arch
-follows Arch's own updates.
-
 
 4. Try Sona on your own hardware
 --------------------------------
@@ -165,10 +162,6 @@ laptop, Wi-Fi card, sound card and braille display someone tries helps.
   Do the special keys work (volume, brightness, Wi-Fi switch)?
 - Report what worked as well as what didn't, with the computer's maker
   and model. "Everything worked on my Dell Latitude 5420" is useful too.
-
-If you already use Arch Linux, Sona's packages are at
-https://sonalinux.com/arch. Trying them on your own Arch computer helps
-as much.
 
 
 5. Help other people use Sona
@@ -226,8 +219,8 @@ There are two ways for a program you made to reach Sona users.
 
 Sona Community, for anyone, with no review:
 
-- Sona Community is like Arch's AUR: a list of programs made by people
-  in Sona's community. It is at https://github.com/sona-linux/sona-community
+- Sona Community is a list of programs made by people in Sona's
+  community. It is at https://github.com/sona-linux/sona-community
   and in Sona Manager under Software, Community Programs.
 - To add yours: in Sona Manager, Community Programs, press Submit a
   program. Fill in its name, a line about it, your name and its public
@@ -289,12 +282,13 @@ Where things are
 - sona.nix: what every Sona computer has (services, settings, the
   kernel, the programs). flake.nix ties everything together and holds
   the checks.
-- sona-tools/sona: Sona Manager and the sona command. sona_arch.py is
-  its Arch side.
+- sona-tools/sona: Sona Manager and the sona command.
 - sona-desktop.nix and desktops.nix: the Sona desktop and the other
   desktops.
 - installer and installer.nix: the install disc's installer. iso.nix:
   the install disc.
+- secure-boot: Sona on a computer with Secure Boot on, and the install disc
+  for that.
 - team-software: the programs added by the team and contributors
   (section 7).
 - checks: the automatic tests. tools: scripts for testing, releases and
@@ -384,9 +378,8 @@ done", lists them:
   (nix build -L --no-link .#sona-vm-test).
 - Changes to the installer: a real install from the disc in a hidden
   virtual machine (tools/test-install-disc.py).
-- Changes to anything that also ships on Arch, such as Sona Manager:
-  the hidden Arch machine (tools/test-arch.py), or at least the Arch
-  stand-in tests in the checks folder.
+- Changes to starting with Secure Boot on: the hidden PCs of
+  secure-boot/test-live.py and secure-boot/test-install.py.
 - Where speech matters, record what was said and turn it back into
   text. "It ran without an error" doesn't prove anything was said.
 - Write the test first, see it fail, then make the fix and see it pass.
@@ -444,10 +437,8 @@ Whoever makes it, a person or an AI helper:
 - Update README.txt when keys, programs or behaviour change.
 - Never change a choice a person already made: their sound pack, their
   screen reader, a switch they turned off.
-- Sona also runs on Arch, next to other desktops. Never write over
-  settings the person made outside Sona, never start again something
-  they closed, and don't take NixOS for granted in code that runs on
-  Arch too.
+- Sona may be one desktop among others. Never write over settings the
+  person made outside Sona, and never start again something they closed.
 - Before giving a key to anything, make sure Linda, Orca and the Sona
   desktop don't already use it. Control+Alt with the arrow keys belongs
   to the screen reader.

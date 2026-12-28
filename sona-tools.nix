@@ -605,6 +605,7 @@ let
     "services.displayManager.autoLogin.user" = config.services.displayManager.autoLogin.user;
     "sona.textConsoleLogin" = config.sona.textConsoleLogin;
     "security.sudo.wheelNeedsPassword" = config.security.sudo.wheelNeedsPassword;
+    "sona.bootMenuBeep" = config.sona.bootMenuBeep;
   };
 
   # Map All Software's Nix attributes to their installed package names.
@@ -643,6 +644,15 @@ in
       default = false;
       visible = false;
       description = "No longer used: see sona.textConsoleLogin.";
+    };
+    bootMenuBeep = lib.mkOption {
+      type = lib.types.bool;
+      default = true;
+      description = ''
+        Beep when the boot menu appears. The beep tells you when to press
+        Down Arrow and Enter to start an older version of the system.
+        Without it, the menu still appears, for as long as before.
+      '';
     };
     apps = lib.mkOption {
       type = lib.types.listOf lib.types.str;
@@ -808,6 +818,10 @@ in
       environment.etc."sona/all-services.json".text =
         builtins.toJSON (everything "services" ++ everything "programs");
       environment.etc."sona/installed.json".text = builtins.toJSON installed;
+      # The added programs that were left out (see programFor), so that Sona
+      # Manager can say it instead of calling them installed.
+      environment.etc."sona/left-out.json".text = builtins.toJSON
+        (lib.filter (name: programFor name == null) config.sona.apps);
       environment.etc."sona/popular.json".text = builtins.toJSON popularState;
       environment.etc."sona/settings.json".text = builtins.toJSON settingsList;
       environment.etc."sona/people.json".text = builtins.toJSON people;
@@ -821,8 +835,10 @@ in
 
       # The boot menu beeps when it appears, so you know the computer is
       # about to start. (Needs a PC speaker or a sound chip that passes the
-      # beep on; many computers have one.)
-      boot.loader.systemd-boot.extraInstallCommands = ''
+      # beep on; many computers have one.) sona.bootMenuBeep turns it off:
+      # loader.conf is written anew each time, so the line is then gone.
+      # (With Secure Boot the menu is another one: secure-boot/installed.nix.)
+      boot.loader.systemd-boot.extraInstallCommands = lib.mkIf config.sona.bootMenuBeep ''
         echo "beep yes" >> ${config.boot.loader.efi.efiSysMountPoint}/loader/loader.conf
       '';
     }
@@ -920,7 +936,9 @@ in
     # person can turn it off (Sona Manager, Updates, or: sona app-updates
     # off); the service then does nothing. While an app waits to be closed,
     # a second timer looks every half hour (only while the waiting file is
-    # there), with the list fetched before, so it asks GitHub nothing.
+    # there), with the list fetched before, so it asks GitHub nothing. The
+    # same timer starts an update again that could not be downloaded (while
+    # there is a file for it in updates-again).
     #
     # All of Sona's update services name Sona Manager, so nearly every
     # update changes them, and a switch to the new system would stop and
@@ -929,6 +947,13 @@ in
     # would be started again by that update, which then waits for it.
     # restartIfChanged = false lets them finish. (Switched off while it
     # waits, the nightly update is gone from the new system, and is stopped.)
+    #
+    # A computer that wakes up starts what its timers missed at once, before
+    # its Wi-Fi is back (network-online.target was reached long ago). So
+    # Sona Manager waits for the internet itself, and has the half-hourly
+    # timer start the update again when a download fails (update_by_timer).
+    # Not with Restart=: while systemd waits to start a service again, every
+    # switch to a new system says that it failed.
     (lib.mkIf (config.sona.flake != "") {
       systemd.services.sona-app-updates = {
         description = "Update Sona's apps that are not open";
@@ -950,9 +975,12 @@ in
         };
       };
       systemd.services.sona-app-updates-waiting = {
-        description = "Update Sona's apps that were open, once they are closed";
+        description = "Update Sona's apps that were open, once they are closed, and try downloads again";
         restartIfChanged = false;
-        unitConfig.ConditionPathExists = "/var/lib/sona/app-updates-waiting";
+        unitConfig = {
+          ConditionPathExists = "|/var/lib/sona/app-updates-waiting";
+          ConditionDirectoryNotEmpty = "|/var/lib/sona/updates-again";
+        };
         serviceConfig = {
           Type = "oneshot";
           Nice = 15;

@@ -95,7 +95,7 @@ Every rule below comes from something that really went wrong.
 - Before you change Sona, or any program from github.com/sona-linux or
   github.com/sona-groop, read AGENTS.md and LESSONS.md in Sona's
   repository (github.com/sona-linux/Sona). They say how to take on a
-  job, how to test on both NixOS and Arch, and when a change counts as
-  done. Follow them in that program's own repository too.
+  job, how to test, and when a change counts as done. Follow them in
+  that program's own repository too.
 - If there is no copy of Sona's repository on this computer, read the
   two files on GitHub, or ask the person.

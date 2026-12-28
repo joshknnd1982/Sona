@@ -55,6 +55,9 @@
 HEARD = 0.002
 
 
+import base64
+
+
 def person(command):
     """Run a command as the logged-in person, inside their desktop."""
     return "sona-test-as " + "'" + command.replace("'", "'\\''") + "'"
@@ -541,6 +544,30 @@ with subtest("The screen reader reads the Sona desktop's own windows"):
                  "files", "files-down", "alt-tab", "alt-f4", "menu", "menu-places",
                  "menu-places-open", "menu-places-down", "notification", "screen-reader"):
         machine.copy_from_machine(f"/tmp/{name}.wav")
+
+with subtest("Enter in the file manager runs a Windows program, also one marked as a program"):
+    # Files from a zip often are, and the file manager then runs them itself
+    # instead of opening them with Wine: that did nothing at all.
+    machine.succeed(person(
+        "mkdir -p ~/windows-test && "
+        "cp $(dirname $(readlink -f /run/current-system/sw/bin/wine))/../lib/wine/x86_64-windows/notepad.exe "
+        "~/windows-test/ && chmod 755 ~/windows-test/notepad.exe"))
+    # A Linux program that begins with the same letters is still one.
+    both = base64.b64encode(b"MZqFpD='\n'\necho still-linux $1\n").decode()
+    machine.succeed(person(f"echo {both} | base64 -d > ~/windows-test/both && chmod 755 ~/windows-test/both"))
+    answer = machine.succeed(person("~/windows-test/both yes"))
+    assert "still-linux yes" in answer, answer
+    machine.succeed(person("rm ~/windows-test/both"))
+    machine.execute(person("xdg-open /home/sona/windows-test") + " >/dev/null 2>&1 &")
+    machine.wait_until_succeeds(person("xdotool search --onlyvisible --name windows-test windowactivate"), timeout=60)
+    machine.sleep(5)
+    machine.send_key("ctrl-a")   # the only file there
+    machine.sleep(1)
+    machine.send_key("ret")
+    # (Wine makes its folder first.)
+    machine.wait_until_succeeds(person("xdotool search --onlyvisible --class notepad.exe"), timeout=180)
+    machine.succeed(person("wineserver -k"))
+    machine.succeed(person("xdotool search --onlyvisible --name windows-test windowclose"))
 
 with subtest("The Claude Code Window opens and the screen reader reads it"):
     # Nobody is signed in to Claude here, so the window says so, in the

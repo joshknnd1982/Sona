@@ -51,11 +51,11 @@
     "codex-access": {
       "flake": false,
       "locked": {
-        "lastModified": 1798236141,
-        "narHash": "sha256-F331wu7biALXIaOPCBpF8LdHXuY5StavWzPQtu8kKTs=",
+        "lastModified": 1798283201,
+        "narHash": "sha256-a/N+yi3xLXTS0G/ipO4zPihXhwcz+PeZGCcBohkDpnw=",
         "owner": "sona-linux",
         "repo": "codex-access",
-        "rev": "451b610774879c82567df8984f87e765ea4d8f82",
+        "rev": "1b18ac53b20d08b9a732ab93a84ef1c3a9e3ba69",
         "type": "github"
       },
       "original": {
@@ -89,11 +89,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797704460,
-        "narHash": "sha256-vJwVuPSAgaguvZVio39P/dAYZvXuGq5iHJxAwUh1TF8=",
+        "lastModified": 1798379587,
+        "narHash": "sha256-j0uGuRRORJIchOcBw1/06AR+0T2idoqSL1+RKg534Ok=",
         "owner": "nix-community",
         "repo": "home-manager",
-        "rev": "9119e111003c5f7bacaf5c51e554f93d8c32f1f1",
+        "rev": "c122f642a321c80f75ddc9d0748c347c5c77b03c",
         "type": "github"
       },
       "original": {
@@ -157,11 +157,11 @@
     },
     "nixpkgs_2": {
       "locked": {
-        "lastModified": 1797992934,
-        "narHash": "sha256-87L3IbZXHiTMm++tTFFuX8MmiGxnsxYRj16TOZ4z6iw=",
+        "lastModified": 1798352418,
+        "narHash": "sha256-HyxoX4B6qSi9OVwY6Pu7vbnonVWqjkEUvfUGelIZ3W8=",
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "rev": "a70507a5bf7d2cf17e49402ec3da4471a4d2867d",
+        "rev": "6aa7b2cef3e53e8098d6f01a7dc8f54b350f4957",
         "type": "github"
       },
       "original": {
@@ -207,11 +207,11 @@
     "purple-desserts": {
       "flake": false,
       "locked": {
-        "lastModified": 1798163574,
-        "narHash": "sha256-6CdF0GjWShXHuIj+mLJ7UYeaafOLukmv1E7bXu5Rd3M=",
+        "lastModified": 1798340139,
+        "narHash": "sha256-t11pA3zyW0HKXYg1zBqnQXkIVzESJESL4Fo0/7ImXlU=",
         "owner": "sona-groop",
         "repo": "purple-desserts",
-        "rev": "c2f74f52df295fa39d10262cc788d8cfe5392d33",
+        "rev": "542d24c273ed7030555dad5c639e15782dda5cd8",
         "type": "github"
       },
       "original": {
@@ -255,6 +255,7 @@
         "retro-tts-pack": "retro-tts-pack",
         "sona-bt-pair": "sona-bt-pair",
         "sona-chat": "sona-chat",
+        "sona-fan": "sona-fan",
         "sona-jukebox": "sona-jukebox",
         "sona-linux-installer": "sona-linux-installer",
         "sona-magnifier": "sona-magnifier",
@@ -276,11 +277,11 @@
     "sona-bt-pair": {
       "flake": false,
       "locked": {
-        "lastModified": 1797791523,
-        "narHash": "sha256-z697u61odj2wr7Hp1rDZiveJtc8day2+opT44u6cb78=",
+        "lastModified": 1798340432,
+        "narHash": "sha256-5tWogfba6vohrIYRIP8y2n2fBRznX30TlHiZLntKFOM=",
         "owner": "sona-groop",
         "repo": "sona-bt-pair",
-        "rev": "8b1189a3467cc77a2bbb1336d5567f0889dfca01",
+        "rev": "48da12e161033779c9119c8ee1c2d8367198d970",
         "type": "github"
       },
       "original": {
@@ -302,6 +303,22 @@
       "original": {
         "owner": "sona-linux",
         "repo": "sona-chat",
+        "type": "github"
+      }
+    },
+    "sona-fan": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1798416205,
+        "narHash": "sha256-QsjXCBUIX2vrEtbPW2rSRcvPwiympLYaprTDztWsrcU=",
+        "owner": "sona-linux",
+        "repo": "sona-fan",
+        "rev": "8e6d28048cb39dd9831b3bcd973a19e325bd46ba",
+        "type": "github"
+      },
+      "original": {
+        "owner": "sona-linux",
+        "repo": "sona-fan",
         "type": "github"
       }
     },
@@ -328,11 +345,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1798245370,
-        "narHash": "sha256-zvWde/SkulMemu7hGpPUmoxha/8xQsi7x7cpb7JETto=",
+        "lastModified": 1798377722,
+        "narHash": "sha256-8hkQE95xNJ3mL023WdvjqlFqraJOpsZvPzA/bQ0mdhU=",
         "owner": "sona-linux",
         "repo": "sona-linux-installer",
-        "rev": "d9b01c8b99f77c3b860758294f9d236360cebf03",
+        "rev": "f0d2c0753bf44e6d678ee3746d1573ef1e81358f",
         "type": "github"
       },
       "original": {
@@ -360,11 +377,11 @@
     "sona-media-center": {
       "flake": false,
       "locked": {
-        "lastModified": 1797934901,
-        "narHash": "sha256-wTuggIbO72ecbSQIkaCGRD3fj+zcLQNGdGaZAtx7MjI=",
+        "lastModified": 1798340769,
+        "narHash": "sha256-NI7XFGuLLOTzwMuJe7nWD+DFc4+YyUGgw4nW3+3iZyU=",
         "owner": "sona-linux",
         "repo": "sona-media-center",
-        "rev": "3f9464256b71d87fdc43b8badf3711a4fec92ef5",
+        "rev": "1b74946be0c3e95ac1077a29eccc6ac2d435b501",
         "type": "github"
       },
       "original": {
@@ -376,11 +393,11 @@
     "sona-mud": {
       "flake": false,
       "locked": {
-        "lastModified": 1797462796,
-        "narHash": "sha256-ZxPuVop43FidI01+SKDdAbiJnIkkhbtsuGtrodeWhNg=",
+        "lastModified": 1798316479,
+        "narHash": "sha256-+DTh6Oa3/vspQeQSn4vSr4JRxnoolnBDNx+e39/y/jU=",
         "owner": "sona-linux",
         "repo": "sona-mud",
-        "rev": "6d430b8a8618dfbf4072a833ad0a4e7349896037",
+        "rev": "0af2cb1f483a78243f91bd952a0eaccdddba7fe0",
         "type": "github"
       },
       "original": {
@@ -504,11 +521,11 @@
     "storyshelf": {
       "flake": false,
       "locked": {
-        "lastModified": 1798163001,
-        "narHash": "sha256-VClN1+e1NRfUiE3mss27cduj4+aR0eaLYUD37JudaJE=",
+        "lastModified": 1798341361,
+        "narHash": "sha256-Ma8G0MtGhCRwpG9EXYva53vlA05mmlSngPa/G93Om8A=",
         "owner": "sona-groop",
         "repo": "storyshelf",
-        "rev": "ad85556029f82041cc445b36b514f8668d9ab952",
+        "rev": "02722657dfce9671fc954ac1051ba954a71521ea",
         "type": "github"
       },
       "original": {
@@ -551,11 +568,11 @@
     "teamtalk-bot": {
       "flake": false,
       "locked": {
-        "lastModified": 1796619716,
-        "narHash": "sha256-iLhIP8kqx07Pej9uCR2TzS5Qj0+3ZgjwY/RlEVkq3xU=",
+        "lastModified": 1798316476,
+        "narHash": "sha256-vf3lqiCazMetltQkOaLRDlxKTPXlBDEtlA4ms5sbnoA=",
         "owner": "sona-linux",
         "repo": "teamtalk-bot",
-        "rev": "db9697d36d878cc414af27d2bade15ae8cee6d12",
+        "rev": "93177dfb13bea3359bffc8d9d0593fb1f06c4858",
         "type": "github"
       },
       "original": {
