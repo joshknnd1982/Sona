@@ -3247,10 +3247,12 @@
           # speech-dispatcher drives it: each of its sixteen releases must
           # load, list its voices in its own language and say a sentence,
           # with real sound streamed to the server as it is made, and a stop
-          # must be heard at once (checks/dectalk-pc-test.py). Its ROMs and
-          # software aren't free: this fetches them from its repository, as
-          # a Sona computer that adds it does, and they go nowhere else.
-          # And the download itself must name no Nix store path.
+          # must be heard at once (checks/dectalk-pc-test.py). None of its
+          # voices may squeal, and text the way Orca sends it must not fall
+          # apart into single words. Its ROMs and software aren't free: this
+          # fetches them from its repository, as a Sona computer that adds it
+          # does, and they go nowhere else. And the download itself must name
+          # no Nix store path.
           dectalk-pc =
             let
               unfree = import nixpkgs { system = "x86_64-linux"; config.allowUnfree = true; };

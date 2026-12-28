@@ -55,9 +55,9 @@
     "repo": "sona-linux/dtpc1",
     "tag": "v@VERSION@",
     "part": "core",
-    "version": "0.8.2",
-    "rev": "f4c5eb3185030a314b445d42e34c968d9563feff",
-    "hash": "sha256-vTGl371LxjttlS1etBc2YQ478ld6QL3w7HJWvjvOkwE="
+    "version": "0.8.3",
+    "rev": "fadcdf0573b5684a755c02c5252293a83286d39a",
+    "hash": "sha256-ir1Rbj9pxadKfPcN8JUQ/vqb7JQwdl0avsgrGP/abgY="
   },
   "fenrir": {
     "from": "commits",
