@@ -7,6 +7,16 @@ If you don't want something, it can be turned off or changed as each entry
 says.
 
 
+December 28, 2026
+-----------------
+
+- Sona Manager no longer beeps for progress while its password window waits.
+  Until now the beeps began at once, for example when you installed updates,
+  and it sounded as if the work was being done already. Now there is no
+  progress bar until the password is accepted. You hear "Password accepted.
+  Starting now", and then the progress. Thank you to gvendony, who found it.
+
+
 December 27, 2026
 -----------------
 

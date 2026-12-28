@@ -121,6 +121,20 @@ elif name == "pkexec" and "user-shell" in args:
           "start it.")
 elif name == "pkexec" and "tailscale-operator" in args:
     print("Done: " + args[-1] + " can sign Tailscale in.")
+elif name == "pkexec" and args[-1:] == ["update"]:
+    # "sona update" through the password window: three seconds of typing the
+    # password, then the lines the real one says. With the file
+    # close-the-password-window beside the calls, the window is closed.
+    import time
+    time.sleep(3)
+    if os.path.exists(os.path.join(os.path.dirname(os.environ["STANDIN_CALLS"]),
+                                   "close-the-password-window")):
+        sys.exit(126)
+    for line in ("Progress: Password accepted. Starting now.", "Percent: 10",
+                 "Progress: Downloading 3 of 9.", "Percent: 50"):
+        print(line, flush=True)
+        time.sleep(0.5)
+    print("Updated: everything is new.", flush=True)
 elif name in ("sudo", "pkexec"):
     print("stand-in: no root here")
     sys.exit(1)

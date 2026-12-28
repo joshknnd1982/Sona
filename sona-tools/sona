@@ -14674,6 +14674,8 @@ def result_out(text, rest=None):
 # that it was accepted.
 PASSWORD_ACCEPTED_FLAG = "--password-accepted"
 PASSWORD_ACCEPTED_LINE = "Progress: Password accepted. Starting now."
+# Inside the window only, never said or shown: the password window comes now.
+PASSWORD_WINDOW_LINE = "Password window"
 
 
 def support_key():
@@ -16277,6 +16279,14 @@ def run_gui(update=False, tab=None, fix=None):
             self.percent = 0
             self.progress_timer = None
             self.progress_hide = None
+            if os.environ.get("SONA_DEBUG_FOCUS"):
+                # For testing: when the bar is there, and how far it is.
+                for signal_name in ("show", "hide"):
+                    self.progress_bar.connect(
+                        signal_name, lambda _bar, what: print("progress bar:", what, flush=True),
+                        signal_name)
+                self.progress_bar.connect(
+                    "notify::text", lambda bar, _p: print("progress bar:", bar.get_text(), flush=True))
             vbox.pack_start(self.progress_bar, False, False, 0)
 
             # Find New Software category: search box and results.
@@ -17178,7 +17188,13 @@ def run_gui(update=False, tab=None, fix=None):
         # never past 90, so it always has room left. Real numbers then
         # fill what is left of the bar, up to 99. 100 is the work being
         # done, and is only reached when it worked.
-        def progress_start(self):
+        #
+        # While the password window waits for the password there is no bar:
+        # nothing is being done yet, and the bar's beeps sounded as if it
+        # were, in the middle of typing the password.
+        def progress_start(self, waiting=False):
+            """The work begins. waiting: with the password window, so the
+            bar comes once the password is accepted (progress_go)."""
             import time
             if self.progress_hide is not None:
                 GLib.source_remove(self.progress_hide)
@@ -17187,9 +17203,36 @@ def run_gui(update=False, tab=None, fix=None):
             self.progress_real = None
             self.progress_base = 1
             self.percent = 0
+            if waiting:
+                self.progress_waited = self.progress_began
+                self.progress_bar.hide()
+            else:
+                self.progress_run()
+
+        def progress_run(self):
             self.progress_set(1)
             self.progress_bar.show()
             self.progress_timer = GLib.timeout_add(250, self.progress_tick)
+
+        def progress_wait(self):
+            """The password window comes now, perhaps in the middle of the
+            work: no bar until the password is accepted."""
+            import time
+            if self.progress_timer is None:
+                return
+            GLib.source_remove(self.progress_timer)
+            self.progress_timer = None
+            self.progress_waited = time.monotonic()
+            self.progress_bar.hide()
+
+        def progress_go(self):
+            """The password was accepted. The bar goes on from where it
+            was; the time spent typing doesn't count."""
+            import time
+            if not self.busy or self.progress_timer is not None:
+                return
+            self.progress_began += time.monotonic() - self.progress_waited
+            self.progress_run()
 
         def progress_tick(self):
             import math
@@ -17264,7 +17307,7 @@ def run_gui(update=False, tab=None, fix=None):
             if not self.free():
                 return
             self.busy = True
-            self.progress_start()
+            self.progress_start(getattr(fn, "waits_for_password", False))
             # Said like a progress message, so that something is heard
             # while the work starts.
             self.say(start_text, speak=False)
@@ -17277,7 +17320,11 @@ def run_gui(update=False, tab=None, fix=None):
                     except ValueError:
                         return
                     GLib.idle_add(lambda: self.progress_known(percent) and False)
+                elif line == PASSWORD_WINDOW_LINE:
+                    GLib.idle_add(lambda: self.progress_wait() and False)
                 elif line.startswith("Progress: "):
+                    if line == PASSWORD_ACCEPTED_LINE:
+                        GLib.idle_add(lambda: self.progress_go() and False)
                     said = line.removeprefix("Progress: ")
                     say_aloud(said)
                     GLib.idle_add(lambda: self.say(said, speak=False) and False)
@@ -17322,6 +17369,8 @@ def run_gui(update=False, tab=None, fix=None):
             hello = [PASSWORD_ACCEPTED_FLAG] if prefix == ["pkexec"] else []
 
             def fn(log):
+                if prefix == ["pkexec"]:
+                    log(PASSWORD_WINDOW_LINE)
                 p = subprocess.Popen(prefix + [me, *hello, PERCENT_FLAG, *args],
                                      stdout=subprocess.PIPE,
                                      stderr=subprocess.STDOUT, text=True, bufsize=1,
@@ -17366,6 +17415,8 @@ def run_gui(update=False, tab=None, fix=None):
                 if code != 0:
                     raise RuntimeError(last.removeprefix("Error: ") or "It didn't work.")
                 return lines if keep_all else last
+            # For work(): the first thing this does is ask for the password.
+            fn.waits_for_password = prefix == ["pkexec"]
             return fn
 
         # ----- actions -----
@@ -17573,9 +17624,12 @@ def run_gui(update=False, tab=None, fix=None):
                 start = ("Updating everything. This can take a while. You may be "
                          "asked for your password.")
 
+            update = self.as_root(["update"])
+
             def run(log):
-                result = self.as_root(["update"])(log)
+                result = update(log)
                 return " ".join(filter(None, [result, what_waits()]))
+            run.waits_for_password = update.waits_for_password
             self.work(start, run, self.after_update)
 
         def after_update(self, result, error):
@@ -18072,6 +18126,7 @@ def run_gui(update=False, tab=None, fix=None):
                     # or the error alone reads as if nothing was restored.
                     raise RuntimeError(f"{first} But Linda's settings and the Flathub "
                                        f"programs were not restored: {e}") from None
+            fn.waits_for_password = system.waits_for_password
             self.work("Restoring your setup. You may be asked for your password.", fn,
                       self.after_everything)
 
@@ -24825,6 +24880,7 @@ def run_gui(update=False, tab=None, fix=None):
             def run(log):
                 allow(log)
                 return tailscale_sign_in_address()
+            run.waits_for_password = allow.waits_for_password
 
             def done(url, error):
                 if error:
@@ -25018,6 +25074,7 @@ def run_gui(update=False, tab=None, fix=None):
                         _, uri, desc = line.split("\t", 2)
                         got.append((uri, desc))
                 return "done"
+            fn.waits_for_password = finder.waits_for_password
             self.work("Looking for printers. This takes about half a minute.", fn, done)
 
         def printer_selected(self):
@@ -25972,6 +26029,7 @@ def run_gui(update=False, tab=None, fix=None):
                     subprocess.Popen(["teamviewer"], stdout=subprocess.DEVNULL,
                                      stderr=subprocess.DEVNULL, start_new_session=True)
                 return "ready"
+            fn.waits_for_password = start.waits_for_password
 
             def done(result, error):
                 if error or "id" not in got:
@@ -26034,6 +26092,7 @@ def run_gui(update=False, tab=None, fix=None):
                 result = stop(log)
                 subprocess.run(["pkill", "-x", "-u", str(os.getuid()), "TeamViewer"])
                 return result
+            fn.waits_for_password = stop.waits_for_password
             self.work("Stopping sighted help.", fn, lambda r, e: self.tell(r, e))
 
         # ----- keys in the lists -----

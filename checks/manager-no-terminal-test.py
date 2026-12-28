@@ -14,6 +14,10 @@ display, read from where the focus goes and what is said (SONA_DEBUG_FOCUS):
   sona-dictate;
 - Network: Check for Wi-Fi drops says sona-wifi check's answer;
 - Updates: App update status says whether apps update by themselves;
+- Updates: Install pending updates shows no progress bar while the password
+  window waits (its beeps sounded as if the update had begun; issue 650),
+  and shows it once the password is accepted; when that window is closed
+  there is never a bar, and Sona Manager says that nothing changed;
 - Family: Log out and show the list of people asks first; No logs nobody
   out, Yes runs sona-session logout;
 - Recommended Services: Sign in to Tailscale lets this account sign
@@ -412,6 +416,49 @@ try:
     check(wait(lambda: any(x.startswith("Apps update") for x in said_since(mark)), 10),
           "it says whether apps update by themselves", repr(said_since(mark)))
     stop(m)
+
+    # ----- Updates: no progress before the password (issue 650) -----
+    def bar_since(mark):
+        return [x[len("progress bar: "):] for x in log()[mark:].splitlines()
+                if x.startswith("progress bar: ")]
+
+    state = os.path.join(HOME, ".local", "state", "sona")
+    close_it = os.path.join(WORK, "close-the-password-window")
+    for closed in (False, True):
+        how = "password window closed" if closed else "password typed"
+        if closed:
+            open(close_it, "w").close()
+        os.makedirs(state, exist_ok=True)
+        with open(os.path.join(state, "updates-pending.json"), "w") as f:
+            json.dump("Linda", f)
+        m = open_on("update")
+        check(tab_to("Install pending updates: Linda", 30),
+              f"{how}: Tab reaches Install pending updates", last_focus())
+        mark, before = len(log()), calls().count("pkexec ")
+        key("space")
+        check(wait(lambda: calls().count("pkexec ") > before, 10),
+              f"{how}: Install pending updates asks for the password", calls()[-300:])
+        time.sleep(1.5)
+        # The bar may be told to hide while it waits; that is silent.
+        check(not [x for x in bar_since(mark) if x != "hide"],
+              f"{how}: no progress bar while the password window waits", repr(bar_since(mark)))
+        if closed:
+            check(wait(lambda: any("The password window was closed, so nothing changed." in x
+                                   for x in said_since(mark)), 10),
+                  f"{how}: it says that nothing changed", repr(said_since(mark)))
+            check(not [x for x in bar_since(mark) if x != "hide"],
+                  f"{how}: and there was never a progress bar", repr(bar_since(mark)))
+        else:
+            check(wait(lambda: any("Password accepted. Starting now." in x
+                                   for x in said_since(mark)), 10),
+                  f"{how}: it says Password accepted", repr(said_since(mark)))
+            check(wait(lambda: "show" in bar_since(mark) and "100 percent" in bar_since(mark), 10),
+                  f"{how}: then the bar is there, and goes to 100 percent", repr(bar_since(mark)))
+            numbers = [int(x.split()[0]) for x in bar_since(mark) if x.endswith(" percent")]
+            check(numbers == sorted(numbers) and len(numbers) > 2,
+                  f"{how}: it only goes forward", repr(numbers))
+        stop(m)
+    os.remove(close_it)
 
     # ----- Family: log out to the list of people -----
     m = open_on("family")
