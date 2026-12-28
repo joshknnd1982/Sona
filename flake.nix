@@ -334,6 +334,7 @@
             install nct6775 ${pkgs.kmod}/bin/modprobe made-up-desktop
           '';
           boot.extraModulePackages = [ (config.boot.kernelPackages.callPackage "${sonaApps.sona-fan}/tests/made-up-computers" { }) ];
+          users.users.sona.password = "sona";       # to look for the fans takes one
           virtualisation.memorySize = 3072;
           virtualisation.cores = 4;
           virtualisation.diskSize = 8192;

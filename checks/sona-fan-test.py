@@ -394,17 +394,32 @@ def desktop_looks_for_its_fans():
     "nct6775" loads the made-up board (flake.nix)."""
     machine.succeed("rmmod made-up-desktop")
     time.sleep(6)
-    since = key("alt+n")
-    one = said(since, "Look for the fans of this computer?", "so save your work first", "Not now", "button")
-    machine.screenshot("sona-fan-look")
-    since = key("alt+l")
-    two = said(since, "Looking for the fans", "Sona Fan found the fans of this computer. Now you can choose how they turn.", timeout=40)
+    heard = []
+
+    def look(picture):
+        heard.append(said(key("alt+n"), "Look for the fans of this computer?", "so save your work first", "password of an administrator",
+                          "Not now", "button"))
+        machine.screenshot(picture)
+        heard.append(said(key("alt+l"), "Administrator password needed", "Sona Fan loads the drivers of main boards", timeout=30))
+        machine.wait_for_window("^Administrator password needed$", timeout=20)
+        time.sleep(2)                               # the field takes typing when the system has asked for the password
+    look("sona-fan-look")
+    machine.screenshot("sona-fan-password")
+    heard.append(said(key("Escape"), "Sona Fan did not look for the fans. That takes the password of an administrator."))
+    assert "made_up_desktop" not in machine.succeed("lsmod"), "a driver was loaded without the password"
+    key("Return")                                   # closes that message
+    time.sleep(1)
+    look("sona-fan-look-again")
+    since = mark()
+    run("xdotool type --delay 80 sona")
+    key("Return")
+    heard.append(said(since, "Looking for the fans", "Sona Fan found the fans of this computer. Now you can choose how they turn.", timeout=40))
     board("5")
-    three = said(key("alt+u"), "Full speed")
+    heard.append(said(key("alt+u"), "Full speed"))
     board("1", "255")
     key("alt+a")
     board("5")
-    return no_word_of(" / ".join((one, two, three)), "progress", "unknown")
+    return no_word_of(" / ".join(heard), "progress", "unknown")
 
 
 if COMPUTER == "laptop":

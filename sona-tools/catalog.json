@@ -651,7 +651,7 @@
   },
   {
     "about": "how hot the computer is, how fast its fan turns, and how full and how good its battery is, in one window for screen readers and for eyes. It sets the fan where the computer allows it, and warns when the computer gets too hot or the water of a water cooling gets low",
-    "by": "",
+    "by": "Jessy M",
     "commands": [
       "sona-fan"
     ],

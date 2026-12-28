@@ -10,20 +10,19 @@ says.
 December 27, 2026
 -----------------
 
-- Sona Fan is new. One window shows how hot the computer is, how fast its fan
-  turns, how full the battery is and how good it still is, for screen
-  readers and for eyes. Where the computer allows it, it also sets the fan:
-  faster, full speed, or a speed of your own. It says when the computer gets
-  too hot. It also says when the water of a water cooling gets low, if the
-  cooling tells it (the Leakshield by Aqua Computer does). Open it in the
+- Sona Fan, by Jessy M, is new. One window shows how hot the computer is, how
+  fast its fan turns, how full the battery is and how good it still is, for
+  screen readers and for eyes. Where the computer allows it, it also sets the
+  fan: faster, full speed, or a speed of your own. It says when the computer
+  gets too hot. It also says when the water of a water cooling gets low, if
+  the cooling tells it (the Leakshield by Aqua Computer does). Open it in the
   Main Menu under Programs, System Tools, or with sona-fan. On a desktop
   computer that doesn't show its fans, the button Look for the fans finds
   them. For laptops made by MSI and for ThinkPads, Sona Manager's Hardware
-  category sets up what is needed besides. Nothing changes unless you want
-  it: at first the fan is on Automatic, so the computer decides, and only
-  when it gets too hot Sona Fan sets the fan to full speed. To take it off:
-  Sona Manager, Installed Programs. The Sona Manual says more, under "Sona
-  Fan".
+  category sets up what is needed besides. Nothing changes unless you want it:
+  at first the fan is on Automatic, so the computer decides, and only when it
+  gets too hot Sona Fan sets the fan to full speed. To take it off: Sona
+  Manager, Installed Programs. The Sona Manual says more, under "Sona Fan".
 - The Sona Linux Installer, the program that installs Sona from Windows, now
   lets you choose between three images. The regular one, about 5 GB, needs
   the internet while it installs. The full one, about 11 GB, installs
