@@ -77,7 +77,7 @@ cd "$scratch/work" || exit 2
 git checkout --quiet -b main
 mkdir -p team-software secure-boot
 lists="flake.lock team-software/catalog.json program-versions.json claude-code.json open-world.json
-  secure-boot/ubuntu.json"
+  secure-boot/ubuntu.json newest-programs.json"
 for file in $lists; do echo old > "$file"; done
 echo old > sona.nix
 git add -A
@@ -161,6 +161,14 @@ found yes
 for file in $lists; do echo newest > "$file"; done
 publish core
 check "the core has a branch of its own" "$(is "$code:$(asked '^pr merge refresh-system --merge')" 0:yes)"
+
+git checkout --quiet -- .
+for file in $lists; do echo newest of all > "$file"; done
+held shotcut
+publish added
+check "the programs people add have a branch and an issue of their own" \
+  "$(is "$code:$(asked '^pr merge refresh-added --merge'):$(asked '^issue create --title Held back: newer versions of programs people add ')" 0:yes:yes)"
+rm "$scratch/report/held.md"
 
 publish everything
 check "a part that does not exist is refused" "$(is "$code" 2)"
