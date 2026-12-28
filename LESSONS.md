@@ -1994,12 +1994,38 @@ a virtual machine.
 - Sona Fan: Linux loads no driver for the fan chips of most main boards, so
   most desktop computers show no fan at all. The drivers (nct6775, it87 and
   others) have to look for their chip, and a few computers have stopped
-  during that. Its way is good for anything that might stop a computer. A
-  person asks for it. What is about to happen is written down first, and is
-  on the disk before it happens (fsync). If the next start finds that note
-  with another /proc/sys/kernel/random/boot_id, it leaves it alone. And it
-  only counts as safe after a whole minute: a person whose computer acts
-  strangely switches it off quickly, and that looks like a good end.
+  during that, or some time after it. Its way is good for anything that
+  might stop a computer. A person asks for it, with a password. What is about
+  to happen is written down first, and is on the disk before it happens
+  (fsync). It is also written down when the computer is switched off
+  properly. If the next start finds another /proc/sys/kernel/random/boot_id
+  and no such end, it leaves it alone. "It ran for a minute" was not enough:
+  a computer that stops after five minutes would have done so after every
+  start. And a quick end is no good end: a person whose computer acts
+  strangely switches it off. The other way round for what a person tries
+  first and a service then repeats at each start: do it, wait a minute, and
+  only then write it down. The way back is an order, too, and the computer
+  may go off because of it: so a note that says what to put back is deleted
+  from the disk before it is used. And if deleting a file is the way to undo
+  something, the running service must not write that file anew at its end.
+- fsync can take many seconds on a busy disk, and a computer is hot because
+  it is busy. So what watches over something must not wait for the disk: a
+  thread writes. Who has to know that it is done waits for that same thread
+  the next time. Beginning a new write each time never comes to an end.
+- Some old drivers in Linux (f71882fg and w83627hf, for the fan chips of main
+  boards) put their name and all their files into /sys/class/hwmon/hwmonN/device,
+  and hwmonN itself has no name. The program sensors looks there, too.
+- A list made by others (NBFC's, for the fans of 287 laptops) has to be used
+  as its own program uses it. Sona Fan calculated speeds between the steps
+  that some lists know, and wrote numbers that NBFC never writes. Compare
+  what is written with the original program for every entry, not for a few.
+- Any program of the person at the computer can call a system service, not
+  only the window with its question. What the question protects needs a
+  polkit action of its own.
+- A filter on a D-Bus connection (Gio's add_filter, in Python) runs in a
+  thread of GLib. If a message comes while Python is ending, GLib goes on
+  with nonsense ("g_dbus_message_lock: assertion ... failed"). So close the
+  connection (close_sync) before the program ends.
 - Of all water coolings that Linux knows, only the Leakshield by Aqua
   Computer tells how full its tank is. Its driver shows that among the fans,
   beside the pressure and the flow ("Reservoir Filled [ml]").

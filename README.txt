@@ -189,7 +189,7 @@ What you get
   team" under Sona Manager): by Josh, Sona Media Center, Talking Maps,
   Sona Jukebox, Open World and the Talking Clock's sound
   packs; by Carol Weeks, Sona Bluetooth Pairing, Story
-  Shelf and Purple Desserts.
+  Shelf and Purple Desserts; by Jessy M, Sona Fan.
 - Automatic login, so Linda can start talking straight away. If you turn
   it off, a login screen that talks by itself asks for your password (see
   "Logging in").
@@ -3796,6 +3796,9 @@ Installed Programs, such as linda or yaru):
 - storyshelf and purple-desserts:
   Carol's programs. While a Sona Kids account shows Memory Match, Purple
   Desserts stays installed for it, even if it was removed.
+- sona-fan: Sona Fan, by Jessy M. While it is removed, the computer alone
+  decides how fast its fan turns, and nobody warns when the water of a
+  water cooling gets low.
 - system-tray: the System Tray, by Kevin. Optional: it is installed only
   when added (All Software, Made by the Sona team, or "sona add
   system-tray"), and works from the next log in. Super+B, or System Tray
@@ -4320,12 +4323,14 @@ sets the fan.
   down now is full speed until the computer is cool. What you chose goes on
   when the window is closed, and after a restart.
 - When the computer gets too hot, Sona Fan says so, and the fan goes to full
-  speed, whatever you chose.
+  speed, whatever you chose. On laptops whose fan is only known from a list,
+  that begins after you have set the fan once: the window says so.
 - Less heat lets the processor work a little slower, so the computer stays
   cooler. This also works where no program can set the fan, as some
   computers lock it.
 - On a desktop computer, Linux often doesn't see the fans by itself. Then
-  the button Look for the fans finds them. It asks first.
+  the button Look for the fans finds them. It asks first, and it takes the
+  password of an administrator.
 - Laptops made by MSI and ThinkPads need a driver or a setting besides:
   Sona Manager's Hardware category offers it, when it is missing.
 - With a water cooling that tells Linux how full its tank is (the Leakshield

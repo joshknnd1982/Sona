@@ -309,11 +309,11 @@
     "sona-fan": {
       "flake": false,
       "locked": {
-        "lastModified": 1798398167,
-        "narHash": "sha256-phkyTBUCF6n6a4/gWT74ODsgbBrz2lq5gRZat5jhNZo=",
+        "lastModified": 1798416205,
+        "narHash": "sha256-QsjXCBUIX2vrEtbPW2rSRcvPwiympLYaprTDztWsrcU=",
         "owner": "sona-linux",
         "repo": "sona-fan",
-        "rev": "483b4f9122651177dc1c6460f5b8512a51ca4438",
+        "rev": "8e6d28048cb39dd9831b3bcd973a19e325bd46ba",
         "type": "github"
       },
       "original": {
