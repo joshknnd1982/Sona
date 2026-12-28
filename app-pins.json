@@ -103,9 +103,9 @@
       "version": "1.0"
     },
     "sona-telegram": {
-      "hash": "sha256-aaAPWWDC0pIt1UyM6qR11lMc0fYdSuOkWJt7m3nzvYE=",
+      "hash": "sha256-oNJzj9qNdfWZ4T+ruUeVQoMv0lVdO2rvzaRTAXbq7AE=",
       "repo": "sona-linux/sona-telegram",
-      "rev": "586d2e73265e02de509df892bcb75b1b8fe2673f",
+      "rev": "f71bd6d3640ebccc06558da48bb0fde1b44520fa",
       "version": "2.5.0"
     },
     "spell-buddy": {
@@ -152,8 +152,8 @@
     }
   },
   "from": {
-    "lastModified": 1798397965,
-    "rev": "04559896bd71628997dbfb060910b6ac60532b80"
+    "lastModified": 1798495681,
+    "rev": "2c15b33fb0afd35cd7892d3cd43e43cd86c38485"
   },
   "inputs": {
     "audiovault-desktop": {
@@ -185,11 +185,11 @@
       "rev": "1b18ac53b20d08b9a732ab93a84ef1c3a9e3ba69"
     },
     "postroom": {
-      "lastModified": 1798106255,
-      "narHash": "sha256-YGSTaJEFbymPlQIXj0mZqJh45LGnZHuiLgTx5MdITks=",
+      "lastModified": 1798458267,
+      "narHash": "sha256-udeUle2q6aBYGpfLOpTVao1WMJYoMsYFWqyB/bbnzHk=",
       "owner": "sona-linux",
       "repo": "postroom",
-      "rev": "29e825257a3396a3a61bb272986c51f1ec9ce5ed"
+      "rev": "43e5b3088f58f35c9db7ff38996c24821a58377a"
     },
     "purple-desserts": {
       "lastModified": 1798340139,
@@ -205,6 +205,13 @@
       "repo": "sona-chat",
       "rev": "a3244a5dc30f9cb4259e0351929646cd45bad47b"
     },
+    "sona-fan": {
+      "lastModified": 1798416205,
+      "narHash": "sha256-QsjXCBUIX2vrEtbPW2rSRcvPwiympLYaprTDztWsrcU=",
+      "owner": "sona-linux",
+      "repo": "sona-fan",
+      "rev": "8e6d28048cb39dd9831b3bcd973a19e325bd46ba"
+    },
     "sona-jukebox": {
       "lastModified": 1796569698,
       "narHash": "sha256-0LHCtwEyPfQ9y2M+8ODQHjDyYEI+aoUPbZEkOR5jhnE=",
@@ -213,11 +220,11 @@
       "rev": "3846b1e895b2057fb40f9bc3c76f05721a10682d"
     },
     "sona-magnifier": {
-      "lastModified": 1798240332,
-      "narHash": "sha256-vPuSoM5S4pxBqb0ysxOXUk/QfimQm9Umcsl8HcHXKH0=",
+      "lastModified": 1798434789,
+      "narHash": "sha256-VTMzvw54Y8I1iQIJZM5cFpqN7Ih8Uc6hLcwsS42h/+M=",
       "owner": "sona-linux",
       "repo": "sona-magnifier",
-      "rev": "8d8ee9312e602a2583aacc734ad951604060aadd"
+      "rev": "73990d764dee04a094a47c92f1d4256d2b85a4f9"
     },
     "sona-media-center": {
       "lastModified": 1798340769,
@@ -241,11 +248,11 @@
       "rev": "13a72f2744dc1f8cab85a8410be74efe27dd8c35"
     },
     "sona-virtual-machines": {
-      "lastModified": 1798104696,
-      "narHash": "sha256-qeDsbMWLPtWe0Y+l1vOOYBo4AF+hBnkuJRgat9Xid6Y=",
+      "lastModified": 1798458728,
+      "narHash": "sha256-209pAlllatadhuYawY+aTeoy6sDhyTuHzfD5+wT83x4=",
       "owner": "sona-linux",
       "repo": "sona-virtual-machines",
-      "rev": "29f1e8fe8b14c11305a97747b4dbdd0127a9ef0a"
+      "rev": "d925bb1146f40bc41115b833c44f01485f9b2d28"
     },
     "sonobus": {
       "lastModified": 1798111014,
@@ -313,10 +320,10 @@
   },
   "programs": {
     "antigravity-cli": {
-      "rev": "1.6.5-4697710159331328",
+      "rev": "1.6.5-6454823827144704",
       "set": {
-        "build": "4697710159331328",
-        "hash": "sha256-l+LFVoxQh4QnPagPGRm6yKfXlMm421FELnBmOmk05Ng=",
+        "build": "6454823827144704",
+        "hash": "sha256-VP9gAE/ujyU49rc+VluRMjPwOdZDquoVyvZKB72Mraw=",
         "version": "1.6.5"
       }
     },
