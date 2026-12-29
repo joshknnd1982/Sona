@@ -973,7 +973,9 @@ this repository up to commit d709e45.)
 - When something is missing that many parts read, look at every part that
   reads it, and at what a person hears there, not only at the parts that
   ended with an error.
-
+- Stopping a NixOS test driver by its process number can leave its
+  virtual machine (qemu) running, with all its memory. Look for the qemu
+  that the driver started, and stop that number too.
 
 ## 6. Made-up hardware
 
@@ -1996,8 +1998,14 @@ a virtual machine.
   but no line in the Categories list: All Software was reachable only by
   Alt+L from December 21 to 23, 2026. Add every new category to GROUPS.
   It also shared Alt+L with the Log, which lost it without a word (the
-  category added first wins). checks/all-software-page-test.py and
-  checks/software-categories-test.py now cover All Software.
+  category added first wins). checks/get-software-page-test.py and
+  checks/software-categories-test.py now cover its page, which became Get
+  Software on December 29, 2026.
+- A time limit on a download (urllib's timeout) does not cover looking up
+  the server's name. Without internet, that alone kept a search in Sona
+  Manager silent for over a minute in a hidden virtual machine. When a
+  page can do without what it downloads, get it in a thread, wait a few
+  seconds at most (thread.join), and go on with the copy from before.
 - In nixpkgs, nine packages in ten are in pkgs/by-name, so the folder of
   a recipe says little about what kind of program it is. All Software's
   categories use, in this order, a menu entry's freedesktop Categories,
