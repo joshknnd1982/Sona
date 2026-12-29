@@ -1,9 +1,9 @@
 {
   "antigravity-cli": {
     "from": "antigravity",
-    "version": "1.6.5",
-    "build": "6454823827144704",
-    "hash": "sha256-VP9gAE/ujyU49rc+VluRMjPwOdZDquoVyvZKB72Mraw="
+    "version": "1.6.6",
+    "build": "4992065071874048",
+    "hash": "sha256-eXabP7RrU99CZjQW3+TK9yNua2t/Nr0pwQQQ5/TH5mQ="
   },
   "arrow-shooter": {
     "from": "releases",
