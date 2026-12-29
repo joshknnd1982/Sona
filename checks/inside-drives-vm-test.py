@@ -13,6 +13,7 @@
 #     person, and nothing on it changed.
 #   - Four empty drives are erased and formatted, as ext4, Btrfs, NTFS and
 #     exFAT, and each is opened at every start: the person can write in each.
+#     The last one also has the mark of an old installer on the whole drive.
 #   - Undo in Recent Changes (sona revert) closes the last one again.
 #   - After a restart all the others open by themselves, and a drive that was
 #     set up before and is gone now does not stop the start (nofail).
@@ -206,6 +207,16 @@ for step, (disk, kind, label, folder, uuid, renumber, opened) in enumerate(NEW, 
         sh(renumber.format(uuid=uuid, dev=part(disk)))
         sh(f"udevadm trigger --action=change --settle {part(disk)}")
         assert blkid(part(disk), "UUID") == uuid, (uuid, blkid(part(disk), "UUID"))
+        if kind == "exfat":
+            # The mark an installer (Debian's disc) left on the whole drive, before the
+            # parts: the part is still listed, and used.
+            sh("mkdir /tmp/disc && echo hi > /tmp/disc/readme.txt")
+            sh("xorriso -as mkisofs -quiet -V Debian -o /tmp/disc.iso /tmp/disc 2>&1")
+            sh(f"dd if=/tmp/disc.iso of={disk} bs=2048 skip=16 seek=16 count=100"
+               " conv=notrunc,fsync status=none")
+            sh(f"udevadm trigger --action=change --settle {disk}")
+            assert sh(f"lsblk -d -n -o FSTYPE {disk}").strip() == "iso9660", sh("lsblk -f")
+            assert "exFAT, named Share" in sh(f"{SONA} drives"), sh(f"{SONA} drives")
         out = sh(f"{AS_ROOT} drive-use {part(disk)} '{folder}'")
         assert f"opens at every start now, in the folder /media/{folder}" in out, out
         assert drives_written() == expected(step), (step, drives_written())

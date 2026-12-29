@@ -10,6 +10,24 @@ says.
 December 29, 2026
 -----------------
 
+- Windows drives and sticks (NTFS) that Windows did not close properly now
+  open. Before, Files only said "wrong fs type, bad option, bad superblock".
+  It happens after a stick is pulled out, or when Windows' Fast Startup is
+  on. You can read such a drive, but not change it, so nothing on it can
+  get lost, and Sona says so when you plug it in. To change it again: Sona
+  Manager, Disk Space, Repair, or start Windows and shut it down while
+  holding Shift.
+- Drives from Macs since 2017 (APFS) now open in Files, to read what is on
+  them. Drives with bcachefs, from some Linux computers, open too, to read
+  and write. The others were tried one by one in a test: Windows' drives,
+  older Mac drives, the usual Linux ones, and drives locked with BitLocker
+  or LUKS, which ask for their password. ZFS and RAID storage do not open
+  by themselves. The Sona Manual lists them all: search it for "Files opens
+  drives of other systems".
+- Sona Manager, Disk Space, "Drives: use, check, repair or format" now shows
+  the real parts of a drive that once had an installer, such as Debian's,
+  written to it. Before, it only showed the old installer, and the drive
+  could not be set to open at every start.
 - Most of Carol and Josh's programs are community programs now, and no
   longer come with Sona. They are Arrow Shooter, By Faith, Not by Sight,
   Dice Dash Party, Gypsy Princess Rescue, Health Access, Museum Mystery,

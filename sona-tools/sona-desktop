@@ -64,6 +64,24 @@ def unpluggable(mount):
         return True
 
 
+def closed_badly(mount):
+    """What to say of a Windows drive (NTFS) that opened read only, because Windows did not
+    close it (sona.nix, services.udisks2), or ""."""
+    path = mount.get_root().get_path()
+    try:
+        with open("/proc/self/mounts") as f:
+            for line in f:
+                _, where, kind, options = line.split()[:4]
+                if (kind in ("ntfs", "ntfs3") and "ro" in options.split(",")
+                        and where.encode().decode("unicode_escape").encode("latin-1").decode() == path):
+                    return ("You can read it, but not change it, because Windows did not close it "
+                            "properly. To change that, repair it in Sona Manager, Disk Space, or "
+                            "start Windows and shut it down while holding Shift. ")
+    except (OSError, ValueError):
+        pass
+    return ""
+
+
 def notify(summary, body=""):
     """A notification, which sona-notify says aloud and keeps in its list."""
     try:
@@ -329,10 +347,10 @@ class Desktop(Gtk.Window):
         # Drives that were plugged in already at log in are made ready
         # quietly; one plugged in later is said.
         if time.monotonic() - self.began > 20:
-            notify(f"{mount.get_name()} is ready to use.",
-                   "It is on the Desktop and in Files. Before you unplug it, press the "
+            notify(f"{mount.get_name()} is ready to use.", closed_badly(mount) +
+                   ("It is on the Desktop and in Files. Before you unplug it, press the "
                    "Menu key on it on the Desktop and choose Safely remove."
-                   if unpluggable(mount) else "It is on the Desktop and in Files.")
+                   if unpluggable(mount) else "It is on the Desktop and in Files."))
 
     def drive_went(self, _monitor, mount):
         self.fill_soon()
@@ -715,10 +733,10 @@ def watch_drives():
         if uri in known:
             return
         known.add(uri)
-        notify(f"{mount.get_name()} is ready to use.",
-               "It is in Files. Before you unplug it, choose Eject in Files, "
+        notify(f"{mount.get_name()} is ready to use.", closed_badly(mount) +
+               ("It is in Files. Before you unplug it, choose Eject in Files, "
                "or Unmount on its icon on the Desktop." if unpluggable(mount) else
-               "It is in Files.")
+               "It is in Files."))
 
     def went(_monitor, mount):
         uri = mount.get_root().get_uri()
