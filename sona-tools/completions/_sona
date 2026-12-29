@@ -65,7 +65,7 @@ _sona() {
     'linda-updates:Choose Linda update source'
     'track:Weekly or daily updates of Sona'
     'app-updates:Whether apps update by themselves every day: on, off, status, notices'
-    'desktop:Choose, install or remove the Sona desktop, MATE, i3 or KDE'
+    'desktop:Choose, install or remove the Sona desktop, MATE, KDE or LinDeck Classic'
     'teamtalk-sounds:Manage TeamTalk sound packs'
     'community:Programs from the Sona community, for your account: list, search, install, remove, update, submit'
     'kids:Manage Sona Kids mode'
@@ -154,9 +154,9 @@ _sona() {
       ;;
     desktop)
       if (( CURRENT == 3 )); then
-        compadd sona mate i3 kde lindeck add remove start
+        compadd sona mate kde lindeck add remove start
       elif (( CURRENT == 4 )); then
-        compadd sona mate i3 kde lindeck
+        compadd sona mate kde lindeck
       fi
       ;;
     gui|window)

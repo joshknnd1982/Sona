@@ -81,15 +81,6 @@
     "version": "1.9.9",
     "hash": "sha256-rxrufftEWlbwTwuB0rA7BkEci2k0QVo+kVEF0dRC0QM="
   },
-  "i38": {
-    "from": "commits",
-    "repo": "sona-linux/I38",
-    "branch": "master",
-    "part": "core",
-    "version": "1.4-unstable-2026-12-08",
-    "rev": "cea346f920e35c5a0e7ff4caec15aa060b684cf9",
-    "hash": "sha256-eumIZ6fiUqGl1i19nmf3fbqMQ0w/lLzyCvDupMCOw0U="
-  },
   "lindeck-classic": {
     "from": "commits",
     "repo": "sona-linux/lindeck-os",

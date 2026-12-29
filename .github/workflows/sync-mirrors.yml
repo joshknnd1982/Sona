@@ -16,7 +16,7 @@
 #     github.com/settings/personal-access-tokens/new
 #     - Resource owner: sona-linux
 #     - Repository access: "Only select repositories": linda,
-#       retro-tts-pack, flake-utils, nix-systems, cthulhu, fenrir, I38,
+#       retro-tts-pack, flake-utils, nix-systems, cthulhu, fenrir,
 #       dectalk, dtpc1, windows-xp-theme, windows-xp-icons, cmudict,
 #       brailleblaster-releases, rsgames-client-releases,
 #       steam-audio-releases, freight-fate-releases, codex-releases,

@@ -38,7 +38,7 @@ Terminal:
                          straight from its developers; sona linda-updates
                          direct (or with-sona) changes it
     sona desktop         say which desktops are installed and which starts
-                         when you log in; sona desktop mate (or sona, i3
+                         when you log in; sona desktop mate (or sona
                          or kde) changes it; sona desktop add kde (or remove
                          mate, and so on) rebuilds with only the desktops
                          you keep
@@ -297,7 +297,7 @@ MANAGER_TOPICS = [
     ("menu", "Main Menu",
      "main menu start menu applications menu hide show rename"),
     ("desktops", "Desktops",
-     "desktops desktop environment mate kde plasma i3 i38 sona desktop switch desktop session install remove"),
+     "desktops desktop environment mate kde plasma lindeck sona desktop switch desktop session install remove"),
     ("all", "Services",
      "services task manager background services daemon systemd running services ssh syncthing flatpak"),
     ("update", "Updates",
@@ -3423,11 +3423,6 @@ DESKTOP_CHOICES = [
     ("mate", "MATE",
      "MATE's desktop, with its panel, menu and Desktop icons, and Sona's "
      "keys as MATE keyboard shortcuts"),
-    ("i3", "i3 with I38",
-     "the i3 window manager with I38, Stormux's accessible setup for it: "
-     "programs fill the screen, and everything is done with keys. I38's "
-     "guide opens at your first log in, and again with Alt+Shift+F1; Alt+F1 "
-     "opens its menu"),
     ("kde", "KDE Plasma",
      "KDE's desktop, on Wayland, with its own menu, panel, keys and "
      "programs. Linda reads it through its key service. Sona's own keys, "
@@ -3460,16 +3455,15 @@ def desktops_state():
     try:
         with open(DESKTOPS_STATE) as f:
             data = json.load(f)
-        installed = [d for d in data.get("installed", []) if d in ("sona", "mate", "i3", "kde", "lindeck")]
+        installed = [d for d in data.get("installed", []) if d in ("sona", "mate", "kde", "lindeck")]
         start = "kde" if data.get("start") == "kde" else "x"
         if installed:
             return installed, start
     except (OSError, ValueError, AttributeError):
         pass
-    # A system from before desktops.nix: the Sona desktop, and MATE and i3 with I38 where
-    # they are installed.
+    # A system from before desktops.nix: the Sona desktop, and MATE where
+    # it is installed.
     return (["sona"] + (["mate"] if mate_installed() else [])
-            + (["i3"] if shutil.which("sona-i3-session") else [])
             + (["lindeck"] if shutil.which("lindeck-session") else [])), "x"
 
 
@@ -3478,7 +3472,7 @@ def desktops_installed():
 
 
 def desktop_choice():
-    """"sona", "mate", "i3", "kde" or "lindeck": what starts at the next log in."""
+    """"sona", "mate", "kde" or "lindeck": what starts at the next log in."""
     installed, start = desktops_state()
     if start == "kde":
         return "kde"
@@ -3487,26 +3481,26 @@ def desktop_choice():
             word = f.readline().strip()
     except OSError:
         word = ""
-    if word in ("mate", "i3", "lindeck") and word in installed:
+    if word in ("mate", "lindeck") and word in installed:
         return word
     if "sona" in installed:
         return "sona"
     # The Sona desktop was removed: what the session's start picks then.
-    return "mate" if "mate" in installed else "i3" if "i3" in installed else "lindeck"
+    return "mate" if "mate" in installed else "lindeck"
 
 
 def desktop_running():
-    """"mate", "sona", "i3", "kde", or "" for another desktop."""
+    """"mate", "sona", "kde", "lindeck", or "" for another desktop."""
     names = os.environ.get("XDG_CURRENT_DESKTOP", "").split(":")
     return ("sona" if "Sona" in names else "mate" if "MATE" in names
-            else "i3" if "i3" in names else "kde" if "KDE" in names
+            else "kde" if "KDE" in names
             else "lindeck" if "LinDeck" in names else "")
 
 
 def set_desktop_choice(which):
-    """The Sona desktop, MATE or i3 for this person, from the next log in.
+    """The Sona desktop, MATE or LinDeck Classic for this person, from the next log in.
     KDE, or leaving KDE, is for the whole computer: sona desktop start."""
-    if which not in ("sona", "mate", "i3", "lindeck"):
+    if which not in ("sona", "mate", "lindeck"):
         raise ValueError(which)
     installed, start = desktops_state()
     if which not in installed:
@@ -3538,7 +3532,7 @@ def do_desktops(installed, start, log):
         raise RuntimeError("At least one desktop must stay installed.")
     if start == "kde" and "kde" not in installed:
         start = "x"
-    if start != "kde" and not any(d in installed for d in ("sona", "mate", "i3", "lindeck")):
+    if start != "kde" and not any(d in installed for d in ("sona", "mate", "lindeck")):
         start = "kde"
     if (installed, start) == desktops_state():
         return "Nothing to change: this computer already has those desktops."
@@ -9116,81 +9110,6 @@ def drive_erase(dev, kind, label, identity, log):
     return (f"Erased {said} and formatted it as {OPEN_KINDS[kind]}"
             f"{', named ' + label if label else ''}, in one part, {new['name']}. Everything "
             "that was on it is gone.")
-
-
-# ---------- Password Manager's key ----------
-
-def password_store_dir():
-    """Where pass, and so Storm Dragon's Password Manager, keeps the
-    passwords."""
-    return os.environ.get("PASSWORD_STORE_DIR") or os.path.expanduser("~/.password-store")
-
-
-def password_store_key():
-    """The key Password Manager's store is locked with, as its .gpg-id
-    names it, or "" while it has none."""
-    try:
-        with open(os.path.join(password_store_dir(), ".gpg-id")) as f:
-            return " ".join(line.strip() for line in f if line.strip())
-    except OSError:
-        return ""
-
-
-def gpg_key_words(key):
-    """A key's name and email address, as GnuPG has them, or the key."""
-    gpg = shutil.which("gpg")
-    if not gpg or not key:
-        return key
-    try:
-        got = subprocess.run([gpg, "--batch", "--with-colons", "--list-keys", "--", key.split()[0]],
-                             capture_output=True, text=True, timeout=20)
-    except (OSError, subprocess.SubprocessError):
-        return key
-    for line in got.stdout.splitlines():
-        fields = line.split(":")
-        if fields[0] == "uid" and len(fields) > 9 and fields[9]:
-            return fields[9].replace("\\x3a", ":")
-    return key
-
-
-def make_password_key(name, email, passphrase):
-    """Make a GnuPG key for "name <email>", locked with passphrase, and lock
-    Password Manager's store (pass) with it, as "pass init" does for an
-    empty store. It used to be "gpg --quick-generate-key" in a terminal.
-    The passphrase goes to gpg on its input, never on a command line.
-    Returns the key's fingerprint."""
-    gpg = shutil.which("gpg")
-    if not gpg:
-        raise RuntimeError("GnuPG (gpg) is not on this computer, so no key can be made. "
-                           "Install gnupg in All Software first.")
-    if password_store_key():
-        raise RuntimeError("Password Manager has a key already, so nothing was made.")
-    store = password_store_dir()
-    for _root, _dirs, files in os.walk(store):
-        if any(f.endswith(".gpg") for f in files):
-            raise RuntimeError("Password Manager's folder has passwords in it but no key named "
-                               "for them, so nothing was made. Get Support can help.")
-    try:
-        got = subprocess.run(
-            [gpg, "--batch", "--pinentry-mode", "loopback", "--passphrase-fd", "0",
-             "--status-fd", "1", "--quick-generate-key", f"{name} <{email}>",
-             "default", "default", "never"],
-            input=passphrase + "\n", capture_output=True, text=True, timeout=300)
-    except (OSError, subprocess.SubprocessError) as e:
-        raise RuntimeError(f"GnuPG couldn't make the key: {e}") from None
-    fingerprint = next((line.split()[-1] for line in got.stdout.splitlines()
-                        if line.startswith("[GNUPG:] KEY_CREATED ")), "")
-    if got.returncode != 0 or not re.fullmatch(r"[0-9A-F]{40,64}", fingerprint):
-        said = [ln for ln in got.stderr.splitlines() if ln.strip()]
-        raise RuntimeError("GnuPG couldn't make the key"
-                           + (f": {said[-1].removeprefix('gpg: ')}" if said else "."))
-    os.makedirs(store, mode=0o700, exist_ok=True)
-    tmp = os.path.join(store, ".gpg-id.new")
-    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-    with os.fdopen(fd, "w") as f:
-        f.write(fingerprint + "\n")
-    os.replace(tmp, os.path.join(store, ".gpg-id"))
-    return fingerprint
 
 
 def startup_add(path):
@@ -15616,9 +15535,9 @@ def cli(argv):
                 installed, _ = desktops_state()
                 print("Installed: " + ", ".join(desktop_name(d) for d in installed) + ".")
                 print(f"{desktop_name(desktop_choice())} starts when you log in.")
-                print("sona desktop sona (or mate, i3, kde or lindeck) chooses the one that starts. "
+                print("sona desktop sona (or mate, kde or lindeck) chooses the one that starts. "
                       "sona desktop add NAME or sona desktop remove NAME installs or "
-                      "removes one (sona, mate, i3, kde or lindeck).")
+                      "removes one (sona, mate, kde or lindeck).")
                 return 0
             if args[0] in idents and len(args) == 1:
                 which = args[0]
@@ -15633,7 +15552,7 @@ def cli(argv):
                     return 0
             if len(args) != 2 or args[0] not in ("add", "remove", "start") \
                     or args[1] not in idents:
-                print("sona desktop: say sona, mate, i3, kde or lindeck, or add, remove or start "
+                print("sona desktop: say sona, mate, kde or lindeck, or add, remove or start "
                       "and one of them, for example: sona desktop add kde")
                 return 2
             try:
@@ -16100,8 +16019,7 @@ your programs, services and Linda settings.
 Control+Q: quit.
 Set Up Fingerprint (in the Actions menu, and in Sign-in and Security): talks
 you through it here, step by step. Sign-in and Security also has Test my
-fingerprint and Remove my fingerprints, and Make a key for Password
-Manager, which makes the key Password Manager locks your passwords with.
+fingerprint and Remove my fingerprints.
 F1: this help.
 
 When you log in, Sona checks for updates once a day and asks in a window
@@ -22775,7 +22693,7 @@ def run_gui(update=False, tab=None, fix=None):
                       "the computer with only the desktops you keep, which takes a few "
                       "minutes. Your settings in each are kept apart, so going back "
                       "finds them as you left them. KDE is chosen for the whole "
-                      "computer; the Sona desktop, MATE or i3 for each person.")
+                      "computer; the Sona desktop, MATE or LinDeck Classic for each person.")
             self.desktops = self.make_list("Desktops", None, "No desktops.")
             page.pack_start(self.titled("Desktops", self.desktops), True, True, 0)
             self.keyed(self.desktops, {"Return": self.desktop_use,
@@ -23512,29 +23430,23 @@ def run_gui(update=False, tab=None, fix=None):
                 ("Set up face recognition", self.face_setup),
                 ("Turn face recognition off", self.face_off),
                 ("Change my password", self.change_my_password),
-                ("Make a key for Password Manager...", self.make_pass_key),
             ])
             page.on_show = self.refresh_security
             self.add_tab(page, "Sign-in and Security", [self.sec_list] + btns, "security")
 
         def refresh_security(self):
             def read_state():
-                key = password_store_key()
-                return (fingerprint_reader(), ir_camera(),
-                        face_state(),
-                        gpg_key_words(key) if key else "")
+                return fingerprint_reader(), ir_camera(), face_state()
 
             def done(result, error):
                 if error:
                     self.say("Couldn't read the sign-in settings: " + str(result))
                     return
-                finger, cam, face, key = result
+                finger, cam, face = result
                 rows = [("finger", "Fingerprint reader: " + (finger or "none found")),
                         ("camera", "IR camera for face recognition: "
                                    + (cam[0] if cam else "none found")),
-                        ("face", "Face recognition: " + ("on" if face else "off")),
-                        ("pass-key", "Password Manager's key: " + (
-                            key or "none yet. Make a key for Password Manager makes one."))]
+                        ("face", "Face recognition: " + ("on" if face else "off"))]
                 keep = self.selected(self.sec_list)
                 self.fill(self.sec_list, rows)
                 self.reselect(self.sec_list, keep)
@@ -23573,52 +23485,6 @@ def run_gui(update=False, tab=None, fix=None):
             if self.ask("Turn face recognition off?"):
                 self.work("Turning face recognition off.", self.as_root(["face", "off"]),
                           lambda r, e: (self.tell(r, e), self.refresh_security()))
-
-        def make_pass_key(self):
-            """Make the GnuPG key Storm Dragon's Password Manager locks the
-            passwords with, and set its store to use it. It used to be
-            "gpg --quick-generate-key" in a terminal."""
-            if not self.free():
-                return
-            have = password_store_key()
-            if have:
-                self.tell(f"Password Manager has a key already: {gpg_key_words(have)}. Its "
-                          "passwords are locked with it, so no other is made.")
-                return
-            me = pwd.getpwuid(os.getuid())
-            full = (me.pw_gecos or "").split(",")[0].strip()
-
-            def check(v):
-                if not v[0].strip() or any(c in v[0] for c in "<>()\n"):
-                    return "Type your name, with no < > or brackets in it."
-                if not re.fullmatch(r"[^@\s<>()]+@[^@\s<>()]+\.[^@\s<>()]+", v[1].strip()):
-                    return "Type your email address, like pat@example.com."
-                if not v[2]:
-                    return "Type a passphrase. It unlocks your passwords."
-                if v[2] != v[3]:
-                    return "The two passphrases are different. Type them again."
-                return None
-            v = self.form("Make a key for Password Manager", [
-                ("Your _name:", "text", full),
-                ("Your _email address:", "text", ""),
-                ("_Passphrase (it unlocks your passwords):", "password", ""),
-                ("Passphrase a_gain:", "password", ""),
-            ], "_Make the key", check)
-            if not v:
-                return
-            name, email, passphrase = v[0].strip(), v[1].strip(), v[2]
-
-            def done(result, error):
-                self.refresh_security()
-                if error:
-                    self.tell(result, True)
-                    return
-                self.tell(f"Made your key, for {name} <{email}>, and Password Manager locks "
-                          "your passwords with it now: it opens straight to them. Keep the "
-                          "passphrase safe. Without it nobody, you too, can read the passwords. "
-                          "A window asks for it when Password Manager needs it.")
-            self.work("Making your key. This takes a few seconds.",
-                      lambda log: make_password_key(name, email, passphrase), done)
 
         def change_my_password(self):
             if not self.free():

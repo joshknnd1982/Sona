@@ -178,15 +178,9 @@ What you get
   programs talk with Linda), Steam, Syncthing, MATE Terminal and Terminator, the Onboard on-screen
   keyboard, the AI coding helpers Claude Code and Codex for the terminal,
   which read their replies aloud, CodeRabbit's code reviewer, and many command line tools (git,
-  yt-dlp, sox, wormhole and more), and Magic Wormhole, Storm Dragon's window for
-  sending a file to someone with a short code (from his I38 project).
-- More of Storm Dragon's programs from I38: Notes, Password Manager,
-  Reminders, AI Assistant, Create Desktop Shortcut and Record Sound as
-  Video (see "Storm Dragon's programs from I38" below).
-- From Storm Dragon's I38 too: Clipboard History (Super+V) and Game
-  Controller Battery (see "Storm Dragon's programs from I38" below).
-- From Storm Dragon's I38 too: Read Screen Text, on Super+O (see "Storm
-  Dragon's programs from I38" below).
+  yt-dlp, sox, wormhole and more), and Magic Wormhole, Storm Dragon's window
+  for sending a file to someone with a short code (see "Magic Wormhole"
+  below).
 - Programs made by members of the Sona team, which come with Sona and can
   be removed if you don't want them (see "Programs made by the Sona
   team" under Sona Manager): by Josh, Sona Media Center, Talking Maps,
@@ -265,54 +259,19 @@ folder: nix build .#sona-kids-iso); a Family account in Sona Manager
 does the same on any Sona computer.
 
 
-Storm Dragon's programs from I38
---------------------------------
+Magic Wormhole
+--------------
 
-Storm Dragon makes I38, the accessible setup of the i3 desktop for
-Stormux (https://git.stormux.org/storm/I38, GPL 3; Sona builds it from its
-copy, github.com/sona-linux/I38). Sona has some of its
-programs for everyone, whatever the desktop, in the Main Menu. They are
-his, as they are in I38, and get newer with it.
+Magic Wormhole, in the Main Menu, sends a file or a folder to someone, or
+receives one, with a short code. Send asks for the file and then shows the
+code to give the other person; Copy Code puts it on the clipboard. Receive
+asks for their code and saves the file in your Downloads folder, or the
+folder you choose in the Settings tab. The other person needs a program for
+magic-wormhole too, on any system. In a terminal: wormhole send and the
+file's name, or wormhole receive.
 
-- Magic Wormhole: send a file to someone, or receive one, with a short
-  code.
-- Notes: short notes, kept in .config/stormux/I38 in your home folder.
-- Password Manager: your passwords in pass, the standard Unix password
-  store (.password-store in your home folder), locked with your own
-  GnuPG key. If you have no key yet: Sona Manager, Sign-in and Security,
-  "Make a key for Password Manager". Type your name, your email address
-  and a passphrase twice; it makes the key and sets Password Manager to
-  use it, so Password Manager opens straight to your passwords. (With a
-  key of your own already, Password Manager asks for it the first time:
-  its email address or ID.) Copy password puts it on the clipboard for 45
-  seconds. A window asks for the key's passphrase when it is needed. Keep
-  the passphrase safe: without it the passwords can't be read.
-- Reminders: reminders for one day and time, or every day, week or
-  month, kept in the file .reminders in your home folder (for the remind
-  program). When one is due it comes as a notification, which Sona says
-  aloud. What tells you starts at login when you have reminders; Sona
-  Manager, Startup, "Reminders" switches it off.
-- AI Assistant: ask Claude Code, Codex or Ollama (a local AI on your own
-  computer) a question, or about the screen, a picture or a file. It
-  uses your own sign-in to Claude Code or Codex (sign in once with the
-  Sign in button of the Claude Code Window or the Codex Window); Sona has
-  no account of its own for it.
-  Choose which in its Settings tab.
-- Create Desktop Shortcut: a shortcut on the Desktop (Super+D) to a web
-  page, a file, a folder, a program or a Windows program in Wine.
-- Record Sound as Video: start it from the menu and, after a count of
-  three, it records what the computer plays together with your
-  microphone. Start it again to stop: it makes a video of the sound,
-  with Stormux pictures, in your Videos folder, for sites such as
-  YouTube.
-- Clipboard History: Super+V (see "Keys worth knowing").
-- Game Controller Battery: says the battery of a PlayStation controller
-  (DualShock 4 or DualSense), over USB or Bluetooth. To hear it by
-  itself every ten minutes when it has changed, and when it is low or
-  full, switch on "Game Controller Battery" in Sona Manager, Startup; it
-  is off until then, and says nothing while no controller is connected.
-- Read Screen Text: Super+O and Super+Shift+O (see "Keys worth
-  knowing").
+The window is Storm Dragon's, from I38, the accessible setup of the i3
+desktop for Stormux (https://git.stormux.org/storm/I38, GPL 3 or later).
 
 Keys worth knowing
 ------------------
@@ -359,23 +318,6 @@ These work anywhere on the desktop.
   it on when you log in. On MATE, Super+Alt+M starts it, and its other
   keys work from then on; on KDE (Wayland) it does not work. It can be
   removed in Sona Manager, Installed Programs; its keys go with it.
-- Super+V: Clipboard History, as on Windows: the last 50 things you
-  copied. Up and Down go through them, Enter puts the one you are on
-  back on the clipboard, to paste with Control+V (1 to 9 and 0 do it
-  for the first ten), and typing searches.
-  It keeps what you copy only once it has started: Super+V starts it,
-  and Sona Manager, Startup, "Clipboard History" starts it at every log
-  in. It is off until then, because what you copy (a password too) is
-  kept in .local/share/i38-clipboard in your home folder. It is Storm
-  Dragon's, from his I38 project (see "Storm Dragon's programs from
-  I38").
-- Super+O: Read Screen Text. It takes a picture of the window you are
-  in, finds the words in it (OCR, English) and says them; Super+Shift+O
-  does the whole screen. The words go on the clipboard too, to paste
-  into a text editor. It is for what the screen reader can't read: a
-  picture, a game, a program that tells Linda nothing. It is Storm
-  Dragon's, from his I38 project (see "Storm Dragon's programs from
-  I38"), and in the Main Menu as Read Screen Text (the whole screen).
 - Super+B: the System Tray, once it is installed (Sona Manager, All
   Software, Made by the Sona team, System Tray, or "sona add system-tray"). The programs that keep running in the
   background after their window is closed (Zoom Workplace, Discord,
@@ -1151,33 +1093,22 @@ Sona has a desktop of its own. It used to run inside the MATE desktop;
 what you chose there (the look, the sounds, keyboard, mouse and power
 settings, keys you made) was carried over.
 
-MATE is still installed, as a second choice, and i3 with I38 (Stormux's
-accessible setup for the i3 window manager), KDE Plasma and LinDeck
+MATE is still installed, as a second choice, and KDE Plasma and LinDeck
 Classic can be installed too. Sona Manager's Desktops category (in the
-System group) lists the five, says which are installed, and chooses which one starts
+System group) lists the four, says which are installed, and chooses which one starts
 when you log in. Install the selected desktop and Remove the selected
 desktop rebuild Sona with only the desktops you keep (any one can go,
 even the Sona desktop, as long as one stays; Sona Kids accounts keep the
-Sona desktop). The Sona desktop, MATE or i3 is your own account's
-choice, from your next log in. In i3, Alt+F1 opens I38's menu and
-Alt+Escape its launcher keys; its guide opens at your first log in and
-with Alt+Shift+F1, and its settings are made for you then and are yours
-from then on (in .config/i3 in your home folder). KDE is chosen for the whole computer, because it
+Sona desktop). The Sona desktop, MATE or LinDeck Classic is your own account's
+choice, from your next log in. KDE is chosen for the whole computer, because it
 runs on Wayland and the login screen starts it in another way. In KDE,
 Linda reads through its key service, and KDE's own keys and menu take
 the place of Sona's. In a terminal: sona desktop, sona desktop mate,
-sona desktop sona, sona desktop i3, sona desktop kde, sona desktop add
+sona desktop sona, sona desktop kde, sona desktop add
 kde, sona desktop remove mate. In MATE, Sona's keys are MATE keyboard shortcuts, a tap of the
 Super key opens MATE's menu, and USB drives are said aloud. Your
 settings in each desktop are kept apart. The login screen's list of
 sessions has "Sona desktop" and "MATE" too.
-
-I38's setup, at your first log in to i3, writes a
-startup entry for the first screen reader it finds (Orca, if it is
-installed) into .config/autostart in your home folder, which every
-desktop reads, so Orca would talk over Linda. Sona takes that entry away
-again at once: the screen reader is the one you chose
-(Control+Alt+Shift+S switches).
 
 - The Desktop (Super+D) is one plain list of what is in your Desktop
   folder, with your home folder and the trash at the top. Enter opens
@@ -3499,7 +3430,7 @@ shortcuts for those same buttons.
   saved network (or Delete) forgets one. Also turns Wi-Fi on or off.
 - Main Menu: the Sona Main Menu's style, and how its Programs are shown.
 - Desktops: which desktops this computer has (the Sona desktop, MATE,
-  i3 with I38, KDE Plasma, LinDeck Classic), and which starts when you log in. Enter (or Use the
+  KDE Plasma, LinDeck Classic), and which starts when you log in. Enter (or Use the
   selected desktop) chooses one; it starts the next time you log in.
   Install the selected desktop and Remove the selected desktop (or
   Delete) rebuild Sona with only the desktops you keep. In a terminal:
@@ -4690,9 +4621,9 @@ copy, a mirror, that is brought up to date from the original
 own licence, and the original is where it is made:
 - Linda, the screen reader, by its developers: github.com/getlinda/linda
   (Sona's copy: github.com/sona-linux/linda).
-- Cthulhu, Fenrir and I38, by Storm Dragon: git.stormux.org/storm/cthulhu,
-  git.stormux.org/storm/fenrir and git.stormux.org/storm/I38 (copies:
-  sona-linux/cthulhu, sona-linux/fenrir and sona-linux/I38).
+- Cthulhu and Fenrir, by Storm Dragon: git.stormux.org/storm/cthulhu and
+  git.stormux.org/storm/fenrir (copies: sona-linux/cthulhu and
+  sona-linux/fenrir).
 - DECtalk: github.com/dectalk/dectalk (copy: sona-linux/dectalk).
 - DECtalk PC card emulation, by Brandon Hennis: github.com/kc0usm-collab/dtpc1
   (copy: sona-linux/dtpc1). Its DECtalk ROMs and software are DIGITAL's,

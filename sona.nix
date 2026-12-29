@@ -1095,8 +1095,8 @@ in
   programs.evolution.enable = have "evolution";
 
   # The GnuPG agent, with a password window that the screen reader reads
-  # (GNOME's prompt, GTK 3), so that pass and Storm Dragon's Password
-  # Manager (i38-tools.nix) can unlock a GnuPG key outside a terminal.
+  # (GNOME's prompt, GTK 3), so that a GnuPG key can be
+  # unlocked outside a terminal.
   programs.gnupg.agent = {
     enable = true;
     pinentryPackage = pkgs.pinentry-gnome3;
@@ -1353,19 +1353,8 @@ in
     yt-dlp
     sox
     magic-wormhole
-    # Storm Dragon's Magic Wormhole window, from I38.
+    # Storm Dragon's Magic Wormhole window.
     (callPackage ./magic-wormhole-window.nix { })
-    # More of Storm Dragon's I38 programs: Notes, Password Manager,
-    # Reminders, AI Assistant, Create Desktop Shortcut and Record Sound as
-    # Video (i38-tools.nix).
-    (callPackage ./i38-tools.nix { })
-    # Storm Dragon's Clipboard History (Super+V) and Game Controller
-    # Battery, from I38; both off at login until switched on
-    # (i38-background.nix).
-    (callPackage ./i38-background.nix { })
-    # Storm Dragon's Read Screen Text (OCR), from I38: Super+O and
-    # Super+Shift+O (i38-ocr.nix).
-    (callPackage ./i38-ocr.nix { })
     translate-shell
     xdotool
     python3
