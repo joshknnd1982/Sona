@@ -10,6 +10,18 @@ says.
 December 29, 2026
 -----------------
 
+- Sona Manager has one page for programs now: Get Software. It takes the
+  place of Find New Software, All Software and Community Programs. It opens
+  in the search box: type what you want, press Enter, and the first program
+  found is read. Below the search is a short list of kinds, such as Games,
+  Internet and chat, Made by the Sona team and Community, in place of the
+  27 lines All Software had. Enter on a program opens a small window that
+  says what it is and whether you have it, with the buttons Install, Try it,
+  Remove and Close. Space still picks several programs, and Control+Enter
+  installs them together, community programs too. Community programs still
+  say, on every line, that the Sona team does not check them. The technical
+  lists are behind the Advanced button. Alt+L, Alt+N and Alt+P all go to
+  Get Software.
 - Most of Carol and Josh's programs are community programs now, and no
   longer come with Sona. They are Arrow Shooter, By Faith, Not by Sight,
   Dice Dash Party, Gypsy Princess Rescue, Health Access, Museum Mystery,

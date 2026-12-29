@@ -1,11 +1,12 @@
-# checks/all-software-test.py: Sona Manager's All Software category on NixOS (the
-# app store that took the place of Popular Software), in a virtual machine nobody
-# sees, with Linda reading it: it opens on its Software categories, Games lists
-# Sona's picks first and then nixpkgs' games, read from this system's own
-# nixpkgs without the internet, a search narrows everything, Enter says what a
-# program needs, and Installed: all of it lists what is installed.
+# checks/get-software-test.py: Sona Manager's Get Software on NixOS (the app
+# store that took the place of All Software, Find New Software and Community
+# Programs), in a virtual machine nobody sees, with Linda reading it: it opens
+# in its search box, Games lists Sona's picks first and then nixpkgs' games,
+# read from this system's own nixpkgs without the internet, a search finds
+# programs, Enter opens a window whose words Linda reads, with its buttons,
+# and Advanced shows what is installed.
 #
-#     nix build -L .#sona-all-software-test
+#     nix build -L .#sona-get-software-test
 
 import re
 import time
@@ -85,27 +86,26 @@ machine.wait_until_succeeds(f"grep -q 'Speaking \\[' {LOG}", timeout=120)
 time.sleep(8)
 
 
-def opens_on_categories():
+def opens_in_search():
     m = mark()
-    machine.execute(person("sona gui --tab all-software") + " >/dev/null 2>&1 &")
+    machine.execute(person("sona gui --tab get-software") + " >/dev/null 2>&1 &")
     machine.wait_for_window("Sona Manager", timeout=120)
-    said(m, r"All Software", timeout=90)
+    said(m, r"Get Software, search for a program", timeout=90)
+    time.sleep(2)
     m = mark()
-    key("Tab")  # from the category's name to Software categories
-    return said(m, r"Recommended: Sona's own picks", timeout=60)
+    key("Tab")
+    return said(m, r"Kinds of software.*Recommended", timeout=60)
 
 
-check("All Software opens, and Tab reaches Software categories, on Recommended",
-      opens_on_categories)
+check("Get Software opens in its search box, and Tab reaches Kinds of software",
+      opens_in_search)
 
 
 def browse_games():
     m = mark()
-    # Recommended, Made by the Sona team, Included with Sona, Speech and voices,
-    # Accessibility, Sound and Music, Video, Internet, Chat and calls, Games.
-    for _ in range(9):
-        key("Down")
-    said(m, r"Games", timeout=30)
+    # Recommended, Made by the Sona team, Community, Games.
+    key("Down", "Down", "Down")
+    text = said(m, r"Made by the Sona team.*not checked by the Sona team.*Games", timeout=30)
     m = mark()
     key("Return")
     # The first time, nixpkgs is read from this system's own copy (no internet
@@ -114,66 +114,81 @@ def browse_games():
     while time.time() < deadline and not re.search(r"\d+ programs", spoken(m)):
         assert not re.search(r"Error", spoken(m)), spoken(m)[-400:]
         time.sleep(2)
-    text = said(m, r"\d+ programs", timeout=30)
     # The first is one of Sona's picks, marked Recommended, read when it gets the keyboard.
-    return said(m, r"\d+ programs.*Recommended", timeout=30)[-300:] or text
+    return text[-150:] + " ... " + said(m, r"\d+ programs.*Recommended", timeout=30)[-300:]
 
 
 check("Down to Games, Enter: how many is said, and the first, a pick of Sona's, is read",
       browse_games)
 
 
-def search_narrows():
+def search_finds():
     m = mark()
     key("ctrl+f")
-    run("xdotool type --delay 60 'text editor'")
+    run("xdotool type --delay 60 'supertux'")
     key("Return")
-    said(m, r"\d+ programs", timeout=180)
-    # The first match gets the keyboard and is read: name, version, where from, what.
-    # (Sona's picks come first: here nano, part of Sona.)
-    return said(m, r"\d+ programs.*(, nixpkgs|, Sona|part of Sona|Recommended)",
-                timeout=30)[-200:]
+    # The first program found gets the keyboard and is read.
+    return said(m, r"\d+ programs?\..*supertux", timeout=180)[-250:]
 
 
-check("A search lists the matching programs, Linda says how many and reads the first",
-      search_narrows)
+check("A search: Linda says how many programs, and reads the first", search_finds)
 
 
-def needs_window():
+def window_reads():
     m = mark()
-    key("Return")       # on the row: what it needs
-    text = said(m, r"Looking at what .* needs", timeout=60)
-    # No internet in this machine: the cache can't be asked, and that is what is said.
-    text = said(m, r"couldn't be reached|It needs|one of Sona's own|part of Sona", timeout=240)
-    key("Escape")
-    return text[-200:]
+    key("Return")
+    text = said(m, r"You don't have it.*Install", timeout=60)
+    time.sleep(1)
+    m = mark()
+    key("Tab")
+    said(m, r"Try it", timeout=20)
+    m = mark()
+    key("Tab")
+    said(m, r"Close", timeout=20)
+    m = mark()
+    key("Return")
+    said(m, r"supertux", timeout=20)    # and back on the program
+    return text
 
 
-check("Enter on a program looks at what it needs (here: says the cache can't be reached)",
-      needs_window)
+check("Enter on a program: Linda reads what it is and that you don't have it, then "
+      "Install, Try it and Close; Close goes back to the program", window_reads)
 
 
 def show_installed():
-    # Sona Manager again, opened on All Software.
-    key("alt+F4")
-    machine.wait_until_fails(person("xdotool search --name '^Sona Manager'"), timeout=60)
+    for _ in range(4):
+        key("Tab")
     m = mark()
-    machine.execute(person("sona gui --tab all-software") + " >/dev/null 2>&1 &")
-    said(m, r"All Software", timeout=90)
-    time.sleep(3)
     key("Tab")
+    key("shift+Tab")
+    said(m, r"Advanced", timeout=20)
     m = mark()
-    # The 20 categories, then Everything, the libraries, Sona's programs and
-    # Flathub: the 26th line is what is installed.
-    for _ in range(25):
-        key("Down")
-    said(m, r"Installed: all of it", timeout=60)
+    key("Return")
+    said(m, r"What .* needs, and what needs it", timeout=30)
+    m = mark()
+    key("Down", "Down", "Down")
+    said(m, r"Installed: all of it", timeout=30)
     m = mark()
     key("Return")
     return said(m, r"\d+ programs", timeout=120)[-200:]
 
 
-check("Down to Installed: all of it, Enter: Linda says how many", show_installed)
+check("Advanced, Installed: all of it, Enter: Linda says how many", show_installed)
+
+
+def community_without_internet():
+    m = mark()
+    key("ctrl+f")
+    key("Tab")
+    for _ in range(4):
+        key("Up")
+    key("Down", "Down")
+    m = mark()
+    key("Return")
+    return said(m, r"couldn't be downloaded", timeout=120)[-250:]
+
+
+check("Community without the internet says why it is empty", community_without_internet)
 
 failed = [n for n, ok in RESULTS if not ok]
 print(f"{len(RESULTS) - len(failed)} passed, {len(failed)} failed.", flush=True)

@@ -1768,7 +1768,7 @@ class AntigravityBackend(Backend):
         term = shutil.which("terminator")
         if not term or not agy_program():
             self.ui.note("No terminal program, or no Antigravity, is installed. Terminator "
-                         "and Antigravity are in Sona Manager, All Software.")
+                         "and Antigravity are in Sona Manager, Get Software.")
             return False
         subprocess.Popen(
             [term, "--title", title, "-x", "sh", "-c",
@@ -2024,7 +2024,7 @@ class AntigravityAgent(Agent):
             # prints the address, so the window opens it.
             program = agy_program()
             if not program:
-                ui.note("Antigravity is not installed. Sona Manager, All Software, puts it "
+                ui.note("Antigravity is not installed. Sona Manager, Get Software, puts it "
                         "back.")
                 return False
             return ui.sign_in_out_of_sight([program, "acp", *map(str, args)], env=agy_env(),

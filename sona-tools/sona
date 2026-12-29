@@ -223,19 +223,17 @@ def format_whats_new_items(items, heading="What changed in Sona"):
 # Plain-language and Windows-style search index for Sona Manager categories:
 # (tab_id, category_title, everyday_keywords_and_phrases)
 MANAGER_TOPICS = [
-    ("find", "Find New Software",
-     "find software search programs install packages download"),
-    # All Software took the place of Popular Software (December 23, 2026).
-    ("all-software", "All Software",
+    # Get Software took the place of Find New Software, All Software and
+    # Community Programs (December 29, 2026; OLD_TABS has their old names).
+    ("get-software", "Get Software",
+     "get software find new software search programs install packages download "
      "all software app store apps store shop software center software centre "
-     "popular software recommended apps programs catalog install made by sona team "
+     "popular software recommended apps programs catalog made by sona team "
      "categories games music internet office programming nixpkgs flathub packages "
-     "libraries"),
+     "libraries community programs sona community user made programs contributed programs "
+     "submit a program share my program publish add my program catalog not checked"),
     ("installed", "Installed Programs",
      "add or remove programs uninstall remove apps installed software programs"),
-    ("community", "Community Programs",
-     "community programs sona community user made programs contributed programs "
-     "submit a program share my program publish add my program catalog not checked"),
     ("defaults", "Default Programs",
      "default apps default browser default email file associations open with"),
     ("games", "Audio Games",
@@ -583,7 +581,7 @@ SONA_PROGRAMS.update({f"sona-studio-instruments-{pack}": "sona-studio" for pack 
 
 def sona_extras():
     """Sona's own packages that are not in nixpkgs (SONA_PROGRAMS), with what
-    All Software says about them: [(name, about)]."""
+    Get Software says about them: [(name, about)]."""
     said = {attr: f"{label}: {desc}" for _, attr, label, desc in popular_list()
             if attr in SONA_PROGRAMS}
     return [(name, said.get(name, "part of Sona")) for name in sorted(SONA_PROGRAMS)]
@@ -1183,7 +1181,7 @@ def is_core_package(name):
     return bool(core_package_reason(name))
 
 
-def core_remove_warning(pkg_id, display_name, where="All Software or Installed Programs"):
+def core_remove_warning(pkg_id, display_name, where="Get Software or Installed Programs"):
     reason = core_package_reason(pkg_id)
     if not reason:
         return ""
@@ -1230,11 +1228,11 @@ def do_add(names, log):
         elif moved_program(n):
             i = moved_program(n)
             raise RuntimeError(f"{moved_programs()[i].get('name', i)} is a community program now. "
-                               "Install it in Sona Manager, Community Programs (or in a "
+                               "Install it in Sona Manager, Get Software, Community (or in a "
                                f"terminal: sona community install {i}).")
         elif not exists(n):
             raise RuntimeError(f"There is no program called {n}. Look for it in Sona Manager, "
-                               "Find New Software (or in a terminal: sona find).")
+                               "Get Software (or in a terminal: sona find).")
         else:
             new.append(n)
     if not new and not back and not back_raw:
@@ -2878,7 +2876,7 @@ def tell_what_moved():
     if not toast("Programs that moved to Sona Community",
                  f"{names} {'does' if one else 'do'} not come with Sona any more. To go on using "
                  f"{'it' if one else 'them'}, install {'it' if one else 'them'} in Sona Manager, "
-                 "Community Programs. What you saved is still there."):
+                 "Get Software, Community. What you saved is still there."):
         return False
     os.makedirs(os.path.dirname(MOVED_TOLD), exist_ok=True)
     save_json(MOVED_TOLD, sorted(told.union(new)))
@@ -3032,7 +3030,7 @@ def do_undo(log):
 def do_try(name, log, wait=True):
     if not exists(name):
         raise RuntimeError(f"There is no program called {name}. Look for it in Sona Manager, "
-                           "Find New Software (or in a terminal: sona find).")
+                           "Get Software (or in a terminal: sona find).")
     if name in SONA_PROGRAMS:
         raise RuntimeError(f"{name} is one of Sona's own programs and can't be tried "
                            "without installing. Install it; it can be uninstalled again.")
@@ -3660,7 +3658,7 @@ def keys_module():
 
 def community_module():
     """sona_community.py: Sona Community, programs from Sona's community
-    (Community Programs, sona community). Loaded once."""
+    (Get Software, sona community). Loaded once."""
     global COMMUNITY
     if COMMUNITY is None:
         import importlib.machinery
@@ -6731,10 +6729,10 @@ def popular_rows(category="", words=(), include_core=False):
     return rows
 
 
-# ---------- All Software's categories ----------
+# ---------- Get Software's categories ----------
 #
-# All Software is a list of categories first, then the programs of the one
-# chosen. A category holds Sona's own picks first (popular.json and the
+# Get Software is a search box, and a list of kinds of software. A kind has
+# one or more of these categories (SOFTWARE_KINDS). A category holds Sona's own picks first (popular.json and the
 # team's catalog, marked Recommended or Made by the Sona team), then every
 # other program that belongs there, by name. Where a program belongs comes
 # from, in this order: its own menu entry's freedesktop Categories (an
@@ -6750,6 +6748,36 @@ SOFTWARE_CATEGORIES = [
     "Video", "Internet", "Chat and calls", "Games", "Office", "Education", "Graphics",
     "Programming", "Science", "Passwords and security", "Files and cloud", "System",
     "Utilities", "Fonts and themes", OTHER_CATEGORY]
+
+# Get Software shows fewer kinds than that, each with one or more of the
+# categories: twenty were too many to go through one by one (Chase,
+# December 29, 2026). (view, name, categories). What comes with Sona is
+# behind the Advanced button, and in Installed Programs.
+COMMUNITY_CATEGORY = "Community"
+SOFTWARE_KINDS = [
+    ("recommended", "Recommended", ()),
+    ("cat:" + TEAM_CATEGORY, TEAM_CATEGORY, (TEAM_CATEGORY,)),
+    ("community", "Community, not checked by the Sona team", (COMMUNITY_CATEGORY,)),
+    ("kind:games", "Games", ("Games",)),
+    ("kind:sound", "Sound, music and video", ("Sound and Music", "Video")),
+    ("kind:internet", "Internet and chat", ("Internet", "Chat and calls")),
+    ("kind:speech", "Speech and accessibility", ("Speech and voices", "Accessibility")),
+    ("kind:office", "Office and learning", ("Office", "Education")),
+    ("kind:pictures", "Pictures and themes", ("Graphics", "Fonts and themes")),
+    ("kind:files", "Files and passwords", ("Files and cloud", "Passwords and security")),
+    ("kind:programming", "Programming and science", ("Programming", "Science")),
+    ("kind:system", "System and tools", ("System", "Utilities", OTHER_CATEGORY))]
+
+# What the Advanced button of Get Software lists.
+ADVANCED_VIEWS = [
+    ("cat:" + SONA_CATEGORY, SONA_CATEGORY),
+    ("sona-core", "Included with Sona, and its core system packages"),
+    ("installed", "Installed: all of it"),
+    ("you", "Installed: what you added"),
+    ("sona-installed", "Installed: what came with Sona"),
+    ("sona", "Sona's own packages"),
+    ("all", "Everything: every program of nixpkgs, and Sona's"),
+    ("libs", "Everything, with the programming libraries")]
 
 # Popular Software's old groups, and where their programs are now.
 POPULAR_HOME = {
@@ -7027,7 +7055,7 @@ def software_category(name, about="", folder="", desktop="", main=True, window=F
 
 
 def categorize_rows(rows, index=None, desktops=None):
-    """Give each All Software row its category (row["category"]; None: not
+    """Give each Get Software row its category (row["category"]; None: not
     in any). index: {name: [folder, desktop categories, has a main program,
     has a window]} from software-categories.nix; with no index at all,
     every name that does not look like a library counts as a program.
@@ -7085,7 +7113,7 @@ def installed_desktop_categories():
 
 
 def curated_software(include_core=False):
-    """Sona's own picks for All Software, as its rows: popular() with where
+    """Sona's own picks for Get Software, as its rows: popular() with where
     each belongs (homes) and how it is marked."""
     rows = []
     for cat, name, label, desc, st in popular(include_core=include_core):
@@ -7105,8 +7133,7 @@ def curated_software(include_core=False):
         rows.append({"repo": TEAM_CATEGORY if team else
                      "Sona" if cat == SONA_CATEGORY else "Recommended",
                      "name": name, "version": "", "about": desc, "label": label,
-                     # In All Software, Space picks (Enter says what it needs).
-                     "state": st.replace("Enter picks", "Space picks"), "installed": installed, "homes": homes,
+                     "state": st, "installed": installed, "homes": homes,
                      "popular": (cat, name, label, desc, st),
                      "mark": "Made by the Sona team" if team else
                      "" if cat == SONA_CATEGORY else "Recommended"})
@@ -7115,8 +7142,9 @@ def curated_software(include_core=False):
 
 def curated_text(row, where=False):
     """How one of Sona's picks is said: its name, how it is marked, its state
-    and what it is (and, in Recommended, its category)."""
-    text = ", ".join(x for x in (row["label"], row["mark"], row["state"]) if x)
+    when there is something to say about it, and what it is (and, in
+    Recommended and a search, its category)."""
+    text = ", ".join(x for x in (row["label"], row["mark"], short_state(row["state"])) if x)
     if row["about"]:
         text += ": " + row["about"]
     if where:
@@ -7124,13 +7152,57 @@ def curated_text(row, where=False):
     return text
 
 
-def software_page_rows(view, words, curated, catalog, search=None):
-    """The programs All Software lists: [(row, text or None)], Sona's picks
-    first. view: "recommended", "cat:NAME", or one of the backend's own
-    views (catalog is then that view's rows). words: a search over
-    everything (curated, and catalog as every package). search: the
-    backend's search (rows ranked best first). Each name is listed once.
-    The text is None for a catalog row: the backend says it."""
+def short_state(st):
+    """The state of one of Sona's picks as Get Software's list says it. What
+    isn't installed has nothing said about it, as with every other program
+    there; Enter on a line says the rest."""
+    if st in (REMOVABLE, "installed by you"):
+        return "installed"
+    if st.startswith("not installed"):
+        return ""
+    return "removed" if st.startswith("removed;") else st
+
+
+def community_rows(catalog, have):
+    """Sona Community's programs as rows of Get Software. Each line says that
+    the Sona team didn't check it."""
+    C = community_module()
+    rows = []
+    for name, text in C.rows(catalog, have):
+        p = catalog.programs.get(name) or {}
+        about = p.get("about", "")
+        rows.append({"repo": COMMUNITY_CATEGORY, "community": name, "name": "community:" + name,
+                     "version": "", "about": about, "label": name, "text": text,
+                     "author": p.get("author", ""), "installed": name in have,
+                     "homes": [COMMUNITY_CATEGORY, words_category(name, about) or OTHER_CATEGORY]})
+    return rows
+
+
+def software_text(row):
+    """How Get Software's list says a program that is not one of Sona's
+    picks: its name, whether it is installed, and what it is. Where it comes
+    from and its version are in the window that Enter opens."""
+    if row.get("text"):
+        return row["text"]
+    about = row.get("about") or ""
+    if row["repo"] == "Flathub":
+        text = about or row["name"].removeprefix("flatpak:")
+        return text + (" Installed." if row.get("installed") else "")
+    text = row["name"]
+    if row["repo"] == "nixpkgs, library":
+        text += ", programming library"
+    if row.get("installed"):
+        text += ", installed"
+    return text + (": " + about if about else "")
+
+
+def software_page_rows(view, words, curated, catalog, search=None, community=(), online=()):
+    """The programs Get Software lists: [(row, text)], Sona's picks first.
+    view: one of SOFTWARE_KINDS or ADVANCED_VIEWS, or "cat:NAME" (catalog is
+    then that view's rows). words: a search over everything (curated,
+    community, online, and catalog as every package): a program called just
+    that comes first of all, and programming libraries come last. search: the
+    backend's search (rows ranked best first). Each name is listed once."""
     out, seen = [], set()
 
     def add(row, text):
@@ -7139,38 +7211,135 @@ def software_page_rows(view, words, curated, catalog, search=None):
             out.append((row, text))
     words = [w.lower() for w in words if w]
     if words:
-        for r in curated:
-            hay = " ".join((r["name"], r["label"], r["about"], r["popular"][0],
-                            " ".join(r["homes"]))).lower()
-            if all(w in hay for w in words):
+        def wanted(r, *more):
+            hay = " ".join((r["name"], r["label"], r["about"], *more, *r["homes"])).lower()
+            return all(w in hay for w in words)
+        picks = [r for r in curated if wanted(r, r["popular"][0])]
+        parts = [r for r in picks if r["popular"][4] == CORE_LABEL]
+        for r in picks:
+            if r not in parts:
                 add(r, curated_text(r, where=True))
-        for r in (search(words, catalog) if search else catalog):
-            add(r, None)
-        return out
+        for r in community:
+            if wanted(r, r["author"]):
+                add(r, r["text"])
+        found = list(search(words, catalog) if search else catalog)
+        for r in found:
+            if r["repo"] != "nixpkgs, library":
+                add(r, software_text(r))
+        for r in online:
+            add(r, software_text(r))
+        # The core parts of Sona are nothing to get.
+        for r in parts:
+            add(r, curated_text(r, where=True))
+        for r in found:
+            add(r, software_text(r))
+        said = " ".join(words)
+
+        def called(r):
+            names = (r["name"].removeprefix("community:"), r.get("label", "").split(", by ")[0],
+                     r["about"].split(",")[0] if r["repo"] == "Flathub" else "")
+            return said in [n.lower() for n in names]
+        return sorted(out, key=lambda item: not called(item[0]))
     if view == "recommended":
         for r in curated:
             if r["popular"][0] != SONA_CATEGORY:
                 add(r, curated_text(r, where=True))
         return out
-    if view.startswith("cat:"):
-        cat = view[4:]
+    if view == "community":
+        for r in community:
+            add(r, r["text"])
+        return out
+    if view == "sona-core":
+        view = "cat:" + SONA_CATEGORY
+    cats = [view[4:]] if view.startswith("cat:") else next(
+        (c for v, _, c in SOFTWARE_KINDS if v == view), None)
+    if cats is not None:
         for r in curated:
-            if cat in r["homes"]:
+            if any(c in r["homes"] for c in cats):
                 add(r, curated_text(r))
+        for r in community:
+            if any(c in r["homes"] for c in cats):
+                add(r, r["text"])
         # One of Sona's own is where its pick says, not also somewhere else.
         picks = {r["name"] for r in curated}
-        for r in sorted((r for r in catalog if r.get("category") == cat
+        for r in sorted((r for r in catalog if r.get("category") in cats
                          and r["name"] not in picks), key=lambda r: r["name"].lower()):
-            add(r, None)
+            add(r, software_text(r))
         return out
     for r in catalog:
         add(r, None)
     return out
 
 
+def software_trial(row):
+    """The nixpkgs name T and Try it start a program by, or "" when it can't
+    be tried without installing it."""
+    if row.get("popular"):
+        # A bundled package's name in the installed list can differ from
+        # its name in nixpkgs.
+        category, _, label, _, _ = row["popular"]
+        name = next((attr for cat, attr, desc_name, _ in popular_list()
+                     if (cat, desc_name) == (category, label)), "")
+        return "" if name.startswith("service:") or name == "teamtalk" \
+            or name in SONA_PROGRAMS else name
+    return row["name"] if row["repo"] == "nixpkgs" else ""
+
+
+def software_about(row):
+    """What the window about a program says, and its buttons, without Close:
+    (words, [button]). A button is "install", "try", "remove", "back" (put
+    it back) or "switch" (a service, on or off)."""
+    if row.get("popular"):
+        _, name, label, about, st = row["popular"]
+        said = [label + ".", about.rstrip(".") + "." if about else ""]
+        if row["repo"] == TEAM_CATEGORY:
+            said.append("Made by the Sona team.")
+        elif row["repo"] == "Recommended":
+            said.append("One of the programs Sona recommends.")
+        if name.startswith("service:"):
+            return " ".join(filter(None, said)) + f"\n\nIt is a service, and it is {st} now.", ["switch"]
+        if st == CORE_LABEL:
+            state, buttons = ("You have it. It is a core part of Sona, and Sona recommends "
+                              "keeping it."), ["remove"]
+        elif st == REMOVABLE:
+            state, buttons = "You have it. It came with Sona, and can be removed.", ["remove"]
+        elif st == "installed by you":
+            state, buttons = "You have it.", ["remove"]
+        elif st == LEFT_OUT:
+            state, buttons = left_out_words([label]), ["remove"]
+        elif st.startswith("removed, but kept"):
+            state, buttons = f"It is {st}.", ["back"]
+        elif st.startswith("removed"):
+            state, buttons = "You removed it. It can be put back.", ["back"]
+        elif st.startswith("not available"):
+            state, buttons = f"It is {st}.", []
+        else:
+            state, buttons = "You don't have it.", ["install"]
+    else:
+        flathub = row["repo"] == "Flathub"
+        library = row["repo"] == "nixpkgs, library"
+        about = (row.get("about") or "").rstrip(".")
+        if flathub:
+            said = [about + "." if about else row["name"].removeprefix("flatpak:") + "."]
+        else:
+            said = [f"{row['name']} {row['version']}".strip() + ".", about + "." if about else ""]
+        if library:
+            said.append("It is a programming library, not a program to open.")
+        elif row["repo"] == "nixpkgs":
+            said.append("From NixOS's own collection of programs.")
+        if row.get("installed"):
+            state, buttons = "You have it.", ["remove"]
+        else:
+            state, buttons = "You don't have it.", ["install"]
+    if buttons == ["install"] and software_trial(row):
+        buttons.append("try")
+    return " ".join(filter(None, said)) + "\n\n" + state, buttons
+
+
 def software_view_needs_catalog(view):
     """Whether a view lists more than Sona's own picks."""
-    return view not in ("recommended", "cat:" + TEAM_CATEGORY, "cat:" + SONA_CATEGORY)
+    return view not in ("recommended", "community", "sona-core", "cat:" + TEAM_CATEGORY,
+                        "cat:" + SONA_CATEGORY)
 
 
 REMOVABLE = "part of Sona, can be removed"
@@ -12722,8 +12891,8 @@ TOUR = [
      "Manager. Its categories are in a list on the left: software, sound, "
      "Wi-Fi, Bluetooth, power, printers, accounts and more. Control+Page Down "
      "goes to the next category. Each list has buttons after it for what you "
-     "can do; Tab reaches them. To install programs, find them in Find New "
-     "Software or All Software, pick each one with the Pick button or "
+     "can do; Tab reaches them. To install programs, find them in Get "
+     "Software, pick each one with the Pick button or "
      "Space, then Install picked programs installs them, after asking."),
     ("Dictation",
      "To type with your voice, press Alt+Shift+D, talk, then press "
@@ -14817,7 +14986,7 @@ class NixOSBackend:
 
 
 class NixSoftware:
-    """All Software on NixOS: every nixpkgs package, Sona's own programs, what is
+    """Get Software on NixOS: every nixpkgs package, Sona's own programs, what is
     installed, Flathub, and what a package needs. The rows are dicts with repo, name,
     version, about, installed and, for installed ones, reason."""
 
@@ -14893,7 +15062,7 @@ class NixSoftware:
 
     @classmethod
     def index(cls):
-        """Where every nixpkgs program belongs, for All Software's categories
+        """Where every nixpkgs program belongs, for Get Software's categories
         (software-categories.nix): {name: [folder, menu categories, has a main
         program, has a window]}. Read once for each nixpkgs, in about 6
         seconds, from this system's own copy (no internet needed), and kept
@@ -15904,8 +16073,7 @@ The groups you opened stay open the next time.
 Control+Page Down goes to the next category and Control+Page Up to the
 one before, opening a group when needed; on the list of categories, the
 arrow keys move too. Alt and a letter goes straight to a category:
-Alt+L All Software (Alt+P too)
-Alt+N Find New Software
+Alt+L Get Software (Alt+N and Alt+P too)
 Alt+I Installed Programs
 Alt+O Startup Programs
 Alt+M Recommended Services
@@ -15934,27 +16102,22 @@ Delete, T, Plus, Minus, M) are shortcuts for those same buttons.
 The Categories menu (F10, then the Right arrow key twice) hides categories
 you don't use, and shows them again.
 
-Find New Software: type in the search box and press Enter. In the
-results, Space or Enter picks a program and T tries it once without
-installing it. Install picked programs (Control+Enter in the list) asks once, then
-installs everything you picked; No clears your picks.
-
-All Software: every program there is, in categories, like an app store.
-Software categories comes first: Recommended (Sona's own picks), Made by
-the Sona team, Included with Sona, then Speech and voices, Accessibility,
-Sound and Music, Video, Internet, Chat and calls, Games, Office,
-Education, Graphics, Programming, Science, Passwords and security, Files
-and cloud, System, Utilities, Fonts and themes and Other, then
-Everything, the programming libraries, Flathub and what is installed. The
-arrow keys choose a category and its programs are listed; Enter or Tab
-goes on to them, Sona's picks first. The search box searches everything,
-whatever category is chosen, and Flathub too. In the programs, Enter
-says what one needs and what uses it, Space picks it (or switches a
-service on or off), Control+Enter installs your picks after asking,
-Delete removes it (with a warning for core parts of Sona) and T tries
-it. Install the selected one asks first and says what it downloads. Core
-system packages are hidden under Included with Sona unless "Show core
-system packages (advanced)" is checked; a search finds them too.
+Get Software: finds, installs and removes programs. It opens in the
+search box: type what you want, for example email or chess, and press
+Enter. The first program found is read. Or press Tab to Kinds of
+software, choose one with the arrow keys, such as Games, Made by the Sona
+team or Community, and press Enter to go to its programs.
+On a program, Enter opens a small window that says what it is and whether
+you have it, with buttons such as Install, Try it, Remove and Close.
+To install several together, press Space on each one and then
+Control+Enter; it asks once, and No clears your picks. Delete removes a
+program and T tries one without installing it, as the buttons do.
+Community programs are made by people in Sona's community. The Sona team
+does not check them, and each line says so. While Community is chosen,
+buttons update them, and submit a program of your own.
+Advanced has the technical lists: what is included with Sona and its core
+system packages, what is installed, every package there is, and what the
+selected program needs.
 
 Installed Programs: programs on this computer. Core system packages are
 hidden by default; check "Show core system packages (advanced)" to list
@@ -16094,6 +16257,11 @@ def nm(text):
     """A label without its underlined letter: inside a tab, Alt and a letter
     is kept for changing tabs."""
     return text.replace("_", "")
+
+
+# Pages of Sona Manager that became Get Software. Links to them, and "sona
+# gui --tab NAME", still get there.
+OLD_TABS = dict.fromkeys(("popular", "all-software", "find", "community"), "get-software")
 
 
 def run_gui(update=False, tab=None, fix=None):
@@ -16300,26 +16468,10 @@ def run_gui(update=False, tab=None, fix=None):
                     "notify::text", lambda bar, _p: print("progress bar:", bar.get_text(), flush=True))
             vbox.pack_start(self.progress_bar, False, False, 0)
 
-            # Find New Software category: search box and results.
-            page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
-            self.find = self.search_box(page, "_Search for:", "Search for new software",
-                                        lambda w: self.do_search())
-            self.results = self.make_list("Search results", self.on_results_key, letter_keys=True, placeholder=
-                                          "Type in the search box and press Enter.")
-            page.pack_start(self.titled("Search results", self.results), True, True, 0)
-            # Programs are picked first (Space or Enter) and installed together
-            # with this button, after a question, so nothing is installed by a
-            # stray Enter. The picks are shared with the All Software category.
+            # Get Software (build_get_software): programs are picked there
+            # (Space) and installed together, after a question, so nothing
+            # is installed by a stray key.
             self.picked = {}
-            self.pick_buttons = []
-            find_btns = self.buttons(page, [
-                ("Pick or unpick the selected program", self.results_pick),
-                ("Try it", self.try_selected)])
-            find_install = self.pick_button(page)
-            self.add_tab(page, "Find _New Software",
-                         [self.find, self.results] + find_btns + [find_install], "find")
-            page.search_widget = self.find
-
 
             # Installed Programs category: programs on the computer.
             page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
@@ -16532,8 +16684,7 @@ def run_gui(update=False, tab=None, fix=None):
             self.build_hardware()
             self.build_tuning()
             self.build_advanced()
-            self.build_community()
-            self.build_all_software()
+            self.build_get_software()
             self.build_games()
             self.build_teamtalk()
             self.build_keyboard()
@@ -16671,7 +16822,7 @@ def run_gui(update=False, tab=None, fix=None):
             self.messages.set_cursor_visible(True)
             self.messages.set_wrap_mode(Gtk.WrapMode.WORD)
             self.messages.get_accessible().set_name("Log")
-            # No letter of its own: Alt+L is All Software's, and o and g are
+            # No letter of its own: Alt+L is Get Software's, and o and g are
             # Startup Programs' and Settings'.
             self.add_tab(self.scrolled(self.messages), "Log", [self.messages], "log")
             self.connect("key-press-event", self.on_tab_key)
@@ -16697,7 +16848,8 @@ def run_gui(update=False, tab=None, fix=None):
             self.say("Type in the search box and press Enter. Control+Page Down "
                      "changes category. F1 for keyboard help, F10 for the menus.",
                      speak=False)
-            self.find.grab_focus()
+            self.go_to("get-software")
+            self.sw_find.grab_focus()
             if update:
                 # The question at login was answered with Install now.
                 GLib.idle_add(lambda: self.update_everything() and False)
@@ -16884,7 +17036,7 @@ def run_gui(update=False, tab=None, fix=None):
                 for tab_id, page in self.page_of.items():
                     if (page.tab_letter == key.lower() or key.lower() in getattr(
                             page, "extra_letters", ())) and page.get_visible():
-                        self.go_to_category(tab_id)
+                        self.open_category(tab_id)
                         return True
                 return False
             if key not in ("Tab", "ISO_Left_Tab", "KP_Tab"):
@@ -16914,6 +17066,15 @@ def run_gui(update=False, tab=None, fix=None):
                 return
             i = ids.index(here) if here in ids else 0
             self.go_to_category(ids[(i + step) % len(ids)])
+
+        def open_category(self, tab_id):
+            """Go to a category someone asked for by its letter, its button
+            or Control+J: to its name (go_to_category), or in Get Software
+            to the search box, whose name says where you are."""
+            self.go_to_category(tab_id)
+            box = getattr(self.page_of.get(tab_id), "opens_in", None)
+            if box is not None:
+                box.grab_focus()
 
         def go_to_category(self, tab_id):
             """Go to a category with the focus on its name in the Categories
@@ -17037,7 +17198,7 @@ def run_gui(update=False, tab=None, fix=None):
             resp = dlg.run()
             dlg.destroy()
             if resp == Gtk.ResponseType.OK and chosen["tab"]:
-                self.go_to_category(chosen["tab"])
+                self.open_category(chosen["tab"])
                 self.say("Opened " + self.page_of[chosen["tab"]].tab_title)
 
         def fill(self, lb, items):
@@ -17051,8 +17212,7 @@ def run_gui(update=False, tab=None, fix=None):
                 row = Gtk.ListBoxRow()
                 row.app_name = name
                 row.plain_text = text
-                if name in getattr(self, "picked", {}) and lb in (
-                        self.results, getattr(self, "popular", None)):
+                if name in getattr(self, "picked", {}) and lb is getattr(self, "sw_list", None):
                     text = "Picked: " + text
                 lab = Gtk.Label(label=text, xalign=0)
                 lab.set_line_wrap(True)
@@ -17432,34 +17592,6 @@ def run_gui(update=False, tab=None, fix=None):
 
         # ----- actions -----
 
-        def do_search(self):
-            words = self.find.get_text().split()
-            if not words:
-                self.say("Type what to look for first, for example email.")
-                return
-
-            def done(result, error):
-                if error:
-                    self.tell(result, True)
-                    return
-                found = result
-                self.fill(self.results, [(n, f"{n}: {d}" if d else n)
-                                         for n, v, d in found[:100]])
-                if not found:
-                    self.say("Nothing found. Try other words.")
-                    return
-                more = " Showing the first 100." if len(found) > 100 else ""
-                self.say(f"Found {len(found)} programs.{more} Space picks one to install, "
-                         "T tries one.")
-                # Not if another category was opened while it searched: the
-                # focus would go to a list that isn't on the screen, and
-                # the keys would work on it unseen.
-                if self.current_id() == "find":
-                    self.results.get_selected_row().grab_focus()
-            def find(log):
-                return search_all(words, log)
-            self.work("Searching. The first search takes about 15 seconds.", find, done)
-
         def need_installed(self):
             if not flake():
                 self.tell("This is the live system. Install Sona first, then you "
@@ -17490,14 +17622,13 @@ def run_gui(update=False, tab=None, fix=None):
         def remove_selected(self):
             # From the Actions menu this can be asked on any page. It used
             # to take the line selected in Installed Programs whatever page
-            # was open: on Popular Software (now All Software) it spoke about
-            # another program.
+            # was open, and spoke about another program.
             here = self.current_id()
-            if here == "all-software":
+            if here == "get-software":
                 self.sw_remove()
                 return
             if here != "installed":
-                self.say("Go to Installed Programs or All Software and select "
+                self.say("Go to Installed Programs or Get Software and select "
                          "the program first.")
                 return
             if not self.free():
@@ -17545,7 +17676,7 @@ def run_gui(update=False, tab=None, fix=None):
             if not self.free() or not self.need_installed():
                 return
             name = p["name"]
-            where = "All Software or Installed Programs"
+            where = "Get Software or Installed Programs"
             question = core_remove_warning(p["id"], name, where) or (
                 f"Remove {name}? You can put it back in {where}."
             )
@@ -17578,14 +17709,14 @@ def run_gui(update=False, tab=None, fix=None):
             # From the Actions menu this can be asked on any page: it works
             # on the list of the page that is open.
             here = self.current_id()
-            if here == "all-software":
+            if here == "get-software":
                 self.sw_try()
                 return
-            if here not in ("find", "installed"):
-                self.say("Go to Find New Software, All Software or Installed "
-                         "Programs and select a program first.")
+            if here != "installed":
+                self.say("Go to Get Software or Installed Programs and select "
+                         "a program first.")
                 return
-            name = self.selected(self.mine if here == "installed" else self.results)
+            name = self.selected(self.mine)
             if not name:
                 self.say("Pick a program first.")
                 return
@@ -17918,7 +18049,7 @@ def run_gui(update=False, tab=None, fix=None):
                 self.say(prefix + count)
             elif announce:
                 # Enter in the search box: say what happened and go to the
-                # results, as Find New Software does. Otherwise nothing
+                # results, as Get Software does. Otherwise nothing
                 # seems to happen, and a list with nothing in it can't even
                 # be reached to find that out.
                 if not rows:
@@ -18882,7 +19013,7 @@ def run_gui(update=False, tab=None, fix=None):
 
         def sw_popular_item(self, row=None):
             """(category, name, label, description, state) of one of Sona's picks:
-            the row given, or the one selected in All Software."""
+            the row given, or the one selected in Get Software."""
             if row is None:
                 key = self.selected(self.sw_list)
                 row = self.sw_rows.get(key) if key else None
@@ -18918,7 +19049,7 @@ def run_gui(update=False, tab=None, fix=None):
             elif st == LEFT_OUT:
                 self.say(f"{left_out_words([label])} Delete takes it off your list.")
             else:
-                self.toggle_pick(self.sw_list, name, label)
+                self.toggle_pick(name, label)
 
         def popular_uninstall(self, row=None):
             item = self.sw_popular_item(row)
@@ -18946,22 +19077,22 @@ def run_gui(update=False, tab=None, fix=None):
 
         # ----- picking programs to install together -----
 
-        def pick_button(self, page):
-            b = Gtk.Button.new_with_label("Install picked programs")
-            b.connect("clicked", lambda w: self.install_picked())
-            page.pack_start(b, False, False, 4)
-            self.pick_buttons.append(b)
-            self.update_pick_buttons()
-            return b
-
-        def update_pick_buttons(self):
+        def update_pick_button(self):
             n = len(self.picked)
-            text = "Install picked programs" + (f" ({n})" if n else "")
-            for b in self.pick_buttons:
-                b.set_label(text)
+            self.pick_btn.set_label("Install picked programs" + (f" ({n})" if n else ""))
 
-        def toggle_pick(self, lb, name, label):
-            row = lb.get_selected_row()
+        def mark_picks(self):
+            """Picked: in front of the lines of the programs picked."""
+            for r in self.sw_list.get_children():
+                if hasattr(r, "plain_text"):
+                    text = ("Picked: " if r.app_name in self.picked else "") + r.plain_text
+                    if r.get_child().get_text() != text:
+                        r.get_child().set_label(text)
+                        r.get_accessible().set_name(text)
+            self.update_pick_button()
+
+        def toggle_pick(self, name, label):
+            row = self.sw_list.get_selected_row()
             if name in self.picked:
                 del self.picked[name]
                 self.say(f"Unpicked {label}. {len(self.picked)} picked.")
@@ -18969,27 +19100,13 @@ def run_gui(update=False, tab=None, fix=None):
                 self.picked[name] = label
                 self.say(f"Picked {label}. {len(self.picked)} picked. Control+Enter "
                          "installs everything you picked.")
-            # Show the pick in every list the program is in.
-            for other in (self.results, self.popular):
-                for r in other.get_children():
-                    if getattr(r, "app_name", None) == name:
-                        text = r.plain_text
-                        if name in self.picked:
-                            text = "Picked: " + text
-                        r.get_child().set_label(text)
-                        r.get_accessible().set_name(text)
-            self.update_pick_buttons()
+            self.mark_picks()
             if row:
                 row.grab_focus()
 
         def clear_picks(self):
             self.picked.clear()
-            for lb in (self.results, self.popular):
-                for r in lb.get_children():
-                    if hasattr(r, "plain_text"):
-                        r.get_child().set_label(r.plain_text)
-                        r.get_accessible().set_name(r.plain_text)
-            self.update_pick_buttons()
+            self.mark_picks()
 
         def install_picked(self):
             if not self.picked:
@@ -18999,7 +19116,8 @@ def run_gui(update=False, tab=None, fix=None):
                 return
             names = list(self.picked)
             flat = [n.removeprefix("flatpak:") for n in names if n.startswith("flatpak:")]
-            nix = [n for n in names if not n.startswith("flatpak:")]
+            comm = [n.removeprefix("community:") for n in names if n.startswith("community:")]
+            nix = [n for n in names if not n.startswith(("flatpak:", "community:"))]
             if nix and not self.need_installed():
                 return
             listing = "\n".join(f"- {self.picked[n]}" for n in names)
@@ -19009,6 +19127,11 @@ def run_gui(update=False, tab=None, fix=None):
                 self.clear_picks()
                 self.say("Your picks were cleared. Nothing was installed.")
                 return
+            C = community_module() if comm else None
+            if comm and not C.accepted():
+                if not self.ask(C.FIRST_TIME):
+                    return
+                C.accept()
             root_add = self.as_root(["add", *nix]) if nix else None
 
             def fn(log):
@@ -19016,6 +19139,8 @@ def run_gui(update=False, tab=None, fix=None):
                 try:
                     for app in flat:
                         said.append(flatpak_add(app, log))
+                    for app in comm:
+                        said.append(C.install(self.comm_catalog, app, log))
                     if root_add:
                         said.append(root_add(log))
                 except Exception as e:  # noqa: BLE001
@@ -19030,6 +19155,8 @@ def run_gui(update=False, tab=None, fix=None):
             def done(result, error):
                 if not error:
                     self.clear_picks()
+                if comm:
+                    self.comm_forget()
                 self.after_popular(result, error)
             self.work(f"Installing {'1 program' if one else f'{len(names)} programs'}. "
                       "This can take a few minutes. You may be asked for your password.",
@@ -19039,38 +19166,10 @@ def run_gui(update=False, tab=None, fix=None):
             self.refresh_mine()
             self.refill_all()
             if not error:
-                # What is installed changed: All Software reads it again.
+                # What is installed changed: Get Software reads it again.
                 self.sw_forget()
             self.tell(result, error)
             self.refresh_popular(now=True)
-
-        def popular_try(self, row=None):
-            item = self.sw_popular_item(row)
-            if not item:
-                self.say("Pick a program first.")
-                return
-            category, name, label, _, state = item
-            # Trials use a Nixpkgs attribute. A bundled package's name in
-            # the installed list can differ from that attribute.
-            trial = next((attr for cat, attr, desc_name, _ in popular_list()
-                          if (cat, desc_name) == (category, label)), "")
-            if trial.startswith("service:"):
-                self.say("That one is a service, so it can't be tried.")
-            elif not trial or trial == "teamtalk":
-                self.say(f"{label} is installed. Open it the usual way."
-                         if state == REMOVABLE or state.startswith("removed, but kept") else
-                         f"{label} has no trial here. Space picks it to install it.")
-            else:
-                self.work(f"Getting {label} ready to try.",
-                          lambda log: do_try(trial, log, wait=False) or f"{label} is starting.",
-                          lambda r, e: self.say(("Error: " if e else "") + r))
-
-        def results_pick(self):
-            name = self.selected(self.results)
-            if name:
-                self.toggle_pick(self.results, name, name.removeprefix("flatpak:"))
-            else:
-                self.say("Pick a program in Search results first.")
 
         def system_edit(self):
             name = self.selected(self.system)
@@ -19131,7 +19230,7 @@ def run_gui(update=False, tab=None, fix=None):
                     if len(found) > len(shown) else "")
             self.set_count.set_text(f"{len(found)} settings found.{more}")
             if announce:
-                # Say what happened and go to the results, as Find New
+                # Say what happened and go to the results, as Get
                 # Software does; otherwise nothing seems to happen.
                 if not found:
                     self.say("No settings found. Try other words.")
@@ -19327,11 +19426,13 @@ def run_gui(update=False, tab=None, fix=None):
             self.refresh_popular()
             self.after_setting(result, error)
 
-        def choose_from(self, title, choices, labels, current=None, parent=None):
+        def choose_from(self, title, choices, labels, current=None, parent=None,
+                        on_list=False):
             """A list to pick from, with a search box. Returns the choice.
             With current, the list opens on that choice, which is marked
             ", now"; choosing it again returns None, as there is nothing
-            to change. parent: the window it is over, when not this one."""
+            to change. parent: the window it is over, when not this one.
+            on_list: the keyboard starts in the list, not the search box."""
             d = Gtk.Dialog(title=title, transient_for=parent or self, modal=True)
             d.set_default_size(480, 460)
             d.add_button("_Cancel", Gtk.ResponseType.CANCEL)
@@ -19368,7 +19469,8 @@ def run_gui(update=False, tab=None, fix=None):
                 d, [entry, lb] + list(d.get_action_area().get_children()), e))
             refill()
             d.show_all()
-            entry.grab_focus()
+            self.log_focus(d)
+            (lb.get_row_at_index(0) if on_list else entry).grab_focus()
             got = self.selected(lb) if d.run() == Gtk.ResponseType.OK else None
             d.destroy()
             return None if current is not None and got == current else got
@@ -19468,8 +19570,7 @@ def run_gui(update=False, tab=None, fix=None):
         # The categories, in groups. A group is a line in the Categories
         # list that opens and closes, so the list stays short.
         GROUPS = [
-            ("software", "Software", ["all-software", "find", "installed", "community",
-                                      "advanced",
+            ("software", "Software", ["get-software", "installed", "advanced",
                                       "defaults", "games", "teamtalk"]),
             ("soundspeech", "Sound and Speech", ["sound", "miceffects", "speech", "clocksounds"]),
             ("devices", "Devices", ["keyboard", "shortcuts", "display", "bluetooth", "braille",
@@ -19556,7 +19657,7 @@ def run_gui(update=False, tab=None, fix=None):
                 for tab_id in ids:
                     b = Gtk.Button.new_with_label(self.page_of[tab_id].tab_title)
                     b.set_halign(Gtk.Align.START)
-                    b.connect("clicked", lambda w, t=tab_id: self.go_to_category(t))
+                    b.connect("clicked", lambda w, t=tab_id: self.open_category(t))
                     page.pack_start(b, False, False, 0)
                     buttons.append(b)
                     self.group_buttons[tab_id] = b
@@ -19613,7 +19714,7 @@ def run_gui(update=False, tab=None, fix=None):
                     self.page_of[tab_id].hide()
             self.update_rows()
             self.select_category(self.current_id())
-            # Find New Software, which had the focus, may be one of them.
+            # Get Software, which had the focus, may be one of them.
             self.keep_focus()
 
         def keep_focus(self):
@@ -19754,8 +19855,8 @@ def run_gui(update=False, tab=None, fix=None):
             page = self.tabs.get_nth_page(self.tabs.get_current_page())
             box = getattr(page, "search_widget", None)
             if box is None:
-                self.go_to("find")
-                box = self.find
+                self.go_to("get-software")
+                box = self.sw_find
             box.grab_focus()
 
         def background(self, fn, done):
@@ -20864,111 +20965,133 @@ def run_gui(update=False, tab=None, fix=None):
                 self.say("Changed.")
                 self.refresh_power_opts()
 
-        # ----- All Software: Sona's picks and every program, in categories, one search -----
-        # (It took the place of Popular Software on December 23, 2026: Alt+P,
-        # "sona gui --tab popular" and the Control+J words come here.)
+        # ----- Get Software: one search and one list for every program -----
+        # (It took the place of Find New Software, All Software and Community
+        # Programs on December 29, 2026: Alt+L, Alt+N, Alt+P, their old --tab
+        # names and their Control+J words all come here.)
 
         # How many programs a list shows before its Show more line
         # (SONA_SW_LIMIT only for tests).
         SW_LIMIT = max(1, int(os.environ.get("SONA_SW_LIMIT", "500") or 500))
+        # Lines of the list that are no program: Enter on them shows more.
+        SW_MORE = "__show_more__"
+        SW_LIBS = "__show_libraries__"
 
-        def sw_views(self):
-            """The lines of the Software categories list: (id, what it says)."""
-            views = [("recommended", "Recommended: Sona's own picks")]
-            views += [("cat:" + c, c) for c in SOFTWARE_CATEGORIES]
-            views += [("all", "Everything: nixpkgs programs and Sona's programs"),
-                      ("libs", "nixpkgs: everything, programming libraries too"),
-                      ("sona", "Sona's programs"),
-                      ("flathub", "Flathub (type in the search box)"),
-                      ("installed", "Installed: all of it"),
-                      ("you", "Installed: what you added"),
-                      ("sona-installed", "Installed: what came with Sona")]
-            return views
-
-        def build_all_software(self):
+        def build_get_software(self):
             page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
-            self.note(page, "All the software there is, in categories. Choose a category in "
-                      "Software categories: Recommended has Sona's own picks, then come Made by "
-                      "the Sona team, Included with Sona, and kinds of program such as Sound and "
-                      "Music, Internet and Games, with Sona's picks first in each. Tab goes on to "
-                      "the search box, which searches everything, then to the programs. On a "
-                      "program, Enter says what it needs and what uses it, Space picks it to "
-                      "install with the others you picked (Control+Enter), Delete removes it and "
-                      "T tries it. Before anything is installed, Sona Manager says what it "
-                      "downloads. The first time, reading nixpkgs takes about 20 seconds; after "
-                      "that it is kept, and works without the internet.")
-            body = Gtk.Box(spacing=6)
-            self.sw_kinds = self.make_list("Software categories", None, "Nothing here.")
-            kinds = self.titled("Software categories", self.sw_kinds)
-            kinds.set_size_request(230, -1)
-            body.pack_start(kinds, False, True, 0)
-            right = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
-            self.sw_find = self.search_box(right, "Sea_rch all software:", "Search all software",
+            self.note(page, "Type what you want, such as email or chess, and press Enter. Or "
+                      "choose a kind of software below. Enter on a program says what it is, "
+                      "and installs or removes it. Space picks several to install together.")
+            self.sw_find = self.search_box(page, "Search for software:",
+                                           "Get Software, search for a program",
                                            lambda w: self.sw_search())
-            self.sw_list = self.make_list("Programs", None, "Choose a category, or search.",
+            body = Gtk.Box(spacing=6)
+            self.sw_kinds = self.make_list("Kinds of software", self.on_sw_kinds_key,
+                                           "Nothing here.")
+            kinds = self.titled("Kinds of software", self.sw_kinds)
+            kinds.set_size_request(260, -1)
+            body.pack_start(kinds, False, True, 0)
+            self.sw_list = self.make_list("Programs", self.on_sw_key,
+                                          "Choose a kind of software, or search.",
                                           letter_keys=True)
-            # The picks (Picked: in front of a line) are shown here too.
-            self.popular = self.sw_list
-            right.pack_start(self.titled("Programs", self.sw_list), True, True, 0)
-            body.pack_start(right, True, True, 0)
+            body.pack_start(self.titled("Programs", self.sw_list), True, True, 0)
             page.pack_start(body, True, True, 0)
-            self.sw_list.connect("key-press-event", self.on_sw_key)
-            self.sw_kinds.connect("key-press-event", self.on_sw_kinds_key)
+            self.comm_status = self.note(page, "")
             btns = self.buttons(page, [
-                ("Install the selected one", self.sw_install),
+                ("Details, to install or remove it", self.sw_open),
                 ("Pick or unpick the selected one", self.sw_pick),
-                ("Remove the selected one", self.sw_remove),
-                ("Try it", self.sw_try),
-                ("What it needs, and what needs it", self.sw_needs),
+                ("Install picked programs", self.install_picked),
+                ("Update community programs", self.comm_update_all),
+                ("Submit a program to the community...", self.comm_submit),
+                ("Read the community list again", self.comm_again),
+                ("Advanced...", self.sw_advanced),
             ])
-            self.sw_show_core = Gtk.CheckButton.new_with_label(nm(
-                "Show _core system packages (advanced)"))
-            self.sw_show_core.connect("toggled", lambda w: self.sw_refill(announce_toggle=True))
-            page.pack_start(self.sw_show_core, False, False, 0)
-            install = self.pick_button(page)
+            self.pick_btn = btns[2]
+            # Only while Community is the kind chosen.
+            self.comm_only = [self.comm_status] + btns[3:6]
+            self.sw_view = "recommended"
             self.sw_rows = {}
             self.sw_cache = {}
+            self.sw_all_shown = []
+            self.sw_shown_count = 0
+            self.sw_items_now = None
+            self.sw_libraries = []
             self.sw_found_online = []
             self.sw_words = []
             self.sw_gen = 0
             self.sw_timer = None
-            self.sw_again = False
+            self.sw_again = None
             self.sw_stale = True
-            self.fill(self.sw_kinds, self.sw_views())
+            self.comm_catalog = None
+            self.comm_have = {}
+            self.comm_error = ""
+            self.comm_look = False
+            # The list was asked for from GitHub since the window opened.
+            self.comm_fresh = False
+            self.comm_warned = set()
+            self.fill(self.sw_kinds, [(view, name) for view, name, _ in SOFTWARE_KINDS])
             self.sw_kinds.connect("row-selected", self.sw_kind_chosen)
             page.on_show = self.sw_shown
-            page.search_widget = self.sw_find
-            self.add_tab(page, "A_ll Software",
-                         [self.sw_kinds, self.sw_find, self.sw_list] + btns
-                         + [self.sw_show_core, install], "all-software")
-            # Alt+P was Popular Software's.
-            page.extra_letters = ("p",)
+            page.search_widget = page.opens_in = self.sw_find
+            self.add_tab(page, "Get Software",
+                         [self.sw_find, self.sw_kinds, self.sw_list] + btns, "get-software")
+            # The letters of the pages it took the place of. None of them is
+            # in its name, so none is underlined.
+            page.extra_letters = ("l", "n", "p")
+            self.show_comm_only()
+
+        def open_get_software(self, kind=None):
+            """The page, with the keyboard in the search box, or on a kind."""
+            row = next((r for r in self.sw_kinds.get_children() if r.app_name == kind), None)
+            if row is None:
+                self.sw_find.grab_focus()
+                return
+            self.sw_kinds.select_row(row)
+            row.grab_focus()
+
+        def show_comm_only(self):
+            """The buttons and the message of Community are there only while
+            it is the kind chosen."""
+            on = self.sw_view == "community" and not self.sw_words
+            for w in self.comm_only:
+                w.set_no_show_all(True)
+                w.set_visible(on)
+                if isinstance(w, Gtk.Button):
+                    # The flow box's holder of the button too, or a gap stays.
+                    w.get_parent().set_no_show_all(True)
+                    w.get_parent().set_visible(on)
+            self.comm_status.set_visible(on and bool(self.comm_status.get_text()))
 
         def sw_kind_chosen(self, lb, row):
-            """A category was chosen (the arrow keys): its programs, a moment
+            """A kind was chosen (the arrow keys): its programs, a moment
             later, so that going down the list quickly reads each name only."""
             if row is None:
                 return
-            self.sw_words = []
-            if self.sw_find.get_text():
-                self.sw_find.set_text("")
             if self.sw_timer:
                 GLib.source_remove(self.sw_timer)
             self.sw_timer = GLib.timeout_add(250, self.sw_kind_now)
 
-        def sw_kind_now(self, focus=False):
+        def sw_show_view(self, view, **how):
+            """Show a kind, or one of the Advanced lists, in place of a search."""
+            if self.sw_timer:
+                GLib.source_remove(self.sw_timer)
+                self.sw_timer = None
+            self.sw_view = view
+            self.sw_words = []
+            self.sw_find.set_text("")
+            self.show_comm_only()
+            self.sw_refill(**how)
+
+        def sw_kind_now(self):
             self.sw_timer = None
-            self.sw_refill(focus=focus, announce=focus)
+            self.sw_show_view(self.selected(self.sw_kinds) or "recommended")
             return False
 
         def on_sw_kinds_key(self, widget, event):
-            """Enter on a category goes to its programs."""
+            """Enter on a kind goes to its programs, and says how many."""
             if self.plain(event) and Gdk.keyval_name(event.keyval) in ("Return", "KP_Enter"):
-                if self.sw_timer:
-                    GLib.source_remove(self.sw_timer)
-                # Filled again (quickly, from what is read already), so that
-                # how many there are is said, and the first gets the keyboard.
-                self.sw_kind_now(focus=True)
+                self.sw_show_view(self.selected(self.sw_kinds) or "recommended",
+                                  announce=True, focus=True, offers=True)
                 return True
             return False
 
@@ -20979,7 +21102,7 @@ def run_gui(update=False, tab=None, fix=None):
             if not self.plain(event):
                 return False
             key = Gdk.keyval_name(event.keyval) or ""
-            fn = {"Return": self.sw_needs, "KP_Enter": self.sw_needs, "space": self.sw_pick,
+            fn = {"Return": self.sw_open, "KP_Enter": self.sw_open, "space": self.sw_pick,
                   "Delete": self.sw_remove, "KP_Delete": self.sw_remove,
                   "t": self.sw_try, "T": self.sw_try}.get(key)
             if fn:
@@ -20988,10 +21111,32 @@ def run_gui(update=False, tab=None, fix=None):
             return False
 
         def sw_search(self):
-            """Enter in the search box: everything is searched, whatever category
-            is chosen, Flathub too."""
-            self.sw_words = self.sw_find.get_text().split()
-            self.sw_refill(announce=True, online=True)
+            """Enter in the search box: everything is searched, whatever kind
+            is chosen, Sona Community and Flathub too."""
+            words = self.sw_find.get_text().split()
+            if not words:
+                self.say("Type what to look for first, for example email.")
+                return
+            if self.sw_timer:
+                GLib.source_remove(self.sw_timer)
+                self.sw_timer = None
+            self.sw_words = words
+            self.show_comm_only()
+            self.sw_refill(announce=True, focus=True, online=True)
+
+        # What the Advanced button lists: the technical lists, and what the
+        # selected program needs.
+        def sw_advanced(self):
+            row = self.sw_rows.get(self.selected(self.sw_list) or "")
+            labels = dict(ADVANCED_VIEWS)
+            if row and not row.get("community") and not row["name"].startswith(
+                    ("service:", "flatpak:")):
+                labels = {"needs": f"What {row['name']} needs, and what needs it", **labels}
+            got = self.choose_from("Advanced", list(labels), labels, on_list=True)
+            if got == "needs":
+                self.sw_needs(row)
+            elif got:
+                self.sw_show_view(got, announce=True, focus=True)
 
         def sw_load(self, view):
             """The rows a view lists (read once until something changes)."""
@@ -21013,8 +21158,6 @@ def run_gui(update=False, tab=None, fix=None):
                 rows = self.sw_cache["local"]
                 want = {"you": "you", "sona-installed": "sona"}.get(view)
                 return [r for r in rows if want is None or r["reason"] == want]
-            if view == "flathub":
-                return []
             if view == "sona":
                 return sw.sona_programs()
             key = "libs" if view == "libs" else "sync"
@@ -21029,16 +21172,16 @@ def run_gui(update=False, tab=None, fix=None):
 
         def sw_source(self, view, words):
             """Which rows of sw_load a view (or a search) needs, or None for
-            Sona's picks only."""
+            Sona's picks and Sona Community only."""
             if words:
                 return "search"
             if not software_view_needs_catalog(view):
                 return None
-            return "categorized" if view.startswith("cat:") else view
+            return "categorized" if view.startswith("kind:") else view
 
         def sw_ready(self, source):
             """Whether those rows are read already (then filling is quick)."""
-            if source is None or source in ("flathub", "sona"):
+            if source is None or source == "sona":
                 return True
             if source == "search":
                 return "libs" in self.sw_cache
@@ -21054,23 +21197,26 @@ def run_gui(update=False, tab=None, fix=None):
             if self.sw_stale:
                 self.sw_refill()
 
-        def sw_refill(self, announce=False, announce_toggle=False, focus=False, online=False,
-                      quiet=False):
-            """Fill Programs for the chosen category, or for the search."""
-            view = self.selected(self.sw_kinds) or "recommended"
-            words = list(self.sw_words)
-            show_core = self.sw_show_core.get_active()
+        def sw_refill(self, announce=False, focus=False, online=False, quiet=False,
+                      offers=False):
+            """Fill Programs for the kind chosen, or for the search. announce:
+            say how many there are. focus: go to the first. online: ask
+            Flathub too. offers: ask about community programs that were taken
+            down, or that Sona has as its own now."""
+            view, words = self.sw_view, list(self.sw_words)
             source = self.sw_source(view, words)
             ready = self.sw_ready(source)
             if not ready and (quiet or self.busy):
                 # Read when the page is shown next, or when the work going
-                # on now is done (then also saying what was asked for now:
-                # Enter on a category while nixpkgs was still being read).
+                # on now is done (then also doing what was asked for now:
+                # Enter on a kind while nixpkgs was still being read).
                 self.sw_stale = True
                 if not quiet:
-                    again = self.sw_again if isinstance(self.sw_again, dict) else {}
-                    self.sw_again = {"announce": announce or again.get("announce", False),
-                                     "focus": focus or again.get("focus", False)}
+                    again = self.sw_again or {}
+                    self.sw_again = {
+                        "announce": announce or again.get("announce", False),
+                        "focus": focus or again.get("focus", False),
+                        "online": online or again.get("online", False)}
                 return
             self.sw_gen += 1
             gen = self.sw_gen
@@ -21078,95 +21224,105 @@ def run_gui(update=False, tab=None, fix=None):
             sw = backend.tools()
 
             def fn(log=None):
-                curated = curated_software(include_core=show_core or bool(words))
+                curated = curated_software(include_core=view == "sona-core" or bool(words))
                 catalog = self.sw_load(source) if source else []
-                found = []
+                # From GitHub once, when Community is looked at or something
+                # is searched for; the copy kept from before until then.
+                self.comm_read(download=(view == "community" or online) and not self.comm_fresh)
+                community = community_rows(self.comm_catalog, self.comm_have) \
+                    if self.comm_catalog else []
+                found = self.sw_found_online if words else []
                 if online and words and flatpak_on():
+                    found = []
                     try:
                         found = sw.flathub(words)
                     except RuntimeError as e:
                         if log:
                             log(f"Flathub couldn't be searched, so only the others are "
                                 f"listed. {e}")
-                return software_page_rows(view, words, curated, catalog, sw.search), found
+                return (software_page_rows(view, words, curated, catalog, sw.search,
+                                           community, found), found)
 
             def done(result, error):
-                again, self.sw_again = self.sw_again, False
-                if gen != self.sw_gen:
-                    return
-                if error:
-                    self.tell(result, True)
-                    return
-                rows, found = result
-                if online:
-                    self.sw_found_online = found
-                elif not words:
-                    self.sw_found_online = []
-                names = {r["name"] for r, _ in rows}
-                shown = rows + [(r, None) for r in self.sw_found_online if r["name"] not in names]
-                keep = self.selected(self.sw_list)
-                self.sw_rows = {}
-                # The whole list is kept; the first SW_LIMIT are shown, and the
-                # last line, "Show more", adds the next SW_LIMIT (Chase,
-                # December 23, 2026: long categories looked cut short).
-                self.sw_all_shown = shown
-                self.sw_shown_count = min(self.SW_LIMIT, len(shown))
-                self.fill(self.sw_list, self.sw_items())
-                if not (announce or focus):
-                    self.reselect(self.sw_list, keep)
-                if announce_toggle:
-                    self.say(("Showing core system packages. " if show_core else
-                              "Hiding core system packages. ") +
-                             ("1 program." if len(shown) == 1 else f"{len(shown)} programs."))
-                elif announce:
-                    if view == "flathub" and not words:
-                        self.say("Type what to look for in the search box, then press Enter.")
-                    elif not shown:
-                        self.say("Nothing found. Try other words." if words else "Nothing here.")
-                    else:
-                        more = (f" Showing the first {self.SW_LIMIT}; the last line, Show more, "
-                                "adds more." if len(shown) > self.SW_LIMIT else "")
-                        extra = (f", {len(self.sw_found_online)} of them from Flathub"
-                                 if self.sw_found_online and words else "")
-                        self.say((("1 program" if len(shown) == 1 else
-                                   f"{len(shown)} programs") + f"{extra}.{more}"))
-                if (announce or focus) and shown and self.current_id() == "all-software":
-                    row = self.sw_list.get_selected_row() or self.sw_list.get_row_at_index(0)
-                    if row:
-                        row.grab_focus()
+                again, self.sw_again = self.sw_again, None
+                if gen == self.sw_gen:
+                    if error:
+                        self.tell(result, True)
+                        return
+                    rows, self.sw_found_online = result
+                    note = self.comm_news(announce) if view == "community" and not words else ""
+                    self.sw_fill(rows, view, words, announce, focus, note)
+                    if offers and view == "community":
+                        self.comm_takedowns(self.comm_catalog, self.comm_have)
+                        self.comm_switches(self.comm_catalog, self.comm_have)
                 if again:
-                    more = again if isinstance(again, dict) else {}
-                    GLib.idle_add(lambda: self.sw_refill(**more) and False)
+                    GLib.idle_add(lambda: self.sw_refill(**again) and False)
             if ready and not (online and words):
                 self.background(fn, done)
                 return
             if not self.free():
                 return
-            self.work("Searching."
-                      if online and words else
+            self.work("Searching." if words else
                       "Reading the package lists." if self.sw_cache.get("sync")
                       or os.path.exists(NixSoftware.CACHE)
-                      else "Reading nixpkgs. The first time takes about 20 seconds.", fn, done)
+                      else "Reading the list of programs. The first time takes about 20 seconds.",
+                      fn, done)
+
+        def sw_fill(self, rows, view, words, announce, focus, note=""):
+            """Show rows. A search keeps the programming libraries behind a
+            line at the end, unless it found nothing else. note: more to say."""
+            libs = [r for r in rows if r[0]["repo"] == "nixpkgs, library"] if words else []
+            programs = [r for r in rows if r[0]["repo"] != "nixpkgs, library"] if libs else rows
+            if not programs:
+                programs, libs = libs, []
+            self.sw_all_shown, self.sw_libraries = programs, libs
+            # The whole list is kept; the first SW_LIMIT are shown, and the
+            # last line, "Show more", adds the next SW_LIMIT (Chase,
+            # December 23, 2026: long categories looked cut short).
+            self.sw_shown_count = min(self.SW_LIMIT, len(programs))
+            keep = None if announce or focus else self.selected(self.sw_list)
+            items = self.sw_items()
+            if not items:
+                items = [("", "Nothing found. Try other words." if words else
+                          self.comm_error if view == "community" and self.comm_error else
+                          "Nothing here.")]
+            if items != self.sw_items_now or announce or focus:
+                # The same lines again would only make the screen reader say
+                # the one it is on a second time.
+                self.sw_items_now = items
+                self.fill(self.sw_list, items)
+                self.reselect(self.sw_list, keep)
+            if announce:
+                n = len(programs)
+                said = items[0][1] if not n else ("1 program." if n == 1 else f"{n} programs.") + (
+                    f" Showing the first {self.SW_LIMIT}; the last line, Show more, "
+                    "adds more." if n > self.SW_LIMIT else "")
+                self.say(f"{said} {note}".strip())
+            elif note:
+                self.say(note)
+            if focus and programs and self.current_id() == "get-software":
+                row = self.sw_list.get_selected_row() or self.sw_list.get_row_at_index(0)
+                if row:
+                    row.grab_focus()
 
         def sw_forget(self):
             """Read the package lists again next time (something was installed or
             removed); where each program belongs stays known."""
             for key in [k for k in self.sw_cache if k not in ("index", "desktops")]:
                 del self.sw_cache[key]
-            self.sw_found_online = []
 
         def refresh_popular(self, now=False):
             """After a change made anywhere in the window: Sona's picks say
-            what is installed now. now: and the rest of All Software, when it
-            is the page open (otherwise when it is opened next)."""
+            what is installed now. now: and every other list of Get Software,
+            when it is the page open (otherwise when it is opened next)."""
             if hasattr(self, "sw_list"):
-                self.sw_refill(quiet=not (now and self.current_id() == "all-software"))
+                self.sw_refill(quiet=not (now and self.current_id() == "get-software"))
 
         def sw_selected(self):
             key = self.selected(self.sw_list)
             row = self.sw_rows.get(key) if key else None
             if row is None:
-                self.say("Pick a program in the list first.")
+                self.need(self.sw_list, "Choose a kind of software, or search, first.")
             return row
 
         def sw_changed(self, result, error):
@@ -21176,13 +21332,11 @@ def run_gui(update=False, tab=None, fix=None):
             if not error:
                 self.sw_refill()
 
-        SW_MORE = "__show_more__"
         def sw_items(self):
-            """The rows shown now, and the Show more line when there are more."""
+            """The rows shown now, and a last line when there are more."""
             sw = backend.tools()
-            shown = getattr(self, "sw_all_shown", [])
-            count = getattr(self, "sw_shown_count", 0)
-            items = []
+            shown, count = self.sw_all_shown, self.sw_shown_count
+            self.sw_rows, items = {}, []
             for r, text in shown[:count]:
                 self.sw_rows[r["name"]] = r
                 items.append((r["name"], text or sw.describe(r)))
@@ -21191,38 +21345,70 @@ def run_gui(update=False, tab=None, fix=None):
                 n = min(self.SW_LIMIT, left)
                 items.append((self.SW_MORE, f"Show more: the next {n} of {left} programs "
                                             "not shown yet. Press Enter."))
+            elif self.sw_libraries:
+                n = len(self.sw_libraries)
+                items.append((self.SW_LIBS, f"Show {n} programming "
+                              f"{'library' if n == 1 else 'libraries'} too. Press Enter."))
             return items
 
-        def sw_show_more(self):
-            """The Show more line: the next SW_LIMIT programs are added, and the
+        def sw_on_more(self):
+            """True when the line selected is no program, but one of the last
+            lines, which is done then: more programs are added, and the
             keyboard goes to the first new one."""
-            shown = getattr(self, "sw_all_shown", [])
+            line = self.selected(self.sw_list)
+            if line not in (self.SW_MORE, self.SW_LIBS):
+                return False
             first_new = self.sw_shown_count
+            if line == self.SW_LIBS:
+                self.sw_all_shown = self.sw_all_shown + self.sw_libraries
+                self.sw_libraries = []
+            shown = self.sw_all_shown
             self.sw_shown_count = min(len(shown), self.sw_shown_count + self.SW_LIMIT)
-            self.fill(self.sw_list, self.sw_items())
+            self.sw_items_now = self.sw_items()
+            self.fill(self.sw_list, self.sw_items_now)
             row = self.sw_list.get_row_at_index(first_new)
             if row:
                 self.sw_list.select_row(row)
                 row.grab_focus()
             self.say(f"Showing {self.sw_shown_count} of {len(shown)} programs.")
-
-        def sw_on_more(self):
-            """True when the line selected is no program, but Show more, which is done then."""
-            if self.selected(self.sw_list) != self.SW_MORE:
-                return False
-            self.sw_show_more()
             return True
 
-        def sw_needs(self):
+        def sw_open(self):
+            """Enter on a program: what it is, whether it is installed, and a
+            button for each thing to do with it."""
             if self.sw_on_more():
                 return
             row = self.sw_selected()
             if not row:
                 return
-            if row["name"].startswith("service:"):
-                self.say(f"{row.get('label', row['name'])} is a service, {row.get('state', '')}. "
-                         "Install the selected one, or Space, switches it on or off.")
-                return
+            if row.get("community"):
+                words, buttons = self.comm_about(row["community"])
+            else:
+                words, buttons = software_about(row)
+            does = {
+                "install": ("_Install", self.sw_install),
+                "back": ("_Put it back", self.sw_install),
+                "switch": ("_Switch it on or off", self.popular_selected),
+                "update": ("_Update", lambda r: self.comm_update(r["community"])),
+                "try": ("_Try it", self.sw_try),
+                "remove": ("_Remove", self.sw_remove),
+                "home": ("Open its _home page", lambda r: self.comm_homepage(r["community"])),
+            }
+            d = Gtk.MessageDialog(transient_for=self, modal=True,
+                                  message_type=Gtk.MessageType.INFO,
+                                  buttons=Gtk.ButtonsType.NONE, text=words)
+            d.set_title(row.get("label") or row["name"])
+            made = [d.add_button(does[b][0], n) for n, b in enumerate(buttons, 1)]
+            close = d.add_button("_Close", Gtk.ResponseType.CLOSE)
+            self.log_focus(d)
+            # Never on Remove: a second Enter must not lead there.
+            (made[0] if buttons and buttons[0] != "remove" else close).grab_focus()
+            answer = d.run()
+            d.destroy()
+            if 0 < answer <= len(buttons):
+                does[buttons[answer - 1]][1](row)
+
+        def sw_needs(self, row):
             if not self.free():
                 return
             self.work(f"Looking at what {row['name']} needs.",
@@ -21240,48 +21426,55 @@ def run_gui(update=False, tab=None, fix=None):
                 self.popular_selected(row)
                 return
             name = row["name"]
-            if row.get("installed"):
-                self.say(f"{name} is already installed. Delete removes it.")
-                return
-            self.toggle_pick(self.sw_list, name, name.removeprefix("flatpak:"))
+            label = row.get("label") or name.removeprefix("flatpak:")
+            if name not in self.picked:
+                if row.get("installed"):
+                    self.say(f"{label} is already installed. Delete removes it.")
+                    return
+                if row.get("community") and "install" not in self.comm_about(label)[1]:
+                    self.say(f"{label} can't be picked. Enter says why.")
+                    return
+            self.toggle_pick(name, label)
 
-        def sw_try(self):
-            if self.sw_on_more():
-                return
-            row = self.sw_selected()
-            if not row:
-                return
-            if row.get("popular"):
-                self.popular_try(row)
-                return
-            name = row["name"]
-            if name.startswith("flatpak:"):
-                self.say("Flathub programs can't be tried without installing them.")
-                return
-            if row["repo"] == "nixpkgs, library":
+        def sw_try(self, row=None):
+            if row is None:
+                if self.sw_on_more():
+                    return
+                row = self.sw_selected()
+                if not row:
+                    return
+            name, trial = row.get("label") or row["name"], software_trial(row)
+            if row["name"].startswith("service:"):
+                self.say("That one is a service, so it can't be tried.")
+            elif row.get("installed"):
+                self.say(f"{name} is installed. Open it the usual way.")
+            elif row["repo"] == "nixpkgs, library":
                 self.say(f"{name} is a programming library, with no program to try.")
-                return
-            self.work(f"Getting {name} ready to try.",
-                      lambda log: do_try(name, log, wait=False) or f"{name} is starting.",
-                      lambda r, e: self.say(("Error: " if e else "") + r))
+            elif not trial:
+                self.say(f"{name.removeprefix('flatpak:')} can't be tried without installing it.")
+            else:
+                self.work(f"Getting {name} ready to try.",
+                          lambda log: do_try(trial, log, wait=False) or f"{name} is starting.",
+                          lambda r, e: self.say(("Error: " if e else "") + r))
 
-        def sw_install(self):
-            if self.sw_on_more():
+        def sw_install(self, row):
+            if not self.free():
                 return
-            row = self.sw_selected()
-            if not row or not self.free():
+            if row.get("community"):
+                self.comm_install(row["community"])
                 return
             if row.get("popular"):
                 cat, name, label, desc, st = row["popular"]
                 if (name.startswith("service:") or st.startswith("not available")
-                        or st in (CORE_LABEL, REMOVABLE, "installed by you", LEFT_OUT)
-                        or st.startswith("removed, but kept")):
+                        or st in (CORE_LABEL, REMOVABLE, "installed by you", LEFT_OUT)):
                     self.popular_selected(row)
                     return
-                if row["repo"] in (TEAM_CATEGORY, "Sona") or removable(name) is not None:
+                if (row["repo"] in (TEAM_CATEGORY, "Sona") or removable(name) is not None
+                        or st.startswith("removed")):
                     if not self.need_installed():
                         return
-                    if self.ask(f"Install {label}?"):
+                    if self.ask(f"Put {label} back?" if st.startswith("removed")
+                                else f"Install {label}?"):
                         self.work(f"Installing {label}. You may be asked for your password.",
                                   self.as_root(["add", name]), self.sw_changed)
                     return
@@ -21324,11 +21517,15 @@ def run_gui(update=False, tab=None, fix=None):
             self.work(f"Working out what {name} needs.", lambda log: backend.tools().plan_add([name]),
                       asked)
 
-        def sw_remove(self):
-            if self.sw_on_more():
-                return
-            row = self.sw_selected()
-            if not row:
+        def sw_remove(self, row=None):
+            if row is None:
+                if self.sw_on_more():
+                    return
+                row = self.sw_selected()
+                if not row:
+                    return
+            if row.get("community"):
+                self.comm_remove(row["community"])
                 return
             if row.get("popular"):
                 self.popular_uninstall(row)
@@ -21347,12 +21544,11 @@ def run_gui(update=False, tab=None, fix=None):
                 return
             if not self.need_installed():
                 return
-            question = core_remove_warning(name, name, "All Software") or (
+            question = core_remove_warning(name, name, "Get Software") or (
                 f"Remove {name}? You can put it back here.")
             if self.ask(question):
                 self.work(f"Removing {name}. You may be asked for your password.",
                           self.as_root(["remove", name]), self.sw_changed)
-            return
 
         # ----- Advanced Software category (hidden at first) -----
 
@@ -21399,7 +21595,7 @@ def run_gui(update=False, tab=None, fix=None):
             if not self.free():
                 return
             got = self.form("Install a newer version", [
-                ("Program name, as in Find New Software (for example firefox):",
+                ("Program name, as in Get Software (for example firefox):",
                  "text", "")], ok="_Install")
             name = got[0].strip() if got else ""
             if name and self.ask(f"Install the newest {name} from nixpkgs-unstable, for "
@@ -21458,93 +21654,92 @@ def run_gui(update=False, tab=None, fix=None):
                 self.say(f"Starting {os.path.basename(path)}. From now on it also runs "
                          "when you open it in the file manager.")
 
-        # ----- Community Programs category -----
+        # ----- Community programs, in Get Software -----
         # Programs made by people in Sona's community (sona_community.py):
         # installed for this person only, never checked
         # by the Sona team, and plainly labelled so on every line.
 
-        def build_community(self):
-            page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
-            self.note(page, "Programs made by people in Sona's community. "
-                      "They are not checked by the Sona team: automatic "
-                      "checks only make sure each one is free software, builds, and is "
-                      "a plain program. They are installed for your account only. "
-                      "Enter installs the selected one, Delete removes it. Updates are "
-                      "offered here, never made by themselves.")
-            self.comm_status = self.note(page, "")
-            self.comm_find = self.search_box(page, "Search community programs:",
-                                             "Search community programs",
-                                             lambda w: self.refresh_community(announce=True))
-            self.comm_list = self.make_list("Community programs", None,
-                                            "The list hasn't been read yet.")
-            page.pack_start(self.titled("Community programs", self.comm_list), True, True, 0)
-            self.keyed(self.comm_list, {"Return": self.comm_install,
-                                        "KP_Enter": self.comm_install,
-                                        "Delete": self.comm_remove,
-                                        "KP_Delete": self.comm_remove})
-            btns = self.buttons(page, [
-                ("Install the selected one", self.comm_install),
-                ("Remove the selected one", self.comm_remove),
-                ("Update the selected one", self.comm_update),
-                ("Update all that have an update", self.comm_update_all),
-                ("Open its home page", self.comm_homepage),
-                ("Read the list again", lambda: self.refresh_community(download=True,
-                                                                        announce=True)),
-                ("Submit a program...", self.comm_submit),
-            ])
-            self.comm_catalog = None
-            self.comm_have = {}
-            self.comm_warned = set()
-            page.on_show = self.refresh_community
-            self.add_tab(page, "Community Programs", [self.comm_find, self.comm_list] + btns,
-                         "community")
-
-        def refresh_community(self, download=None, announce=False):
-            """Fill the list. The catalog is downloaded the first time in a
-            session (and with Read the list again); otherwise the copy kept
-            from then is used, which also works without the internet."""
+        def comm_read(self, download=False):
+            """(In the background.) The list of community programs, and which
+            of them this person has. Asked for from GitHub once while the
+            window is open (and with Read the community list again); the copy
+            kept from then also works without the internet."""
+            if self.comm_catalog is not None and not download and not self.comm_look:
+                return
             C = community_module()
-            if download is None:
-                download = self.comm_catalog is None
-
-            def read():
+            try:
                 catalog = C.load_catalog(refresh=download)
-                return catalog, C.installed()
+                have, self.comm_error = C.installed(), ""
+            except (RuntimeError, OSError) as e:
+                # No list at all: Community says why.
+                catalog, have, self.comm_error = C.Catalog({}, {}), {}, str(e)
+            self.comm_catalog, self.comm_have, self.comm_look = catalog, have, False
+            if download:
+                self.comm_fresh = True
 
-            def done(result, error):
-                if error:
-                    self.comm_status.set_text(result)
-                    self.fill(self.comm_list, [("", result)])
-                    if announce or download:
-                        self.say(result)
-                    return
-                catalog, have = result
-                self.comm_catalog, self.comm_have = catalog, have
-                words = self.comm_find.get_text().split()
-                names = ({p["name"] for p in C.search(catalog, words)} | {
-                    n for n in have if all(w.lower() in n for w in words)}) if words else None
-                lines = [(n, w) for n, w in C.rows(catalog, have)
-                         if names is None or n in names]
-                keep = self.selected(self.comm_list)
-                self.fill(self.comm_list, lines or [
-                    ("", "No community programs match." if words
-                     else "There are no community programs yet.")])
-                self.reselect(self.comm_list, keep)
-                ups = C.updates(catalog, have)
-                status = catalog.note
-                if ups:
-                    status = (status + " " if status else "") + (
-                        f"Updates are available for {', '.join(ups)}. Choose Update all "
-                        "that have an update, when you want them.")
-                self.comm_status.set_text(status)
-                if announce:
-                    self.say(f"{len(lines)} community program{'s' if len(lines) != 1 else ''}."
-                             + (" " + status if status else ""))
-                elif status and download:
-                    self.say(status)
-                self.comm_takedowns(catalog, have)
-                self.comm_switches(catalog, have)
-            self.background(read, done)
+        def comm_forget(self):
+            """Something was installed or removed: look again (in the copy of
+            the list there is) next time."""
+            self.comm_look = True
+
+        def comm_again(self):
+            self.comm_fresh = False
+            self.sw_refill(announce=True, offers=True)
+
+        def comm_news(self, announce):
+            """What there is to say about the community programs as a whole,
+            shown above the buttons. Returns it when it is to be said now."""
+            catalog = self.comm_catalog
+            ups = community_module().updates(catalog, self.comm_have)
+            status = " ".join(filter(None, (catalog.note, ups and (
+                f"Updates are available for {', '.join(ups)}. Choose Update community "
+                "programs, when you want them."))))
+            changed = status != self.comm_status.get_text()
+            self.comm_status.set_text(status)
+            self.show_comm_only()
+            return status if announce or changed else ""
+
+        def comm_about(self, name):
+            """The words and buttons of the window about a community program
+            (as software_about gives them for the others)."""
+            C = community_module()
+            catalog, have = self.comm_catalog, self.comm_have
+            p = catalog.programs.get(name) or {}
+            team = C.promoted(catalog, name)
+            home = ["home"] if str(p.get("homepage", "")).startswith("https://") else []
+            said = [f"{name}."]
+            if p.get("about"):
+                said.append(p["about"].rstrip(".") + ".")
+            if p.get("author"):
+                said.append(f"By {p['author']}.")
+            if name in catalog.takedowns:
+                why = catalog.takedowns[name].get("reason", "").rstrip(".")
+                said.append("Warning: it was taken down from Sona Community by its maintainers"
+                            f"{': ' + why if why else ''}.")
+                state = ("You have it. Remove it.", ["remove"]) if name in have else (
+                    "You don't have it, and it can't be installed.", [])
+            elif team:
+                title = team.get("name") or team["id"]
+                said.append(f"It is now one of Sona's own programs, checked by the Sona team, "
+                            f"called {title}.")
+                if name in have:
+                    state = ("You have the community copy. Install switches to Sona's own.",
+                             ["install", "remove"] + home)
+                elif team.get("installed"):
+                    state = f"You have {title}.", home
+                else:
+                    state = "You don't have it.", ["install"] + home
+            else:
+                said.append(C.NOT_CHECKED + ".")
+                if name not in have:
+                    state = "You don't have it.", ["install"] + home
+                elif not p:
+                    state = "You have it. It is no longer in the list.", ["remove"]
+                elif name in C.updates(catalog, have):
+                    state = "You have it, and there is an update.", ["update", "remove"] + home
+                else:
+                    state = "You have it.", ["remove"] + home
+            return " ".join(said) + "\n\n" + state[0], state[1]
 
         def comm_switches(self, catalog, have):
             """A community program this person has that is now one of
@@ -21597,19 +21792,12 @@ def run_gui(update=False, tab=None, fix=None):
                     return
 
         def comm_after(self, result, error):
+            self.comm_forget()
             self.tell(result, error)
-            self.refresh_community()
+            self.sw_refill()
 
-        def comm_selected(self):
-            name = self.need(self.comm_list, "There are no community programs yet.")
-            if name and self.comm_catalog is None:
-                self.say("Please wait, the list is still being read.")
-                return None
-            return name
-
-        def comm_install(self):
-            name = self.comm_selected()
-            if not name or not self.free():
+        def comm_install(self, name):
+            if not self.free():
                 return
             C = community_module()
             team = C.promoted(self.comm_catalog, name)
@@ -21645,9 +21833,8 @@ def run_gui(update=False, tab=None, fix=None):
             self.work(f"Installing {name} for your account.",
                       lambda log: C.install(self.comm_catalog, name, log), self.comm_after)
 
-        def comm_remove(self):
-            name = self.comm_selected()
-            if not name or not self.free():
+        def comm_remove(self, name):
+            if not self.free():
                 return
             if name not in self.comm_have:
                 self.say(f"{name} isn't installed.")
@@ -21656,9 +21843,8 @@ def run_gui(update=False, tab=None, fix=None):
                 self.work(f"Removing {name}.",
                           lambda log: community_module().remove(name, log), self.comm_after)
 
-        def comm_update(self):
-            name = self.comm_selected()
-            if not name or not self.free():
+        def comm_update(self, name):
+            if not self.free():
                 return
             if name not in self.comm_have:
                 self.say(f"{name} isn't installed.")
@@ -21689,10 +21875,7 @@ def run_gui(update=False, tab=None, fix=None):
                 return " ".join(C.update(self.comm_catalog, n, log) for n in ups)
             self.work("Updating community programs.", run, self.comm_after)
 
-        def comm_homepage(self):
-            name = self.comm_selected()
-            if not name:
-                return
+        def comm_homepage(self, name):
             p = self.comm_catalog.programs.get(name)
             url = (p or {}).get("homepage", "")
             if not url.startswith("https://"):
@@ -25214,7 +25397,7 @@ def run_gui(update=False, tab=None, fix=None):
                 "problems and changes nothing; Repair fixes what it can. Erase and format "
                 "erases a drive, after saying what is on it and asking twice. The parts the "
                 "computer starts and runs from are never changed. To put a USB drive back as "
-                "it came, or write a disc image to it, use USB Utility, in All Software."))
+                "it came, or write a disc image to it, use USB Utility, in Get Software, Community."))
             note.set_line_wrap(True)
             box.pack_start(note, False, False, 0)
             lb = self.make_list("Drives", None, "No drives were found.")
@@ -26062,23 +26245,6 @@ def run_gui(update=False, tab=None, fix=None):
         def plain(self, event):
             return not event.state & (Gdk.ModifierType.CONTROL_MASK | Gdk.ModifierType.MOD1_MASK)
 
-        def on_results_key(self, widget, event):
-            if self.control_enter(event):
-                self.install_picked()
-                return True
-            if not self.plain(event):
-                return False
-            key = Gdk.keyval_name(event.keyval)
-            if key in ("Return", "KP_Enter", "space"):
-                name = self.selected(self.results)
-                if name:
-                    self.toggle_pick(self.results, name, name.removeprefix("flatpak:"))
-                return True
-            if key in ("t", "T"):
-                self.try_selected()
-                return True
-            return False
-
         def on_services_key(self, widget, event):
             if not self.plain(event):
                 return False
@@ -26106,13 +26272,17 @@ def run_gui(update=False, tab=None, fix=None):
     w.show_all()
     w.apply_hidden()
     if tab:
-        # Popular Software is All Software now; old links still get there.
-        tab = {"popular": "all-software"}.get(tab, tab)
+        # The pages that became Get Software: old links still get there.
+        kind = "community" if tab == "community" else None
+        tab = OLD_TABS.get(tab, tab)
         # With the focus on the category's name, as when changing category
         # inside the window, so the screen reader says where you are. go_to()
         # alone sends the focus into the page, whose lists are still empty
         # then, and it ended up on the nameless frame around the first list.
         w.go_to_category(tab)
+        if tab == "get-software":
+            # Its search box has a name that says where you are.
+            w.open_get_software(kind)
     if fix:
         # Asked already (the guest tools question at login, guest_tools_offer):
         # the fix starts at once, and its progress shows in the Hardware

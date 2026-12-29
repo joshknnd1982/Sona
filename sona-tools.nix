@@ -168,7 +168,7 @@ let
       # Manager's Keyboard Shortcuts page (checks/keys-test.py).
       install -Dm644 sona_keys.py $out/share/sona/sona_keys.py
       # Sona Community: programs from Sona's community, for one person
-      # (Sona Manager's Community Programs page, sona community;
+      # (Community in Sona Manager's Get Software, sona community;
       # checks/community-test.py).
       install -Dm644 sona_community.py $out/share/sona/sona_community.py
       install -Dm755 sona-keyring $out/bin/sona-keyring
@@ -414,7 +414,7 @@ let
       X-Sona-AutoRestart=true
       EOF
       install -Dm644 popular.json $out/share/sona/popular.json
-      # Where each nixpkgs program belongs, for All Software's categories:
+      # Where each nixpkgs program belongs, for Get Software's categories:
       # Sona Manager reads it once for each nixpkgs and keeps the answer.
       install -Dm644 software-categories.nix $out/share/sona/software-categories.nix
       install -Dm644 ${winmm-proxy}/winmm.dll $out/share/sona/winmm-proxy.dll
@@ -608,7 +608,7 @@ let
     "sona.bootMenuBeep" = config.sona.bootMenuBeep;
   };
 
-  # Map All Software's Nix attributes to their installed package names.
+  # Map Get Software's Nix attributes to their installed package names.
   # These may differ (for example, a program from a nested package set).
   popular = builtins.fromJSON (builtins.readFile ./sona-tools/popular.json);
   popularState = builtins.listToAttrs (lib.concatMap (entry:

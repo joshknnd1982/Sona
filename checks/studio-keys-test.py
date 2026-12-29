@@ -25,7 +25,7 @@
 # this test no longer proves what it is for.
 #
 # Then the letter keys of Virtual Cables (L, H, S on a cable, M on a
-# device) and of Sona Manager (T on a program in Search results; "nix" is
+# device) and of Sona Manager (T on a program in Get Software; "nix" is
 # a stand-in there, so nothing is fetched, tried or installed; Plus, Minus
 # and M on a speaker and M on a microphone in Sound, M on a screen in
 # Display), each as it is now and as it was before.
@@ -1886,16 +1886,16 @@ MANAGER = "^Sona Manager"
 
 
 def manager_search(command):
-    """Opens Sona Manager at Find New Software, searches for "keystest"
+    """Opens Sona Manager at Get Software, searches for "keystest"
     (the stand-in for nix answers with two made-up programs) and leaves
     the keyboard on the first result. Returns where the keyboard is."""
     machine.succeed(f"rm -f {NIX_LOG}")
-    started(f"env SONA_TEST_NIX_LOG={NIX_LOG} {command} gui --tab find", WORK + "/manager.log", MANAGER_PID)
+    started(f"env SONA_TEST_NIX_LOG={NIX_LOG} {command} gui --tab get-software", WORK + "/manager.log", MANAGER_PID)
     wait_active(MANAGER, timeout=90)
     time.sleep(4)
     for _ in range(30):
         where = look("focus", ".sona-wrapped")
-        if "Search for new software" in where.split(" | ")[1:2]:
+        if "Get Software, search for a program" in where.split(" | ")[1:2]:
             break
         press("tab", pause=0.3)
     else:
@@ -1903,7 +1903,7 @@ def manager_search(command):
     m = mark()
     type_words("keystest")
     press("ret")
-    said(m, "Found 2 programs", timeout=60)
+    said(m, "2 programs", timeout=60)
     time.sleep(2)
     return look("focus", ".sona-wrapped")
 
@@ -1917,7 +1917,7 @@ if part("manager"):
 
     def manager_t():
         where = manager_search("sona")
-        assert re.search(r"^list item \| keystest-first.* \| list \| Search results", where), \
+        assert re.search(r"^list item \| keystest-first.* \| list \| Programs", where), \
             f"The keyboard should be on the first result, a list item in a list: {where}"
         m = mark()
         press("t")
@@ -1930,24 +1930,24 @@ if part("manager"):
         return (f"{where}; T asked the stand-in for nix to fetch keystest-first, which it refused; nothing "
                 f"was fetched or started; Linda: {heard[-170:]}")
 
-    check("Sona Manager: T on a program in Search results tries it (a stand-in for nix: nothing is fetched)",
+    check("Sona Manager: T on a program in Get Software tries it (a stand-in for nix: nothing is fetched)",
           manager_t)
     ended(MANAGER_PID)
 
     def manager_before():
         where = manager_search("sona-test-manager-before")
-        assert re.search(r"^list item \| keystest-first.* \| list box \| Search results", where), \
+        assert re.search(r"^list item \| keystest-first.* \| list box \| Programs", where), \
             f"Before the fix the keyboard should be on a list item in a list box: {where}"
         m = mark()
         press("t")
         time.sleep(5)
         asked = nix_asked()
         assert "nix build" not in asked and "ready to try" not in spoken(m), \
-            ("T reached Sona Manager although Search results is a list box: Linda no longer takes letters "
+            ("T reached Sona Manager although Programs is a list box: Linda no longer takes letters "
              "typed in a list box, so this test proves nothing now")
         return f"{where}; T was typed and did nothing; Linda got: {linda_keys(m) or 'no key'}"
 
-    check("Sona Manager before the fix: T in Search results is lost", manager_before)
+    check("Sona Manager before the fix: T in Get Software is lost", manager_before)
     ended(MANAGER_PID)
 
     # The keys the Sound, Power and Display pages name for their lists:

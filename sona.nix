@@ -62,7 +62,7 @@ let
   # Sona Magnifier, the screen magnifier (its keys: sona-desktop.nix).
   sona-magnifier = pkgs.callPackage "${sonaApps.sona-magnifier}/package.nix" { };
   # Sona Virtual Machines (github.com/sona-linux/sona-virtual-machines),
-  # offered in All Software; see "Virtual machines" below.
+  # offered in Get Software; see "Virtual machines" below.
   sona-virtual-machines = pkgs.callPackage "${sonaApps.sona-virtual-machines}/package.nix" { };
   coderabbit = pkgs.callPackage "${sonaApps.coderabbit}/package.nix" { };
   barnard = pkgs.callPackage ./barnard.nix { src = sonaApps.sona-chat; };
@@ -769,7 +769,7 @@ in
     # Google Chrome and Telegram, started so that Linda can read them.
     (import ./readable-programs.nix)
     # Sona's own programs that are not installed by default. Sona Manager
-    # adds them by these names (All Software, or "sona add NAME"); the
+    # adds them by these names (Get Software, or "sona add NAME"); the
     # names are also in SONA_PROGRAMS in sona-tools/sona.
     (final: _: {
       sona-station = final.callPackage ./station.nix { src = station; };
