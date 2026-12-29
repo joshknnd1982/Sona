@@ -645,6 +645,24 @@ def catalog_folder():
     return json.loads(r.stdout)["storePath"]
 
 
+def known_recipe(name, owner, repo):
+    """How a program that is in the catalog already is built there, when it
+    comes from the same repository: (recipe, words for the person), or None.
+    An update keeps it: it can be one that can't be found out from the
+    program (a recipe of the catalog's own, or a file with another name).
+    What a go or rust program needs is worked out again."""
+    try:
+        with open(os.path.join(catalog_folder(), "programs", name + ".json"), encoding="utf-8") as f:
+            entry = json.load(f)
+        source, recipe = entry["source"], dict(entry["recipe"])
+        if (source["owner"].lower(), source["repo"].lower()) != (owner.lower(), repo.lower()):
+            return None
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return None
+    recipe.update({k: FAKE_HASH for k in ("vendorHash", "cargoHash") if recipe.get(k)})
+    return recipe, "the recipe it has in Sona Community"
+
+
 def try_build(entry, log=print):
     """Build the program as the catalog would, with only this file in it.
     A go or rust program's hash of what it needs is worked out here: the
@@ -655,6 +673,11 @@ def try_build(entry, log=print):
         for f in ("flake.nix", "flake.lock", "build.nix", "takedowns.json"):
             shutil.copy(os.path.join(source, f), work)
             os.chmod(os.path.join(work, f), 0o644)
+        if os.path.isdir(os.path.join(source, "recipes")):  # the catalog's own recipes
+            shutil.copytree(os.path.join(source, "recipes"), os.path.join(work, "recipes"),
+                            copy_function=shutil.copyfile)
+            for top, _dirs, _files in os.walk(os.path.join(work, "recipes")):
+                os.chmod(top, 0o755)  # the store's folders are read-only
         os.mkdir(os.path.join(work, "programs"))
         for _ in range(2):
             with open(os.path.join(work, "programs", entry["name"] + ".json"), "w") as f:
@@ -707,7 +730,7 @@ def make_entry(repo_url, name, about, author, ref="", log=print, build=True):
         raise RuntimeError("No license was found in the repository. Add a LICENSE file with a "
                            "free license (MIT, GPL, Apache, BSD, MPL and the like), push, and "
                            "try again. Without one, nobody may share the program.")
-    recipe, how = find_recipe(owner, repo, rev, folder)
+    recipe, how = known_recipe(name, owner, repo) or find_recipe(owner, repo, rev, folder)
     log(f"Progress: Found the license {spdx}. It is built with {how}.")
     entry = {
         "name": name, "about": about.rstrip("."), "author": author,

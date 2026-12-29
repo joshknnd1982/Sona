@@ -318,13 +318,13 @@ for name in ("sona-studio", "teamtalk5", "claude", "codex", "agy", "sona-media-c
     open(os.path.join(bins, name), "w").close()
 was = m.removable_programs
 m.removable_programs = lambda: [{"id": "dice-dash-party", "installed": False},
-                                {"id": "arrow-shooter", "installed": True}]
+                                {"id": "freight-fate", "installed": True}]
 check("which apps this computer has: by their commands, and the team's by Sona's list",
       m.apps_here(["sona-studio", "postroom", "teamtalk", "claude-code", "mega-city", "codex",
-                   "codex-access", "antigravity-cli", "sound-packs", "dice-dash-party", "arrow-shooter",
+                   "codex-access", "antigravity-cli", "sound-packs", "dice-dash-party", "freight-fate",
                    "never-heard-of"], bins=(bins,))
       == {"sona-studio", "teamtalk", "claude-code", "codex", "codex-access", "antigravity-cli",
-          "sound-packs", "arrow-shooter"})
+          "sound-packs", "freight-fate"})
 check("every app that is never waited for has a command it is known by",
       {k for k, (_, commands) in m.APPS.items() if not commands} - {"sound-packs"} <= set(m.APP_COMMANDS))
 check("a library is here when an app that is built with it is",
@@ -1518,7 +1518,7 @@ for folder in (TOP, os.path.join(TOP, "team-software")):
 missing = {p: sorted(f - set(listed[p]["set"])) for p, f in fields.items()
            if p in listed and f - set(listed[p]["set"])}
 check(f"app-pins.py: every field that a recipe reads is on the list ({missing or 'none missing'})",
-      not missing and {"teamtalk", "rsgames", "arrow-shooter", "steam-audio"} <= set(fields))
+      not missing and {"teamtalk", "rsgames", "freight-fate", "steam-audio"} <= set(fields))
 
 if failures:
     print(f"{len(failures)} check(s) failed.")

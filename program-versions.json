@@ -5,13 +5,6 @@
     "build": "4992065071874048",
     "hash": "sha256-eXabP7RrU99CZjQW3+TK9yNua2t/Nr0pwQQQ5/TH5mQ="
   },
-  "arrow-shooter": {
-    "from": "releases",
-    "repo": "sona-groop/arrow-shooter",
-    "tag": "v@VERSION@",
-    "version": "1.9.0",
-    "hash": "sha256-U2NAHtaSmLufmGr/pvouojb4llbBt/JAxvlhMa1PBGQ="
-  },
   "brailleblaster": {
     "from": "releases",
     "repo": "sona-linux/brailleblaster-releases",

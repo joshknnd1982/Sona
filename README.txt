@@ -170,11 +170,7 @@ What you get
   inside Sona MUD for its keyboard shortcuts), an audio game by
   Josh (Open World, also under Games), Space Battles
   (an audio space combat game in 3D sound, played with a controller or
-  the keyboard, under Games; F1 in the game says its keys), two
-  programs by Carol (Purple Desserts, three games for all ages, under Games; Story Shelf,
-  to write, read aloud and publish stories, poems and novels, under
-  Office; see
-  Carol's repositories at https://github.com/sona-groop), VLC, Wine (Windows
+  the keyboard, under Games; F1 in the game says its keys), VLC, Wine (Windows
   programs talk with Linda), Steam, Syncthing, MATE Terminal and Terminator, the Onboard on-screen
   keyboard, the AI coding helpers Claude Code and Codex for the terminal,
   which read their replies aloud, CodeRabbit's code reviewer, and many command line tools (git,
@@ -185,8 +181,9 @@ What you get
   be removed if you don't want them (see "Programs made by the Sona
   team" under Sona Manager): by Josh, Sona Media Center, Talking Maps,
   Sona Jukebox, Open World and the Talking Clock's sound
-  packs; by Carol Weeks, Sona Bluetooth Pairing, Story
-  Shelf and Purple Desserts; by Jessy M, Sona Fan.
+  packs; by Carol Weeks, Sona Bluetooth Pairing; by Jessy M, Sona Fan.
+  Carol and Josh's other programs, such as Story Shelf, Purple Desserts
+  and Sona Arcade, are in Sona Community (see "Community programs").
 - Automatic login, so Linda can start talking straight away. If you turn
   it off, a login screen that talks by itself asks for your password (see
   "Logging in").
@@ -211,7 +208,7 @@ and the child cannot quit to the normal desktop. It is made for the
 touchpad and touchscreen.
 
 The tiles Sona ships with are Learn and Play (GCompris), Draw (Tux Paint),
-Stickers (KTuberling), Memory Match (Carol's Purple Desserts) and Music (a
+Stickers (KTuberling) and Music (a
 simple offline player for songs in the child's Music folder).
 
 To choose a child's tiles: Sona Manager, Family, select the child, then
@@ -3606,8 +3603,8 @@ shortcuts for those same buttons.
   weekly versions that follow keep this newer Sona until one is newer
   than it. In a terminal: sona update early.
   "Update apps now" updates only the apps: Sona's own programs, the
-  team's (Sona Studio, Sona Media Center, Postroom, Carol's and Josh's
-  programs and the rest), and Brave, Claude Code, Claude Desktop, Codex,
+  team's (Sona Studio, Sona Media Center, Postroom, Open World
+  and the rest), and Brave, Claude Code, Claude Desktop, Codex,
   Antigravity, TeamTalk, BrailleBlaster, RS Games and the online games, to
   the newest versions that passed Sona's checks, without the rest of Sona.
   An app that is open is left alone and updated after you close it. (Brave
@@ -3782,9 +3779,6 @@ Installed Programs, such as linda or yaru):
   questions again, and a screen reader may not always reach them. Your
   Phone on This Computer goes with it; in Sona Manager's Bluetooth page,
   its button offers to put it back.
-- storyshelf and purple-desserts:
-  Carol's programs. While a Sona Kids account shows Memory Match, Purple
-  Desserts stays installed for it, even if it was removed.
 - sona-fan: Sona Fan, by Jessy M. While it is removed, the computer alone
   decides how fast its fan turns, and nobody warns when the water of a
   water cooling gets low.
