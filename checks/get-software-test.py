@@ -185,7 +185,7 @@ def community_without_internet():
     key("Down", "Down")
     m = mark()
     key("Return")
-    return said(m, r"couldn't be downloaded", timeout=120)[-250:]
+    return said(m, r"couldn't be downloaded|doesn't come", timeout=60)[-250:]
 
 
 check("Community without the internet says why it is empty", community_without_internet)

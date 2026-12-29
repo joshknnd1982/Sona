@@ -465,6 +465,17 @@ try:
     took = time.monotonic() - began
     check(got and took < 15, "a search doesn't wait long for a server that never answers",
           f"{took:.0f} seconds, {last_focus()}")
+    shutil.rmtree(os.path.join(CACHE, "sona", "community"), ignore_errors=True)
+    stop(manager)
+    n = len(focus_lines())
+    manager = open_manager("--tab", "community")
+    check(wait(lambda: len(focus_lines()) > n and here().startswith("Community, "), 40),
+          "sona gui --tab community opens on Community", last_focus())
+    activate()
+    before = len(log())
+    key("Return")
+    check(wait(lambda: "said: The list of community programs " in log()[before:], 35),
+          "Community says so when its list doesn't come", log()[before:][-600:])
     errors = [line for line in log().splitlines() if "Traceback" in line]
     check(not errors, "no errors in Sona Manager's output", log()[-2500:])
 finally:
