@@ -7200,9 +7200,11 @@ def software_page_rows(view, words, curated, catalog, search=None, community=(),
     """The programs Get Software lists: [(row, text)], Sona's picks first.
     view: one of SOFTWARE_KINDS or ADVANCED_VIEWS, or "cat:NAME" (catalog is
     then that view's rows). words: a search over everything (curated,
-    community, online, and catalog as every package): a program called just
-    that comes first of all, and programming libraries come last. search: the
-    backend's search (rows ranked best first). Each name is listed once."""
+    community, online, and catalog as every package): Sona's picks, the
+    community's, then the others, and programming libraries last. One of
+    Sona's or the community's called just that comes first of all; one of
+    nixpkgs doesn't, as its "email" and "mud" are small tools nobody means.
+    search: the backend's search (rows ranked best first). Each name is listed once."""
     out, seen = [], set()
 
     def add(row, text):
@@ -7236,9 +7238,9 @@ def software_page_rows(view, words, curated, catalog, search=None, community=(),
         said = " ".join(words)
 
         def called(r):
-            names = (r["name"].removeprefix("community:"), r.get("label", "").split(", by ")[0],
-                     r["about"].split(",")[0] if r["repo"] == "Flathub" else "")
-            return said in [n.lower() for n in names]
+            return bool(r.get("popular") or r.get("community")) and said in (
+                r["name"].removeprefix("community:").lower(),
+                r["label"].split(", by ")[0].lower())
         return sorted(out, key=lambda item: not called(item[0]))
     if view == "recommended":
         for r in curated:

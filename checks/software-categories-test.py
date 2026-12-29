@@ -22,8 +22,8 @@ What it proves:
 - every category but Included with Sona is in one kind of software, there are
   a dozen kinds at most, and Included with Sona is behind Advanced;
 - a community program is in Community and in its own kind, and its line says
-  that the Sona team didn't check it; a program called just what was typed
-  comes first in a search, and Sona's core parts after the other programs;
+  that the Sona team didn't check it; one of Sona's or the community's called
+  just what was typed comes first in a search, and Sona's core parts after the other programs;
 - the window about a program says whether you have it, and has the right
   buttons;
 - Control+J's words app store, store, software, popular and community lead to
@@ -318,8 +318,13 @@ found = [r["name"] for r, _ in listed("", ["quest"])]
 check("a search finds the community's programs and Flathub's",
       found[:2] == ["community:berry-quest", "flatpak:org.example.Tux"], repr(found))
 found = [r["name"] for r, _ in listed("", ["hello"])]
-check("a program called just what was typed comes first",
-      set(found[:2]) == {"community:hello", "hello"}, repr(found))
+check("one of the community's called just what was typed comes first",
+      found[:2] == ["community:hello", "hello"], repr(found))
+tool = {"repo": "nixpkgs", "name": "audio", "version": "1", "about": "Small tool", "installed": False}
+found = [r["name"] for r, _ in m.software_page_rows("", ["audio"], curated, [tool], search, community)]
+check("a tool of nixpkgs with that name doesn't come before Sona's picks",
+      found.index("audacity") < found.index("community:berry-quest") < found.index("audio"),
+      repr(found))
 found = [r["name"] for r, _ in listed("", ["r"])]
 check("Sona's core parts come after the other programs, before the libraries",
       found.index("supertux") < found.index("linda") < found.index("python3Packages.requests"),

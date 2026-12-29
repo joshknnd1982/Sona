@@ -3352,8 +3352,8 @@ shortcuts for those same buttons.
   opens in the search box. Type what you want (for example: email, or
   audio editor) and press Enter: everything is searched, Sona Community
   and, when Flatpak is on, Flathub too, and the first program found is
-  read. Sona's own picks come first, unless a program has just the name
-  you typed. Programming libraries wait behind the last line.
+  read. Sona's own picks come first, then the community's programs, then
+  the others. Programming libraries wait behind the last line.
   Below the search box is a short list, Kinds of software: Recommended
   (Sona's own picks), Made by the Sona team, Community (see Sona
   Community, below), Games, Sound, music and video, Internet and chat,
