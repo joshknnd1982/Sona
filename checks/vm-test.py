@@ -68,7 +68,8 @@ def record(name):
     stops by itself after five minutes if heard() never comes.)"""
     machine.succeed(f"rm -f /tmp/{name}.wav")
     machine.execute(person(
-        "timeout -s INT 300 parecord --device=@DEFAULT_MONITOR@ "
+        # (Without a latency asked for, the last two seconds are lost.)
+        "timeout -s INT 300 parecord --latency-msec=100 --device=@DEFAULT_MONITOR@ "
         f"--file-format=wav /tmp/{name}.wav") + " >/dev/null 2>&1 &")
     machine.wait_for_file(f"/tmp/{name}.wav", timeout=60)
     machine.sleep(1)
@@ -294,12 +295,14 @@ with subtest("Orca can be chosen instead, and Linda chosen back"):
     machine.succeed(f"grep -qx 'Exec=sona-reader at-login orca' {ENTRIES}/sona-orca.desktop")
     machine.succeed(f"grep -qx {MARK} {ENTRIES}/sona-orca.desktop")
     machine.sleep(5)
-    # Another program this time: the text editor is still open, and would
-    # only add the file to the window it already has.
+    # The Run window, opened with its key as a person does. Not a calculator:
+    # the first time that opens since the computer started, no screen reader
+    # says so on a slow computer (December 29, 2026, LESSONS.md).
     record("orca")
-    machine.execute(person("gnome-calculator") + " >/dev/null 2>&1 &")
-    machine.wait_for_window("[Cc]alculator", timeout=120)
-    machine.sleep(10)
+    machine.succeed(person("xdotool key alt+F2"))
+    machine.sleep(7)
+    machine.succeed(person("xdotool key Escape"))
+    machine.sleep(2)
     loud = heard("orca")
     assert loud > HEARD, f"A window opened and Orca said nothing ({loud})."
     # A startup entry of the person's own is never touched.
@@ -398,6 +401,16 @@ with subtest("Cthulhu can be chosen, Control+Alt+C starts it, and it speaks"):
 
 with subtest("The guard brings the accessibility bus back, and the screen reader with it"):
     machine.succeed("pgrep -u sona -f 'sona-reader guard'")
+    # The calculator has to be read further down. Opened for the first time
+    # since the computer started, it may not be, with nothing wrong with the
+    # bus (LESSONS.md): so that first time is here, and it is closed again.
+    calculator = person("xdotool search --onlyvisible --name '[Cc]alculator'")
+    machine.execute(person("gnome-calculator") + " >/dev/null 2>&1 &")
+    machine.wait_until_succeeds(calculator, timeout=120)
+    machine.sleep(5)
+    machine.succeed(person("xdotool search --onlyvisible --name '[Cc]alculator' windowactivate --sync"))
+    machine.succeed(person("xdotool key alt+F4"))
+    machine.wait_until_fails(calculator, timeout=30)
     ask = ("dbus-send --session --print-reply=literal --dest=org.a11y.Bus "
            "/org/a11y/bus org.a11y.Bus.GetAddress | tr -d '[:space:]'")
     before = machine.succeed(person(ask)).strip()
@@ -422,14 +435,14 @@ with subtest("The guard brings the accessibility bus back, and the screen reader
     assert loud > HEARD, f"The guard brought the bus back and nothing was said ({loud})."
     machine.copy_from_machine("/tmp/guard.wav")
     print(machine.succeed("journalctl -t sona-reader --no-pager | tail -n 20"))
-    # Linda hears the programs again: a new window is read. (The calculator
-    # from before is closed first, so that a new one really opens.)
-    machine.execute("pkill -u sona -x gnome-calculator")
-    machine.wait_until_fails("pgrep -u sona -x gnome-calculator", timeout=30)
+    # Linda hears the programs again: a new window is read. (No calculator is
+    # open before this one: the test would take the old window for it.)
+    machine.fail(calculator)
     machine.sleep(3)
     record("after-guard")
     machine.execute(person("gnome-calculator") + " >/dev/null 2>&1 &")
-    machine.wait_for_window("[Cc]alculator", timeout=120)
+    machine.wait_until_succeeds(calculator, timeout=120)
+    machine.sleep(1)
     # A program started from outside the desktop asks for the keyboard with
     # no time on its request, and the window manager sometimes doesn't give
     # it ("Buggy client sent a _NET_ACTIVE_WINDOW message with a timestamp

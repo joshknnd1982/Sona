@@ -14,7 +14,9 @@
 # well; the two parts don't touch each other's branch or issue; a merge that
 # GitHub refuses at first is tried again, and one it never makes is a
 # failure that hides nothing else; and the programs that the issue says
-# don't pass their own tests can be read from it again.
+# don't pass their own tests can be read from it again. And an email is due
+# (REPORT/alarm) when what is held back changes, and every day while it is
+# Sona itself, NixOS, Linda or Home Manager.
 
 set -u
 
@@ -90,6 +92,7 @@ publish() {
   code=$?
   git checkout --quiet main 2>/dev/null
 }
+alarm() { cat "$scratch/report/alarm"; }
 found() { echo "$1" > "$scratch/report/changed"; echo "What moved" > "$scratch/report/body.md"; }
 # shellcheck disable=SC2016
 held() { printf 'Not everything went in:\n\n' > "$scratch/report/held.md"
@@ -135,6 +138,7 @@ held arrows
 publish programs
 check "something held back: an issue" "$(asked '^issue create --title Held back: newer versions of Sona.s programs ')"
 check "and no pull request" "$(not_asked '^pr ')"
+check "and an email" "$(is "$(alarm)" yes)"
 
 echo 7 > "$scratch/number"
 echo "Held back: newer versions of Sona's programs" > "$scratch/title"
@@ -143,10 +147,21 @@ echo "why, in other words" >> "$scratch/report/held.md"
 publish programs
 check "the same again: the issue is brought up to date" "$(asked '^issue edit 7 ')"
 check "without a comment, and without a second issue" "$(not_asked '^issue (create|comment|close)')"
+check "and without a second email" "$(is "$(alarm)" no)"
+
+for name in nixpkgs linda home-manager "Sona itself does not pass, whatever the versions."; do
+  held arrows "$name"
+  cp "$scratch/report/held.md" "$scratch/body"
+  publish programs
+  check "the same again, but it is $name: an email every day" "$(is "$(not_asked '^issue comment'):$(alarm)" yes:yes)"
+done
+held arrows
+cp "$scratch/report/held.md" "$scratch/body"
 
 held arrows dice
 publish programs
-check "something else held back: a comment says so" "$(is "$(asked '^issue edit 7 '):$(asked '^issue comment 7 ')" yes:yes)"
+check "something else held back: a comment says so, and an email" \
+  "$(is "$(asked '^issue edit 7 '):$(asked '^issue comment 7 '):$(alarm)" yes:yes:yes)"
 
 publish core
 check "the core has an issue of its own" "$(is "$(asked '^issue create --title Held back: newer versions of Sona.s core '):$(not_asked '^issue edit')" yes:yes)"
@@ -155,7 +170,8 @@ rm "$scratch/report/held.md"
 publish core
 check "and leaves the programs' issue alone" "$(is "$code:$(not_asked '^issue (close|edit|comment)')" 0:yes)"
 publish programs
-check "nothing held back any more: the issue is closed" "$(is "$code:$(asked '^issue close 7 ')" 0:yes)"
+check "nothing held back any more: the issue is closed, and no email" \
+  "$(is "$code:$(asked '^issue close 7 '):$(alarm)" 0:yes:no)"
 
 found yes
 for file in $lists; do echo newest > "$file"; done

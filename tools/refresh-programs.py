@@ -947,7 +947,11 @@ class Prover:
                 return Failure(why, culprit=WINDOWS)
             if self.part == "core":
                 self.step("Does a whole Sona build?", BUILD + CORE_BUILDS, 4 * 3600)
-                self.step("Does it start and talk?", BUILD + CORE_TALKS, 2 * 3600)
+                # One after the other: together, on GitHub's small computer,
+                # each makes the other slow, and one that fails ends the
+                # other, which then has lost one of its two tries.
+                for test in CORE_TALKS:
+                    self.step(f"Does it start and talk ({test.removeprefix('.#')})?", BUILD + [test], 2 * 3600)
         except Trouble as e:
             return Failure(str(e))
         except OutOfTime:
