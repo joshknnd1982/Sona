@@ -10,6 +10,20 @@ says.
 December 29, 2026
 -----------------
 
+- Windows drives and sticks (NTFS) that Windows did not close properly now
+  open. Before, Files only said "wrong fs type, bad option, bad superblock".
+  It happens after a stick is pulled out, or when Windows' Fast Startup is
+  on. You can read such a drive, but not change it, so nothing on it can
+  get lost, and Sona says so when you plug it in. To change it again: Sona
+  Manager, Disk Space, Repair, or start Windows and shut it down while
+  holding Shift.
+- Drives from Macs since 2017 (APFS) now open in Files, to read what is on
+  them. Drives with bcachefs, from some Linux computers, open too, to read
+  and write. The others were tried one by one in a test: Windows' drives,
+  older Mac drives, the usual Linux ones, and drives locked with BitLocker
+  or LUKS, which ask for their password. ZFS and RAID storage do not open
+  by themselves. The Sona Manual lists them all: search it for "Files opens
+  drives of other systems".
 - i3 with I38, and nine programs from I38, are no longer in Sona. The
   programs are Password Manager, Notes, Reminders, Clipboard History
   (Super+V), Read Screen Text (Super+O), AI Assistant,

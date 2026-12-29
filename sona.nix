@@ -915,10 +915,46 @@ in
   # mkDefault: one computer can still turn either off. Btrfs too, so
   # Sona Manager's Drives can format a drive inside the computer as Btrfs
   # and open one at every start (December 24, 2026).
-  boot.supportedFilesystems = {
+  #
+  # Mac drives since 2017 (APFS) and bcachefs: the kernel has neither, so
+  # these bring a driver for each. APFS is read only. A driver that nixpkgs
+  # marks as broken for this computer's kernel is left out, so that it never
+  # stops an update. The kernel opens the other kinds by itself: what Files
+  # can open is tried in checks/file-systems-test.py.
+  boot.supportedFilesystems = let
+    driver = name: lib.mkDefault (!(config.boot.kernelPackages.${name}.meta.broken or true));
+  in {
+    apfs = driver "apfs";
+    bcachefs = driver "bcachefs";
     ntfs = lib.mkDefault true;
     exfat = lib.mkDefault true;
     btrfs = lib.mkDefault true;
+  };
+
+  # udisks, which opens and closes drives for Files, takes an open bcachefs
+  # drive for one that is closed (as it did with Btrfs once), so it could not
+  # be ejected.
+  #
+  # And a Windows drive (NTFS) that Windows did not close (a stick pulled out,
+  # Fast Startup) is refused by the kernel's first driver, ntfs3, and udisks
+  # gave up there: "wrong fs type, bad option, bad superblock" (December 29,
+  # 2026). It goes on to the second driver now, which opens it; the options
+  # below keep that read only. sona-desktop says so (closed_badly).
+  #
+  # If the words change upstream, it is built unchanged, and
+  # checks/file-systems-test.py fails.
+  services.udisks2.package = lib.mkDefault (pkgs.udisks.overrideAttrs (old: {
+    postPatch = (old.postPatch or "") + ''
+      substituteInPlace src/udisksmountmonitor.c --replace-warn \
+        'if (g_strcmp0 (fstype, "btrfs") != 0)' \
+        'if (g_strcmp0 (fstype, "btrfs") != 0 && g_strcmp0 (fstype, "bcachefs") != 0)'
+      substituteInPlace src/udiskslinuxfilesystem.c --replace-warn \
+        'if (g_error_matches (error, BD_FS_ERROR, BD_FS_ERROR_UNKNOWN_FS) && *(mount_options_i + 1))' \
+        'if (*(mount_options_i + 1))'
+    '';
+  }));
+  services.udisks2.settings."mount_options.conf".defaults = {
+    "ntfs:ntfs_defaults" = "uid=$UID,gid=$GID,ro";
   };
 
   # ===== Graphics =====

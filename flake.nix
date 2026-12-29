@@ -634,6 +634,67 @@
             };
             testScript = builtins.readFile ./checks/vm-test.py;
           };
+          # Every kind of file system a drive may come with, on a USB stick
+          # plugged into a whole Sona in a virtual machine nobody sees: opened
+          # as Files opens it, by the person, with no password for the computer
+          # (checks/file-systems-test.py). By hand:
+          #     nix build -L .#sona-file-systems-test
+          sona-file-systems-test = nixpkgs.lib.nixos.runTest {
+            name = "sona-file-systems";
+            hostPkgs = nixpkgs.legacyPackages.x86_64-linux;
+            node.specialArgs = sonaArgs;
+            nodes.machine = { pkgs, ... }: {
+              imports = sonaModules {
+                dir = ./.;
+                users = [ "sona" ];
+                modules = [ testMachine ];
+              };
+              virtualisation.memorySize = 4096;
+              virtualisation.cores = 4;
+              virtualisation.diskSize = 8192;
+              # The stick, removable as a real one is; the test makes its file.
+              virtualisation.qemu.options = [
+                "-device qemu-xhci,id=usb"
+                "-drive if=none,id=stick,format=raw,file=stick.img"
+                "-device usb-storage,bus=usb.0,drive=stick,removable=on"
+              ];
+              # What makes the file systems. In a folder of their own, not on
+              # the PATH: what Sona has must be enough to open them.
+              environment.etc."make-file-systems".source = pkgs.buildEnv {
+                name = "make-file-systems";
+                ignoreCollisions = true;
+                paths = with pkgs; [
+                  xfsprogs f2fs-tools jfsutils nilfs-utils udftools apfsprogs hfsprogs hfsutils
+                  bcachefs-tools squashfsTools erofs-utils cdrkit cryptsetup lvm2.bin
+                ];
+                pathsToLink = [ "/bin" ];
+              };
+              # A drive that Windows locked with BitLocker (nothing on Linux
+              # makes one): from cryptsetup's own tests.
+              environment.etc."bitlocker.img".source = pkgs.runCommand "bitlocker.img" { } ''
+                tar xf ${pkgs.cryptsetup.src} --wildcards --strip-components=2 '*/tests/bitlk-images.tar.xz'
+                tar xf bitlk-images.tar.xz bitlk-images/bitlk-aes-xts-128.img
+                cp bitlk-images/bitlk-aes-xts-128.img $out
+              '';
+              environment.systemPackages = [
+                # Run a command as the logged-in person: sona-test-as 'COMMAND'
+                # (sona-vm-test above says more).
+                (pkgs.writeShellScriptBin "sona-test-as" ''
+                  uid=$(id -u sona)
+                  file=$(${pkgs.coreutils}/bin/mktemp /tmp/sona-test-as.XXXXXX)
+                  {
+                    echo "export DISPLAY=:0 XDG_RUNTIME_DIR=/run/user/$uid"
+                    echo "export DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$uid/bus"
+                    echo "rm -f $file"
+                    printf '%s\n' "$1"
+                  } > "$file"
+                  ${pkgs.coreutils}/bin/chown sona "$file"
+                  exec su - sona -c ". $file"
+                '')
+              ];
+            };
+            testScript = builtins.readFile ./checks/file-systems-test.py;
+          };
           # The same, all of it, on Ubuntu's signed kernel, which a computer
           # with Secure Boot has: its drivers for sound, screens and USB
           # sticks are others. (sona-secure-boot-test is for how that starts.)

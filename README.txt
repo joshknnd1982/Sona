@@ -745,14 +745,31 @@ from Sona's boot menu: save the key first, or turn BitLocker off.
 Sona opens Windows' drives (NTFS) and exFAT USB sticks, in Files and in
 the terminal. To check, repair or format one: Sona Manager, Disk Space,
 "Drives: use, check, repair or format". The same window opens a drive
-inside the computer at every start ("Use this drive as it is"). If Windows' drive opens read only, or can't be opened,
-Windows didn't fully shut down (Fast Startup or hibernation). Start
+inside the computer at every start ("Use this drive as it is"). If Windows' drive or an NTFS stick
+can be read but not changed, Windows did not close it: a stick was pulled
+out, or Windows didn't fully shut down (Fast Startup or hibernation). Sona
+says so when you plug it in. For a stick, Repair in the same window. For
+Windows' own drive: start
 Windows and shut it down while holding Shift, or turn Fast Startup off
 for good: Control Panel, Power Options, "Choose what the power buttons
 do", "Change settings that are currently unavailable", then clear "Turn
 on fast startup". Never force such a drive open for writing: Windows
 can lose files. Opening Windows' own drive inside the computer asks for
 your password; that is normal.
+
+Files opens drives of other systems too:
+- From Macs: APFS (Macs since 2017) can be read, not written. So can Mac
+  OS Extended (HFS+) as a Mac makes it; without its journal it can be
+  written too. An APFS drive that the Mac locked with a password (FileVault)
+  can't be opened.
+- From Linux: ext2, ext3, ext4, Btrfs, XFS, F2FS, bcachefs, JFS and NILFS2.
+- From cameras, discs and others: FAT32, UDF, ISO 9660, SquashFS, EROFS and
+  Minix.
+- Locked with a password: BitLocker (Windows) and LUKS (Linux). A window
+  asks for the password. For BitLocker the recovery key works there too.
+- LVM storage opens after your password, as drives inside the computer do.
+ZFS drives and RAID storage from a server or a NAS do not open by
+themselves. With Secure Boot on, APFS and bcachefs do not open.
 
 
 Secure Boot
@@ -1136,7 +1153,7 @@ sessions has "Sona desktop" and "MATE" too.
   longer opens a window by itself. Before you unplug it, press the Menu
   key on it on the Desktop and choose Safely remove; Sona says when it
   can be unplugged. Sticks and drives formatted on Windows (NTFS, exFAT,
-  FAT32) work too.
+  FAT32) or on a Mac (to read) work too.
 - There is no panel. The time: Control+Alt+K. Sound, network, Bluetooth
   and the battery: Sona Manager. Open windows: Alt+Tab (hold Alt, and
   each Tab reads the next window).
