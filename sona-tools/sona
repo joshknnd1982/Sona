@@ -21228,7 +21228,16 @@ def run_gui(update=False, tab=None, fix=None):
                 catalog = self.sw_load(source) if source else []
                 # From GitHub once, when Community is looked at or something
                 # is searched for; the copy kept from before until then.
-                self.comm_read(download=(view == "community" or online) and not self.comm_fresh)
+                # A search doesn't wait long for it: without the internet
+                # that can take a minute.
+                fetch = (view == "community" or online) and not self.comm_fresh
+                if fetch and words:
+                    self.comm_read()
+                    t = threading.Thread(target=self.comm_read, args=(True,), daemon=True)
+                    t.start()
+                    t.join(self.COMM_WAIT)
+                else:
+                    self.comm_read(download=fetch)
                 community = community_rows(self.comm_catalog, self.comm_have) \
                     if self.comm_catalog else []
                 found = self.sw_found_online if words else []
@@ -21259,6 +21268,11 @@ def run_gui(update=False, tab=None, fix=None):
                     GLib.idle_add(lambda: self.sw_refill(**again) and False)
             if ready and not (online and words):
                 self.background(fn, done)
+                if view == "community" and not self.comm_fresh and announce:
+                    # Said only when it takes a while.
+                    GLib.timeout_add(1500, lambda: gen == self.sw_gen and not self.comm_fresh
+                                     and self.say("Reading the list of community programs.")
+                                     and False)
                 return
             if not self.free():
                 return
@@ -21658,6 +21672,9 @@ def run_gui(update=False, tab=None, fix=None):
         # Programs made by people in Sona's community (sona_community.py):
         # installed for this person only, never checked
         # by the Sona team, and plainly labelled so on every line.
+
+        # How long a search waits for the list from GitHub, in seconds.
+        COMM_WAIT = 5
 
         def comm_read(self, download=False):
             """(In the background.) The list of community programs, and which

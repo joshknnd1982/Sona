@@ -19,6 +19,8 @@ a hidden display:
 - Advanced opens on its list, and shows what is included with Sona;
 - Alt+L, Alt+N and Alt+P go to the search box, and Control+J finds the page
   by "app store";
+- when Sona Community's list doesn't come (a server that never answers), a
+  search goes on without it after a few seconds;
 - nothing is installed: no key that installs, removes or tries is pressed.
 
     env -u DISPLAY -u WAYLAND_DISPLAY dbus-run-session -- \\
@@ -41,6 +43,7 @@ import json
 import os
 import shutil
 import signal
+import socket
 import subprocess
 import sys
 import time
@@ -445,6 +448,23 @@ try:
     check(goes(SEARCH), "Control+J, app store, finds Get Software", "\n".join(focus_lines()[-3:]))
 
     check(manager.poll() is None, "Sona Manager is still running")
+    stop(manager)
+
+    # ----- a search while Sona Community's list doesn't come -----
+    silent = socket.create_server(("127.0.0.1", 0))
+    env["SONA_COMMUNITY_URL"] = f"http://127.0.0.1:{silent.getsockname()[1]}"
+    n = len(focus_lines())
+    manager = open_manager()
+    check(wait(lambda: len(focus_lines()) > n and here() == SEARCH, 40), "Sona Manager opens again",
+          last_focus())
+    activate()
+    typed("zz-test-mail")
+    began = time.monotonic()
+    key("Return")
+    got = wait(lambda: here().startswith("zz-test-mail: "), 40)
+    took = time.monotonic() - began
+    check(got and took < 15, "a search doesn't wait long for a server that never answers",
+          f"{took:.0f} seconds, {last_focus()}")
     errors = [line for line in log().splitlines() if "Traceback" in line]
     check(not errors, "no errors in Sona Manager's output", log()[-2500:])
 finally:
