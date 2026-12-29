@@ -145,7 +145,6 @@ let
     dectalk-pc = recipe ./dectalk-pc.nix;
     fenrir = recipe ./fenrir.nix;
     freight-fate = teamPrograms.freight-fate;
-    i38 = recipe ./i38.nix;
     lindeck-classic = recipe ./lindeck-classic.nix;
     mega-city = recipe ./mega-city.nix;
     open-world = p.open-world;
@@ -165,7 +164,6 @@ let
       (heard "dectalk" [ "dectalk:11025=sh -c '${recipes.dectalk}/say -fo stdout:raw -a \"${sentence}\" > {out}'" ])
     ];
     dectalk-pc = [ c.dectalk-pc ];
-    i38 = [ c.i38-tools c.i38-background c.i38-ocr p.sona-i3-test ];
     lindeck-classic = [ p.sona-lindeck-test ];
     teamtalk = [ p.sona-teamtalk-test ];
     teamtalk-sdk = [ c.teamtalk-bot ];

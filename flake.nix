@@ -424,7 +424,7 @@
           inherit (systemWithPrograms [ ]) pkgs config;
           # (KDE apart: newest-programs.nix says why.)
           everyDesktop = ((systemWithPrograms [ ]).extendModules {
-            modules = [ { sona.desktopChoice = lib.mkForce { desktops = [ "sona" "mate" "i3" "lindeck" ]; }; } ];
+            modules = [ { sona.desktopChoice = lib.mkForce { desktops = [ "sona" "mate" "lindeck" ]; }; } ];
           }).config;
           inherit (self.lib) teamPrograms;
           packages = self.packages.x86_64-linux;
@@ -752,71 +752,6 @@
               ];
             };
             testScript = builtins.readFile ./checks/desktop-switch-test.py;
-          };
-          # Sona with i3 and I38 chosen by the person who logs in, in a
-          # virtual machine nobody sees: it must log in to i3 with I38's
-          # settings made, and Linda must run there and speak
-          # (checks/i3-test.py). By hand:
-          #     nix build -L .#sona-i3-test
-          sona-i3-test = nixpkgs.lib.nixos.runTest {
-            name = "sona-i3-starts-and-talks";
-            hostPkgs = nixpkgs.legacyPackages.x86_64-linux;
-            node.specialArgs = sonaArgs;
-            nodes.machine = { pkgs, ... }: {
-              imports = sonaModules {
-                dir = ./.;
-                users = [ "sona" ];
-                modules = [
-                  testMachine
-                  # i3 installed next to the Sona desktop, and chosen by the
-                  # person (Sona Manager, Desktops; desktops.nix).
-                  {
-                    sona.desktopChoice = lib.mkForce { desktops = [ "sona" "i3" ]; };
-                    systemd.tmpfiles.rules = [
-                      "d /home/sona/.config 0755 sona users -"
-                      "d /home/sona/.config/sona 0755 sona users -"
-                      "f+ /home/sona/.config/sona/desktop 0644 sona users - i3"
-                    ];
-                  }
-                ];
-              };
-              virtualisation.memorySize = 4096;
-              virtualisation.cores = 4;
-              virtualisation.diskSize = 8192;
-              # A sound card that leads nowhere, so sound is set up as on a
-              # real computer and what is played can be recorded.
-              virtualisation.qemu.options = [
-                "-audiodev none,id=nowhere"
-                "-device intel-hda"
-                "-device hda-output,audiodev=nowhere"
-                # Somewhere to plug a USB stick in, while the test runs.
-                "-device qemu-xhci,id=usb"
-              ];
-              environment.systemPackages = [
-                # Run a command as the logged-in person, inside their
-                # desktop: sona-test-as 'COMMAND'
-                # The command goes through a file, so that quotes in it
-                # stay as they are, and "su -" gives it the person's own
-                # surroundings and nothing of the administrator's.
-                (pkgs.writeShellScriptBin "sona-test-as" ''
-                  uid=$(id -u sona)
-                  file=$(${pkgs.coreutils}/bin/mktemp /tmp/sona-test-as.XXXXXX)
-                  {
-                    echo "export DISPLAY=:0 XDG_RUNTIME_DIR=/run/user/$uid"
-                    echo "export DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$uid/bus"
-                    echo "rm -f $file"
-                    printf '%s\n' "$1"
-                  } > "$file"
-                  ${pkgs.coreutils}/bin/chown sona "$file"
-                  exec su - sona -c ". $file"
-                '')
-                # How loud a recording is, as one number: 0 is silence.
-                (pkgs.writeShellScriptBin "sona-test-loudness" ''
-                  ${pkgs.sox}/bin/sox "$1" -n stat 2>&1 | ${pkgs.gawk}/bin/awk '/RMS +amplitude/ { print $3 }'
-                '')
-              ];
-            };
-            testScript = builtins.readFile ./checks/i3-test.py;
           };
           # Sona with LinDeck Classic chosen by the person who logs in, in a
           # virtual machine nobody sees: it must log in to LinDeck, start
@@ -2247,7 +2182,8 @@
           deskSona = desk { desktops = [ "sona" ]; };
           deskMate = desk { desktops = [ "mate" ]; };
           deskKde = desk { desktops = [ "kde" ]; };
-          deskI3 = desk { desktops = [ "i3" ]; };
+          # (i3 with I38 is no longer there: the Sona desktop takes its place.)
+          deskI3 = desk { desktops = [ "i3" "kde" ]; };
           deskLindeck = desk { desktops = [ "lindeck" ]; };
           lindeckEtc = deskLindeck.environment.etc;
           deskKidsCfg = made ./. { sona.desktopChoice = { desktops = [ "kde" ]; start = "kde"; }; sona.kids.users = [ "sona" ]; };
@@ -2280,13 +2216,9 @@
                 && !builtins.elem "marco" (namesIn deskKde)
                 && builtins.elem "linda" (namesIn deskKde))
               "KDE alone does not start KDE with Linda's key service, or still has MATE";
-            assert lib.assertMsg (builtins.elem "i3" (namesIn deskI3)
-                && builtins.elem "i38" (namesIn deskI3)
-                && builtins.elem "caja-with-extensions" (namesIn deskI3)
-                && !deskI3.services.xserver.desktopManager.mate.enable
-                && !builtins.elem "sxhkd" (namesIn deskI3)
+            assert lib.assertMsg (deskI3.sona.desktops.installed == [ "sona" "kde" ]
                 && deskI3.services.displayManager.defaultSession == "sona")
-              "i3 alone is missing i3, I38 or the MATE programs, or has the others' sessions";
+              "Someone who had chosen i3 does not get the Sona desktop in its place";
             assert lib.assertMsg (builtins.elem "lindeck-classic" (namesIn deskLindeck)
                 && !builtins.elem "lindeck-classic" (namesIn deskNone)
                 && !deskLindeck.services.xserver.desktopManager.mate.enable
@@ -2748,9 +2680,6 @@
                 python3 ${./checks/shell-completion-test.py} ${sonaTestRoot}
               # Talking text-console repair menu (checks/repair-menu-test.py).
               python3 ${./checks/repair-menu-test.py} ${sonaTestRoot}
-              # The start of i3 with I38: I38's settings at the first log in, without
-              # the Orca entry I38's setup writes (checks/i3-session-test.py).
-              python3 ${./checks/i3-session-test.py} ${sonaTestRoot}
               # Sound helpers in Sona Manager (checks/sound-helpers-test.py).
               python3 ${./checks/sound-helpers-test.py} ${sonaTestRoot}
               # Microphone effects in a private PipeWire with made-up
@@ -3118,8 +3047,6 @@
               cp -rL /etc/. $t/etc/ || true
               printf 'ID=nixos\nNAME=NixOS\n' > $t/etc/os-release
               export HOME=$t/home
-              # Real programs that only change the test's own home folder.
-              export SONA_TEST_EXTRA_PATH=${pkgs.gnupg}/bin
               ${pkgs.bubblewrap}/bin/bwrap --dev-bind / / --bind $t/etc /etc -- \
                 ${pkgs.dbus}/bin/dbus-run-session --config-file=${pkgs.dbus}/share/dbus-1/session.conf -- \
                 ${python}/bin/python3 ${./checks/manager-no-terminal-test.py} $t/tree \
@@ -3188,81 +3115,23 @@
               ${pkgs.xdotool}/bin/xdotool $TMPDIR/t wm=${pkgs.marco}/bin/marco
             touch $out
           '';
-          # Storm Dragon's Clipboard History (Super+V, i38-background.nix)
-          # starts what keeps the clipboard and shows its list, under Marco
-          # (the list hides when it loses the keyboard), on a hidden display
-          # with a session bus of its own, no accessibility bus and
-          # no speech (checks/i38-tools-test.py); and Game Controller
-          # Battery says there is none, to a stand-in spd-say.
-          i38-background =
-            let tools = pkgs.callPackage ./i38-background.nix { };
-            in pkgs.runCommand "sona-i38-background-check" {
+          # The Magic Wormhole window opens, and sends and receives through
+          # a stand-in wormhole, on a hidden display, with no network and no
+          # accessibility bus (checks/magic-wormhole-window-test.py).
+          magic-wormhole-window =
+            let window = pkgs.callPackage ./magic-wormhole-window.nix { };
+            in pkgs.runCommand "sona-magic-wormhole-window-check" {
               nativeBuildInputs = [ pkgs.dbus ];
-              XDG_DATA_DIRS = "${pkgs.adwaita-icon-theme}/share:${pkgs.hicolor-icon-theme}/share:${pkgs.gtk3}/share/gsettings-schemas/${pkgs.gtk3.name}:${pkgs.marco}/share/gsettings-schemas/${pkgs.marco.name}:${pkgs.gsettings-desktop-schemas}/share/gsettings-schemas/${pkgs.gsettings-desktop-schemas.name}:${pkgs.mate-desktop}/share/gsettings-schemas/${pkgs.mate-desktop.name}";
-            } ''
-              mkdir -p $TMPDIR/t $TMPDIR/c/bin
-              dbus-run-session --config-file=${pkgs.dbus}/share/dbus-1/session.conf -- \
-                ${pkgs.python3.withPackages (ps: [ ps.xlib ])}/bin/python3 \
-                ${./checks/i38-tools-test.py} ${pkgs.xvfb}/bin/Xvfb $TMPDIR/t \
-                wm=${pkgs.marco}/bin/marco ${tools}/bin/i38-clipboard-history="Clipboard History"
-              printf '#!%s\necho "$*" >> %s\n' ${pkgs.runtimeShell} $TMPDIR/c/said > $TMPDIR/c/bin/spd-say
-              chmod 755 $TMPDIR/c/bin/spd-say
-              PATH=$TMPDIR/c/bin:$PATH ${tools}/bin/i38-controller-battery
-              grep -q "Battery not found" $TMPDIR/c/said
-              for f in ${tools}/etc/xdg/autostart/*.desktop; do
-                grep -q '^X-Sona-Autostart-enabled=false$' $f
-              done
-              touch $out
-            '';
-          # Storm Dragon's I38 programs that everyone gets (i38-tools.nix):
-          # each starts, opens its window and stays open (Password Manager
-          # its first question, which has no title), on a hidden display
-          # with a session bus of its own, no accessibility bus, no sound
-          # server and no speech (checks/i38-tools-test.py). And Reminders'
-          # remind starts in the background once, and only with reminders.
-          i38-tools =
-            let tools = pkgs.callPackage ./i38-tools.nix { };
-            in pkgs.runCommand "sona-i38-tools-check" {
-              nativeBuildInputs = [ pkgs.dbus ];
+              GI_TYPELIB_PATH = lib.concatMapStringsSep ":" (x: "${x}/lib/girepository-1.0")
+                [ pkgs.gtk3 pkgs.pango.out pkgs.gdk-pixbuf pkgs.at-spi2-core pkgs.harfbuzz pkgs.glib.out pkgs.gobject-introspection ];
               XDG_DATA_DIRS = "${pkgs.adwaita-icon-theme}/share:${pkgs.hicolor-icon-theme}/share:${pkgs.gtk3}/share/gsettings-schemas/${pkgs.gtk3.name}:${pkgs.gsettings-desktop-schemas}/share/gsettings-schemas/${pkgs.gsettings-desktop-schemas.name}";
             } ''
               mkdir -p $TMPDIR/t
               dbus-run-session --config-file=${pkgs.dbus}/share/dbus-1/session.conf -- \
-                ${pkgs.python3.withPackages (ps: [ ps.xlib ])}/bin/python3 \
-                ${./checks/i38-tools-test.py} ${pkgs.xvfb}/bin/Xvfb $TMPDIR/t \
-                ${tools}/bin/i38-notes="I38 Notes" \
-                ${tools}/bin/i38-passwords="(no title)" \
-                ${tools}/bin/i38-reminders="Reminders" \
-                ${tools}/bin/i38-ai-assistant="AI Assistant" \
-                ${tools}/bin/i38-desktop-shortcut="Create Desktop Shortcut" \
-                ${tools}/bin/i38-record-video="I38"
-              # What says your reminders: nothing without ~/.reminders; with
-              # it, remind waits in the background, and only once.
-              export HOME=$TMPDIR/r; mkdir -p $HOME
-              ${tools}/bin/i38-reminders-daemon
-              echo 'REM Jan 1 2099 AT 9:00 MSG A test reminder' > $HOME/.reminders
-              ${tools}/bin/i38-reminders-daemon & first=$!
-              sleep 3
-              kill -0 $first
-              timeout 10 ${tools}/bin/i38-reminders-daemon
-              kill $first
-              touch $out
-            '';
-          # Storm Dragon's Read Screen Text (Super+O, i38-ocr.nix) says the
-          # words of a window on a hidden display, to a stand-in spd-say,
-          # and puts them on the clipboard (checks/i38-ocr-test.py).
-          i38-ocr =
-            let ocr = pkgs.callPackage ./i38-ocr.nix { };
-            in pkgs.runCommand "sona-i38-ocr-check" {
-              nativeBuildInputs = [ pkgs.dbus pkgs.xclip ];
-              GI_TYPELIB_PATH = lib.concatMapStringsSep ":" (x: "${x}/lib/girepository-1.0")
-                [ pkgs.gtk3 pkgs.pango.out pkgs.gdk-pixbuf pkgs.atk pkgs.harfbuzz pkgs.glib.out pkgs.gobject-introspection ];
-              FONTCONFIG_FILE = pkgs.makeFontsConf { fontDirectories = [ pkgs.dejavu_fonts ]; };
-            } ''
-              mkdir -p $TMPDIR/t
-              dbus-run-session --config-file=${pkgs.dbus}/share/dbus-1/session.conf -- \
                 ${pkgs.python3.withPackages (ps: [ ps.pygobject3 ])}/bin/python3 \
-                ${./checks/i38-ocr-test.py} ${pkgs.xvfb}/bin/Xvfb ${ocr}/bin/i38-ocr $TMPDIR/t
+                ${./checks/magic-wormhole-window-test.py} ${pkgs.xvfb}/bin/Xvfb \
+                ${./magic-wormhole-window/wormhole.py} ${window}/bin/magic-wormhole-window \
+                ${pkgs.xdotool}/bin/xdotool $TMPDIR/t
               touch $out
             '';
           # Sona's TeamTalk bot (the teamtalk-bot folder: StreamerBot, run by
