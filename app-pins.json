@@ -152,8 +152,8 @@
     }
   },
   "from": {
-    "lastModified": 1798495681,
-    "rev": "2c15b33fb0afd35cd7892d3cd43e43cd86c38485"
+    "lastModified": 1798573074,
+    "rev": "7cbfec8ee094887a5aa15e9c8c366b5bec7b1bfc"
   },
   "inputs": {
     "audiovault-desktop": {
@@ -320,11 +320,11 @@
   },
   "programs": {
     "antigravity-cli": {
-      "rev": "1.6.5-6454823827144704",
+      "rev": "1.6.6-4992065071874048",
       "set": {
-        "build": "6454823827144704",
-        "hash": "sha256-VP9gAE/ujyU49rc+VluRMjPwOdZDquoVyvZKB72Mraw=",
-        "version": "1.6.5"
+        "build": "4992065071874048",
+        "hash": "sha256-eXabP7RrU99CZjQW3+TK9yNua2t/Nr0pwQQQ5/TH5mQ=",
+        "version": "1.6.6"
       }
     },
     "arrow-shooter": {
@@ -441,6 +441,13 @@
           ]
         },
         "version": "2.1.358"
+      }
+    },
+    "claude-desktop": {
+      "rev": "20.3155.2",
+      "set": {
+        "hash": "sha256-6ZmRvvOIW1AjfAq9ZSWdLFAfHU+GY478cIMg8OnbzdA=",
+        "version": "20.3155.2"
       }
     },
     "codex": {
