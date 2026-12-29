@@ -129,7 +129,7 @@ with tempfile.TemporaryDirectory() as tmp, \
 
 waiting = [(["hello b"], "Sona Community has a newer version of hello.", False)]
 said = waiting[0][1]
-backend = Mock(waits_for_you=Mock(return_value=waiting))
+backend = Mock(waits_for_you=Mock(return_value=waiting), what_moved=Mock(return_value={}))
 with patch.dict(manager, {"backend": backend}), tempfile.TemporaryDirectory() as tmp:
     with patch.dict(manager, {"WAITS_TOLD": str(Path(tmp) / "told"), "toast": Mock(return_value=True)}):
         def told():

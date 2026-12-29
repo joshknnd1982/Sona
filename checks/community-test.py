@@ -329,6 +329,14 @@ entry2, _ = C.make_entry("pat/hello-talk", "hello-talk", "Says hello", "Pat", "v
                          lambda s: None)
 check("submit: a branch or tag gives that commit", entry2["source"]["rev"] == "b" * 40)
 
+# An update of a program that the catalog has keeps the recipe it has there.
+in_catalog = os.path.join(CAT, "programs", "hello-talk.json")
+for owner, wanted in (("pat", {"kind": "catalog"}), ("someone-else", {"kind": "package.nix"})):
+    write(in_catalog, {**entry, "source": {**entry["source"], "owner": owner}, "recipe": {"kind": "catalog"}})
+    again, _ = C.make_entry("https://github.com/pat/hello-talk", "hello-talk", "x", "Pat", "", lambda s: None)
+    check(f"submit: the recipe, when the catalog has the program from {owner}", again["recipe"] == wanted, again)
+os.remove(in_catalog)
+
 os.remove(os.path.join(repo, "LICENSE"))
 try:
     C.make_entry("https://github.com/pat/hello-talk", "hello-talk", "x", "Pat", "", lambda s: None)

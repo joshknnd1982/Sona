@@ -256,12 +256,6 @@ let
   # soundpack support (the sona-mud folder).
   steam-audio = pkgs.callPackage ./steam-audio.nix { };
   sona-mud-app = pkgs.callPackage "${sonaApps.sona-mud}/package.nix" { inherit steam-audio; };
-  # Carol's programs (the carol folder): Story Shelf, to write, read aloud and publish stories; and Purple
-  # Desserts, three games in one window.
-  carolApps = pkgs.callPackage ./carol.nix { inherit sonaApps; };
-  storyshelf-app = carolApps.storyshelf;
-  purple-desserts-game = carolApps.purple-desserts;
-
   # Josh's audio game, from its own GitHub. To bring new versions in:
   #     tools/update-open-world.sh (open-world.nix says why it is built here)
   open-world-game = pkgs.callPackage ./open-world.nix { };
@@ -1185,9 +1179,6 @@ in
     sona-studio-app
     steam-audio
     sona-mud-app
-    # (Carol's programs are left out until she has given them a license;
-    # see carol/LICENSE-PENDING.txt. They are quick to make on each
-    # computer.)
     open-world-game
     space-battles-game
     tuxtype-accessible
@@ -1277,10 +1268,6 @@ in
   ++ lib.optional (have "open-world") open-world-game
   # Chase's audio space combat game, Space Battles.
   ++ lib.optional (have "space-battles") space-battles-game
-  # Carol's programs (the carol folder): Purple Desserts
-  # in Games, Story Shelf in Office (removable).
-  ++ lib.optional (have "storyshelf") storyshelf-app
-  ++ lib.optional (have "purple-desserts") purple-desserts-game
   # Opening a Windows program in the file manager runs it with Wine.
   ++ lib.optional (have "wine") wine-open
   # Cloud storage (Google Drive, OneDrive, Dropbox...) for Sona Manager's

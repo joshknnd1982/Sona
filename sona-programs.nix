@@ -28,8 +28,7 @@
 # files that install it (sona.nix, sona-desktop.nix, sona-tools.nix,
 # home.nix) look at. Something else of Sona's can keep a program that its
 # person removed, when it cannot work without it: sona.programs.ID.neededBy
-# (Sona Kids keeps Purple Desserts while a kids account's Memory Match
-# tile needs it). /etc/sona/programs.json lists the catalog (and any other
+# (Orca Bridge keeps Orca). /etc/sona/programs.json lists the catalog (and any other
 # removed package names) with each program's state, for Sona Manager.
 
 { config, lib, pkgs, ... }:
@@ -62,6 +61,12 @@ let
     mb = 0;
   }) teamSoftware;
   ids = map (e: e.id) entries;
+  # Programs that left Sona for Sona Community (their names are the same
+  # there). A computer that had one isn't left wondering: Sona Manager says
+  # once where it is now, and "sona add ID" says it too. data: the folder in
+  # ~/.local/share of a program that came with every Sona, which says that
+  # this person used it.
+  moved = builtins.fromJSON (builtins.readFile ./team-software/moved-to-community.json);
 
   choice = config.sona.programChoice;
   base = choice.base or "full";
@@ -93,7 +98,7 @@ let
     ) xs;
 
   extraRemoved = lib.filter (r:
-    !lib.any (e: e.id == r || builtins.elem r e.commands) entries
+    !(moved ? ${r}) && !lib.any (e: e.id == r || builtins.elem r e.commands) entries
   ) rawRemoved;
 
   # Said by a key or a menu entry whose program was uninstalled:
@@ -195,7 +200,7 @@ in
       # whether it is installed now, whether its person removed it, and
       # what keeps it.
       environment.etc."sona/programs.json".text = builtins.toJSON {
-        inherit base;
+        inherit base moved;
         removed = rawRemoved;
         added = rawAdded;
         programs = map (e: {
