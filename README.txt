@@ -1439,9 +1439,13 @@ Software, Programming, Claude Desktop, or type sona add claude-desktop. It
 is then in the menu under Programming as Claude, or type claude-desktop.
 
 - Signing in: Get started, then Continue with email or Continue with
-  Google. Google's page opens in your web browser. When the browser asks
-  whether to open Claude, allow it. If nothing brings you back to the app,
-  use Continue with email.
+  Google. Google's page opens in your web browser. When you are done there,
+  the browser asks "Open Claude?". That question starts on Cancel, so press
+  Tab for Open Claude, and then Enter. The app comes to the front by itself.
+  If the button Open Claude in the page does nothing, press Tab, Shift+Tab
+  and then Enter on it: after the first time, the browser waits for a real
+  key in the page. If you still don't get back to the app, use Continue with
+  email.
 - Its window reads like a web page: Linda+Space switches between reading
   and typing, and H, B and F go to the next heading, button and field.
 - F10 opens its menu, Control+comma its settings (once you are signed in).

@@ -2079,6 +2079,28 @@ a virtual machine.
   ("Couldn't connect to Claude"). Then a build, which has no internet, can
   still test its window, its menu and its keyring with Linda
   (checks/claude-desktop-test.py).
+- Links that open a program (claude://, and what a web browser hands over
+  after signing in) go through "gio open" on the Sona desktop, because
+  sona-session answers to the name org.gnome.SessionManager. GIO knows only
+  what is in a mimeinfo.cache. "xdg-mime query default" also reads the menu
+  entries themselves, so it said yes while every link was refused ("The
+  specified location is not supported", in the journal). Programs of the
+  system are in the list. One that is installed another way, such as with
+  "nix profile", needs update-desktop-database for the folder of its menu
+  entry, and the whole path of its program in the Exec line. GIO leaves out
+  an entry whose program is not on the PATH of the one who asks, and Claude
+  Desktop gives the web browser it opens a short PATH: the folders of the
+  system, not the person's own profile. From the menu all was well. Ask with
+  the PATH of that browser: "gio mime x-scheme-handler/NAME".
+- Test such a way back from its real beginning: press the button in the app,
+  let the app open the browser, and follow the link from there. Two shorter
+  tests passed (a link on a bare hidden display, and a browser that was
+  started on its own), and the person was told it should work when it did not.
+- A page in Brave may open another program once. After that it waits for a
+  real key or click in the page. Linda's Enter in reading mode presses a
+  button without one, so the second time nothing happens, and nothing is
+  said. Tab and Shift+Tab first, or typing mode, and the question comes
+  again.
 
 ## 12. Working with other AI helpers
 

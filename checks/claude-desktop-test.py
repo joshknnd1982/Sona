@@ -99,6 +99,19 @@ def from_the_menu():
     background("gtk-launch com.anthropic.Claude")
 
 
+# The app gives the web browser it opens a shorter search path than the menu
+# has. A menu entry whose program is not in one of these folders does not
+# count for that browser, and then signing in never comes back to the app.
+BROWSER_PATH = ("/usr/bin:/bin:/usr/sbin:/sbin:/snap/bin:"
+                "/run/current-system/sw/bin:/run/current-system/profile/bin")
+
+
+def from_the_browser():
+    """A link of the app's own, as the web browser that the app opened hands
+    it over. After signing in with Google, such a link leads back to the app."""
+    background(f"env PATH={BROWSER_PATH} xdg-open claude://claude.ai/new")
+
+
 # ===================================================================
 
 start_all()
@@ -154,9 +167,13 @@ step("Alt+F4: the desktop", ["alt-f4"], "Desktop")
 time.sleep(2)
 result("The window is gone, and the app stays ready", not windows() and main_process()[0] == first,
        f"windows: {windows() or 'none'}; process {first}, now {main_process()[0]}")
-step("From the menu again: the window is back", from_the_menu, "Claude", "document", timeout=30)
-result("It is the same app, not a second one", main_process()[0] == first and windows() == "Claude",
-       f"windows: {windows() or 'none'}; process {first}, now {main_process()[0]}")
+for way, do in (("From the menu again", from_the_menu), ("From the web browser, by a link", from_the_browser)):
+    step(f"{way}: the window is back", do, "Claude", "document", timeout=30)
+    result("It is the same app, not a second one", main_process()[0] == first and windows() == "Claude",
+           f"windows: {windows() or 'none'}; process {first}, now {main_process()[0]}")
+    if do == from_the_menu:
+        press("alt-f4")
+        time.sleep(3)
 
 # It stays that way: for a minute more, with keys now and then.
 silent = 0
