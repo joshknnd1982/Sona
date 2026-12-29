@@ -1779,6 +1779,49 @@
               };
               testScript = builtins.readFile ./checks/telegram-keys-test.py;
             };
+          # Claude Desktop, for those who add it, by keyboard while Linda runs,
+          # in a virtual machine nobody sees (checks/claude-desktop-test.py):
+          # Linda reads its window and its menu, and neither of the two
+          # crashes. A build has no internet, so it sees nothing of Chat and
+          # Claude Code. Not run by GitHub.
+          sona-claude-desktop-test = nixpkgs.lib.nixos.runTest {
+            name = "sona-claude-desktop-with-linda";
+            hostPkgs = nixpkgs.legacyPackages.x86_64-linux;
+            node.specialArgs = sonaArgs;
+            nodes.machine = { pkgs, ... }: {
+              imports = sonaModules {
+                dir = ./.;
+                users = [ "sona" ];
+                modules = [ testMachine ];
+              };
+              sona.programChoice = { base = "full"; removed = [ ]; added = [ "claude-desktop" ]; };
+              virtualisation.memorySize = 3072;
+              virtualisation.cores = 4;
+              virtualisation.diskSize = 8192;
+              # A sound card that leads nowhere.
+              virtualisation.qemu.options = [
+                "-audiodev none,id=nowhere"
+                "-device intel-hda"
+                "-device hda-duplex,audiodev=nowhere"
+              ];
+              environment.systemPackages = [
+                (pkgs.writeShellScriptBin "sona-test-as" ''
+                  uid=$(id -u sona)
+                  file=$(${pkgs.coreutils}/bin/mktemp /tmp/sona-test-as.XXXXXX)
+                  {
+                    echo "export DISPLAY=:0 XDG_RUNTIME_DIR=/run/user/$uid"
+                    echo "export DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$uid/bus"
+                    echo "export XDG_CURRENT_DESKTOP=Sona DESKTOP_SESSION=sona"
+                    echo "rm -f $file"
+                    printf '%s\n' "$1"
+                  } > "$file"
+                  ${pkgs.coreutils}/bin/chown sona "$file"
+                  exec su - sona -c ". $file"
+                '')
+              ];
+            };
+            testScript = builtins.readFile ./checks/claude-desktop-test.py;
+          };
           # Sona MUD's keys, typed on the keyboard of a virtual machine nobody
           # sees while Linda runs (checks/mud-keys-test.py): Control+Left and
           # Right move by word in the command box and Linda reads the word,
@@ -2038,6 +2081,8 @@
           codex = pkgs.callPackage ./codex.nix { };
           codex-acp = pkgs.callPackage ./codex-acp.nix { };
           antigravity-cli = pkgs.antigravity-cli;
+          # Claude Desktop (optional; program-versions.json).
+          claude-desktop = pkgs.callPackage ./claude-desktop.nix { };
           # Sona's web browser (program-versions.json, in sona.nix).
           brave = pkgs.brave;
           virtual-cables = pkgs.callPackage "${sonaApps.virtual-cables}/package.nix" { };

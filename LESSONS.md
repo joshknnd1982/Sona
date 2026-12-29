@@ -2063,6 +2063,22 @@ a virtual machine.
 - Of all water coolings that Linux knows, only the Leakshield by Aqua
   Computer tells how full its tank is. Its driver shows that among the fans,
   beside the pressure and the flow ("Reservoir Filled [ml]").
+- Programs made with Electron or Chromium choose where to keep their secrets
+  by the name of the desktop. Claude Desktop does not know "Sona", so it kept
+  them unlocked although the keyring was there, and said so only in its own
+  log ("session will not persist; app secrets fall back to plaintext"). With
+  --password-store=gnome-libsecret it uses the keyring (claude-desktop.nix).
+  Look into the log of such a program before you offer it. Only Claude Desktop
+  was tried.
+- Such a program puts what is in its window on the accessibility bus once
+  somebody asks for more than names. A small test program that never did found
+  only the title of Claude Desktop's window, and its text was already written
+  down as "not readable". Linda read all of it. Judge a window with the real
+  screen reader, in a hidden virtual machine.
+- A program that needs the internet often shows a page of its own without it
+  ("Couldn't connect to Claude"). Then a build, which has no internet, can
+  still test its window, its menu and its keyring with Linda
+  (checks/claude-desktop-test.py).
 
 ## 12. Working with other AI helpers
 

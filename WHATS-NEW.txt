@@ -10,6 +10,18 @@ says.
 December 28, 2026
 -----------------
 
+- Claude Desktop can be added if you want it. It is Anthropic's own app for
+  Claude, with Chat and Claude Code in one window, and it is a beta. Nothing
+  changes unless you add it. Every Sona computer had it for two days early
+  in December, and it was taken out because it was unstable with a screen
+  reader. This is a newer version. In a test, Linda read its first page, the
+  sign-in page and the menu, and typing worked. What comes after signing in
+  was not tried yet, so please tell us how it goes for you. Cowork, its part
+  for long tasks, doesn't work on Sona. To add it: Sona Manager, All
+  Software, Programming, Claude Desktop. It is then in the menu as Claude.
+  To take it off: Sona Manager, Installed Programs. Claude Chat and the
+  Claude Code Window are made for screen readers, and they stay as they are.
+  The Sona Manual says more, under "Claude Desktop".
 - The programs you add yourself now come in their newest version. Before,
   a program from All Software stayed for up to half a year at the version
   it had when NixOS made its release: OBS Studio was at 32.2.2 while 33.0.3

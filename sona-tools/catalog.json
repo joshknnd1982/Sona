@@ -193,6 +193,19 @@
     "with": "The Grok Window goes, and OpenCode with it."
   },
   {
+    "about": "Anthropic's own app for its AI: help with programming in Claude Code, and Chat, in one window. It is a beta. Claude Chat and the Claude Code Window, which come with Sona, are made for screen readers",
+    "by": "",
+    "commands": [
+      "claude-desktop"
+    ],
+    "id": "claude-desktop",
+    "mb": 700,
+    "minimal": false,
+    "name": "Claude Desktop",
+    "optional": true,
+    "with": "Its settings stay in .config/Claude in your home folder. Claude Code, Claude Chat and the Claude Code Window stay."
+  },
+  {
     "about": "the email program made for screen readers",
     "by": "Chase",
     "commands": [

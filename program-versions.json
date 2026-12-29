@@ -24,6 +24,11 @@
     "version": "1.101.68",
     "hash": "sha256-tCzUSlAAXEuul3nOY3YFEzZyLaPeBnL7UmDZxHKgyyU="
   },
+  "claude-desktop": {
+    "from": "claude-desktop",
+    "version": "20.3155.2",
+    "hash": "sha256-6ZmRvvOIW1AjfAq9ZSWdLFAfHU+GY478cIMg8OnbzdA="
+  },
   "codex": {
     "from": "releases",
     "repo": "sona-linux/codex-releases",

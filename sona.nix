@@ -743,7 +743,7 @@ in
     # Brave, Sona's web browser, the newest version, with NixOS's own recipe.
     # Its mends are nearly all for security, and NixOS has them some days
     # later; most computers then had them with the next weekly Sona. This is
-    # the package that Brave makes for Debian and Ubuntu (newest_brave in
+    # the package that Brave makes for Debian and Ubuntu (newest_in_list in
     # tools/refresh-programs.py).
     # When NixOS has the same version, NixOS's it is: its store has that one
     # ready-built. The fingerprint has to be the same, too: the refresh asks
@@ -1388,6 +1388,8 @@ in
   # (coderabbit/package.nix).
   ++ lib.optionals (have "developer-tools") [ pkgs.gh ]
   ++ lib.optional (have "claude-code") pkgs.claude-code
+  # Claude Desktop, Anthropic's own app for Claude, for those who add it.
+  ++ lib.optional (have "claude-desktop") (pkgs.callPackage ./claude-desktop.nix { })
   # (bubblewrap: Codex keeps the commands it runs in a sandbox with it, and
   # complains at each start when it isn't there.)
   ++ lib.optionals (have "codex") [ codex pkgs.bubblewrap ]
@@ -1452,10 +1454,11 @@ in
       "L+ /usr/share/wine/mono - - - - ${wine-addons}/mono"
       "L+ /usr/share/wine/gecko - - - - ${wine-addons}/gecko"
     ])
-    # The Claude desktop app is no longer part of Sona (December 2026: it
-    # was unstable). While it was, Sona made /opt/claude-desktop with two
+    # Every Sona computer had the Claude desktop app for two days in December
+    # 2026 (it was unstable). Sona made /opt/claude-desktop then, with two
     # links into the app, because the app wrote that location into its
-    # "open at login" entry. Left behind, the links would go on starting
+    # "open at login" entry. The one that can be added now needs no such
+    # folder (claude-desktop.nix). Left behind, the links would go on starting
     # the old app at login for a while, until its files were cleaned away,
     # and then lead nowhere. These take away what Sona put there: the two
     # links, and the folder if nothing else is in it. Anything of yours is

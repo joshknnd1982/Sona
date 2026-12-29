@@ -141,6 +141,7 @@ let
     brailleblaster = recipe ./brailleblaster.nix;
     brave = pkgs.brave;
     claude-code = pkgs.claude-code;
+    claude-desktop = recipe ./claude-desktop.nix;
     codex = recipe ./codex.nix;
     cthulhu = recipe ./cthulhu.nix;
     dectalk = recipe ./dectalk.nix;
