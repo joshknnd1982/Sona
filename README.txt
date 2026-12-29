@@ -2211,7 +2211,9 @@ and delete):
   Sona Studio's own, and five kits of real recorded drums (Black Pearl,
   Red Zeppelin, Blonde Bop, Blonde Bop HotRod, and Buskman's Holiday
   percussion), and four synthesized kits made by Geonkick (Time kit,
-  Dark Side of Synth kit, Unfa's kit, Digital samba kit). A drum track
+  Dark Side of Synth kit, Unfa's kit, Digital samba kit). When the
+  MuseScore General sound set is installed (Get more instruments), its
+  31 drum kits are offered too. A drum track
   also has "Synthesized kicks, made by Geonkick": 44 kick drums, each of
   which plays only the kick drum of the loops on its track. Geonkick's
   kits and most of its kicks ask for credit when you share a song (CC

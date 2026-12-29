@@ -10,6 +10,11 @@ says.
 December 28, 2026
 -----------------
 
+- Sona Studio's drum tracks now offer the 31 drum kits of the MuseScore
+  General sound set: Standard, Room, Power, Electronic, TR-808, Jazz,
+  Brush and Orchestra kits. They appear in Drum kits once the sound set
+  is installed (Sounds, Get more instruments); without it nothing
+  changes. Each track keeps the kit it was given.
 - The programs you add yourself now come in their newest version. Before,
   a program from All Software stayed for up to half a year at the version
   it had when NixOS made its release: OBS Studio was at 32.2.2 while 33.0.3
