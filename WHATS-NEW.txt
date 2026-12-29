@@ -7,6 +7,31 @@ If you don't want something, it can be turned off or changed as each entry
 says.
 
 
+December 29, 2026
+-----------------
+
+- i3 with I38, and nine programs from I38, are no longer in Sona. The
+  programs are Password Manager, Notes, Reminders, Clipboard History
+  (Super+V), Read Screen Text (Super+O), AI Assistant,
+  Create Desktop Shortcut, Record Sound as Video and Game
+  Controller Battery. I38 has changed so much that Sona's changes to it no
+  longer fit. If you used i3, the Sona desktop starts in its place.
+  Nothing you made is deleted: everything stays in your home folder.
+  - Your passwords are in .password-store, locked with your key as before.
+    To read them, install pass (in a terminal: sona add pass). Then
+    "pass" lists them, and "pass show NAME" shows one.
+  - Your notes are in .config/stormux/I38.
+  - Your reminders are in the file .reminders. They are no longer said
+    when they are due. If you count on one, put it somewhere else now.
+  - What Clipboard History kept is in .local/share/i38-clipboard, and
+    passwords you copied can be in it. You can delete that folder.
+  Sona Manager's button "Make a key for Password Manager" is gone too. A
+  key you made with it stays yours.
+- The Magic Wormhole window stays, in a newer version. It remembers the
+  folder you choose for the files you receive, the box with the code has a
+  name for the screen reader, and it says so when a file was not received.
+
+
 December 28, 2026
 -----------------
 

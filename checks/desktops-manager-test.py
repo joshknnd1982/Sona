@@ -10,8 +10,9 @@
 # sona-desktops.json; choosing KDE makes it start for everyone; leaving
 # KDE writes the person's own choice; the last desktop can't be removed;
 # the Sona desktop stays while there are Sona Kids accounts; removing KDE
-# while it starts goes back to the Sona desktop or MATE; i3 is each
-# person's own choice like MATE, and so is LinDeck Classic; and a failed
+# while it starts goes back to the Sona desktop or MATE; LinDeck
+# Classic is each person's own choice like MATE; someone who had chosen i3,
+# which is no longer in Sona, gets a desktop that is there; and a failed
 # rebuild leaves the file as it was, also when there was none.
 
 import atexit
@@ -143,15 +144,16 @@ try:
 except RuntimeError:
     check("the last desktop can't be removed", True)
 
-m.do_desktops(*m.desktops_after("add", "i3"), log)
-m.set_desktop_choice("i3")
-check("i3 can be added and chosen for oneself", file_now() == {"desktops": ["mate", "i3"]}
-      and m.desktop_choice() == "i3")
-os.environ["XDG_CURRENT_DESKTOP"] = "i3"
-check("i3 is known when it is running", m.desktop_running() == "i3")
-os.environ["XDG_CURRENT_DESKTOP"] = "Sona"
-m.do_desktops(*m.desktops_after("remove", "i3"), log)
-check("removing i3 goes back to MATE", m.desktop_choice() == "mate")
+# i3 was a choice until December 29, 2026.
+os.makedirs(os.path.dirname(m.desktop_choice_file()), exist_ok=True)
+with open(m.desktop_choice_file(), "w") as f:
+    f.write("i3\n")
+check("someone who had chosen i3 gets a desktop that is there", m.desktop_choice() == "mate")
+try:
+    m.set_desktop_choice("i3")
+    check("i3 can't be chosen any more", False)
+except ValueError:
+    check("i3 can't be chosen any more", True)
 
 m.do_desktops(*m.desktops_after("add", "lindeck"), log)
 m.set_desktop_choice("lindeck")
