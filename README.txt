@@ -109,7 +109,10 @@ What you get
   Claude Code Window; each needs a paid key or account of its own; not
   installed unless added: Sona Manager, All Software, Made by the Sona
   team, or sona add gemini-cli, sona add gpt-window, sona add
-  grok-window; see below), Retro voices (Devin Prater's
+  grok-window; see below), Claude Desktop (Anthropic's own app for
+  Claude, a beta; not installed unless added: Sona Manager, All Software,
+  Programming, or sona add claude-desktop; see "Claude Desktop" below),
+  Retro voices (Devin Prater's
   Retro TTS Pack: SAM, Atari ST, BeSTspeech, TruVoice, Microsoft Sam,
   Mike, Mary, David, Zira and Mark, and Apple's Tiger, Leopard and Lion
   voices, for Linda's Speech Dispatcher choice, Orca and Fenrir; about
@@ -1423,6 +1426,44 @@ pages. It uses Claude Code's sign-in, so it comes with your Claude plan
 and costs nothing more; the first time, Sign in (Alt+I) opens Claude's
 sign-in page in your web browser, as in the Claude Code Window. Its chats are kept apart from the Claude Code Window's
 conversations. F1 in the window reads its keys.
+
+
+Claude Desktop
+--------------
+
+Claude Desktop is Anthropic's own app for Claude, with Chat and Claude
+Code in one window. Sona has Claude Chat and the Claude Code Window
+already, and those two are made for screen readers. Claude Desktop is not,
+and it is a beta. So it is only there if you add it: Sona Manager, All
+Software, Programming, Claude Desktop, or type sona add claude-desktop. It
+is then in the menu under Programming as Claude, or type claude-desktop.
+
+- Signing in: Get started, then Continue with email or Continue with
+  Google. Google's page opens in your web browser. When you are done there,
+  the browser asks "Open Claude?". That question starts on Cancel, so press
+  Tab for Open Claude, and then Enter. The app comes to the front by itself.
+  If the button Open Claude in the page does nothing, press Tab, Shift+Tab
+  and then Enter on it: after the first time, the browser waits for a real
+  key in the page. If you still don't get back to the app, use Continue with
+  email.
+- Its window reads like a web page: Linda+Space switches between reading
+  and typing, and H, B and F go to the next heading, button and field.
+- F10 opens its menu, Control+comma its settings (once you are signed in).
+- Closing the window doesn't end the app. It stays ready in the
+  background, and Claude in the menu brings it back. Control+Q ends it.
+- Cowork, the part that runs long tasks in a virtual machine, doesn't work
+  in it on Sona.
+- It doesn't update itself. Newer versions come with Sona's app updates.
+  A new one runs once you quit the app with Control+Q and open it again.
+- To take it off: Sona Manager, Installed Programs, or sona remove
+  claude-desktop. Its settings stay in the folder .config/Claude in your
+  home folder.
+
+In December 2026 every Sona computer had this app for two days. It was
+taken out, because it was unstable with a screen reader. What can be added
+now is a newer version. It was tried with Linda up to the sign-in page.
+If something in it does not work for you, please tell us: Sona Manager,
+Feedback.
 
 The Codex Window
 ----------------
@@ -3618,12 +3659,12 @@ shortcuts for those same buttons.
   than it. In a terminal: sona update early.
   "Update apps now" updates only the apps: Sona's own programs, the
   team's (Sona Studio, Sona Media Center, Postroom, Carol's and Josh's
-  programs and the rest), and Brave, Claude Code, Codex, Antigravity,
-  TeamTalk, BrailleBlaster, RS Games and the online games, to the newest
-  versions that passed Sona's checks, without the rest of Sona. An app
-  that is open is left alone and updated after you close it. (Brave and
-  the AI helpers Claude Code, Codex and Antigravity are not waited for:
-  the new one runs the next time you start it.) One that can't be
+  programs and the rest), and Brave, Claude Code, Claude Desktop, Codex,
+  Antigravity, TeamTalk, BrailleBlaster, RS Games and the online games, to
+  the newest versions that passed Sona's checks, without the rest of Sona.
+  An app that is open is left alone and updated after you close it. (Brave
+  and the AI helpers Claude Code, Claude Desktop, Codex and Antigravity are
+  not waited for: the new one runs the next time you start it.) One that can't be
   updated on this computer keeps the version it has, and is tried again
   two days later.
   Your programs from Flathub are updated with them, and with every
@@ -4423,8 +4464,9 @@ Apps update every day, apart from the rest. The apps are Sona's own
 programs and the team's, each in a repository of its own (Sona Studio,
 Sona Media Center, Postroom, Virtual Cables and the others, and the team
 programs in Sona Manager's catalog), and the programs from others whose
-versions Sona keeps itself (Brave, Claude Code, Codex, Antigravity,
-TeamTalk, BrailleBlaster, RS Games, Freight Fate and the online games).
+versions Sona keeps itself (Brave, Claude Code, Claude Desktop, Codex,
+Antigravity, TeamTalk, BrailleBlaster, RS Games, Freight Fate and the
+online games).
 Everything else is the core: NixOS, Linda, the desktop and Sona Manager
 itself, which comes weekly or daily as chosen above. Every day, after
 main passed Sona's checks, a job on GitHub builds and starts each new

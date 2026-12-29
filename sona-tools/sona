@@ -2042,13 +2042,15 @@ APPS = {
     "station": ("Station", ("station",)),
     "space-battles": ("Space Battles", ("space-battles",)),
     # Programs with a recipe in Sona (program-versions.nix). The team's
-    # among them are named in Sona's list of programs. Claude Code, Codex,
-    # Antigravity and Brave are never waited for: people leave them running
-    # all day, and one that runs keeps its version until it is started again.
+    # among them are named in Sona's list of programs. Claude Code, Claude
+    # Desktop, Codex, Antigravity and Brave are never waited for: people leave
+    # them running all day, and one that runs keeps its version until it is
+    # started again.
     "antigravity-cli": ("Antigravity", ()),
     "brailleblaster": ("BrailleBlaster", ("brailleblaster",)),
     "brave": ("Brave", ()),
     "claude-code": ("Claude Code", ()),
+    "claude-desktop": ("Claude Desktop", ()),
     "codex": ("Codex", ()),
     "mega-city": ("Mega City", ("sona-mega-city",)),
     "open-world": ("Open World", ("open-world",)),
@@ -2069,7 +2071,7 @@ APP_LIBRARIES = {
 # can't: nobody waits for the AI helpers and Brave, and Codex Access comes
 # with Codex.
 APP_COMMANDS = {"antigravity-cli": ("agy",), "brave": ("brave",), "claude-code": ("claude",),
-                "codex": ("codex",), "codex-access": ("codex",)}
+                "claude-desktop": ("claude-desktop",), "codex": ("codex",), "codex-access": ("codex",)}
 # The kinds of apps in the list: flake inputs, the team's catalog, and
 # programs with a recipe in Sona.
 APP_KINDS = ("inputs", "catalog", "programs")
@@ -2078,7 +2080,8 @@ APPS_ALWAYS = ("sound-packs",)
 APP_UPDATES_ON = (
     "Apps update by themselves every day: Sona's own programs, the team's, others such "
     "as Brave and TeamTalk, and those from Flathub, quietly, and never while one is open. "
-    "(Brave, Claude Code, Codex, Antigravity and those from Flathub are updated while they are open too: "
+    "(Brave, Claude Code, Claude Desktop, Codex, Antigravity and those from Flathub are updated while they are "
+    "open too: "
     "the one that runs keeps its version until you start it again.) Sona itself (NixOS, "
     "Linda and the desktop) still updates as you chose")
 # How long an app whose update did not build here is left alone.

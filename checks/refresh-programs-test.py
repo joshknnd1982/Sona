@@ -117,7 +117,7 @@ check("and every one of those is still there", not gone, ", ".join(gone))
 
 NEEDS = {"releases": {"repo", "tag"}, "tags": {"repo", "tag", "rev"}, "commits": {"repo", "branch", "rev"},
          "bearware": {"folder", "file"}, "antigravity": {"build"}, "brave": set(),
-         "hand": {"why"}}
+         "claude-desktop": set(), "hand": {"why"}}
 for name, e in versions.items():
     wrong = []
     if not {"from", "version", "hash"} <= set(e):
@@ -256,6 +256,7 @@ def fresh():
                  "version": "5.23", "hash": "sha256-old"},
         "agy": {"from": "antigravity", "version": "1.6.5", "build": "11", "hash": "sha256-old"},
         "lion": {"from": "brave", "version": "1.101.67", "hash": "sha256-old"},
+        "desk": {"from": "claude-desktop", "version": "20.3155.2", "hash": "sha256-old"},
         "game": {"from": "hand", "why": "With its server.", "version": "1.0", "hash": "sha256-old"}})
     m.write_json(m.CLAUDE, {"version": "2.1.0"})
     m.write_json(m.WORLD, {"version": "2.38.0", "rev": "1" * 40})
@@ -299,15 +300,17 @@ m.fetch = lambda repo, rev: ("sha256-" + rev[:4], old if rev[0] == "1" else new,
 google = {"latest": "1.6.10\n", "file": m.ANTIGRAVITY + "/1.6.10-22/linux-x64/cli_linux_x64.tar.gz"}
 
 
-def brave_list(*packages):
-    """Brave's list for Debian, with these (package, version)."""
+def debian_list(*packages):
+    """A maker's list for Debian, with these (package, version)."""
     return "\n".join(f"Package: {name}\nPriority: optional\nVersion: {version}\n"
-                     f"Filename: pool/main/b/{name}/{name}_{version}_amd64.deb\nDescription: The web browser from Brave\n"
-                     " Browse faster by blocking ads.\n" for name, version in packages)
+                     f"Filename: pool/main/{name[0]}/{name}/{name}_{version}_amd64.deb\nDescription: What it is\n"
+                     " And more about it.\n" for name, version in packages)
 
 
-brave = {"list": brave_list(("brave-browser", "1.101.67"), ("brave-browser", "1.101.110"), ("brave-browser", "1.101.68"),
-                            ("brave-origin", "1.102.1"), ("brave-keyring", "1.19"))}
+brave = {"list": debian_list(("brave-browser", "1.101.67"), ("brave-browser", "1.101.110"), ("brave-browser", "1.101.68"),
+                             ("brave-origin", "1.102.1"), ("brave-keyring", "1.19"))}
+anthropic = {"list": debian_list(("claude-desktop", "20.3155.2"), ("claude-desktop", "20.3155.10"),
+                                 ("claude-desktop", "20.3155.9"), ("claude-desktop-nightly", "21.1.1"))}
 
 
 def web(url, only_ask=False):
@@ -319,6 +322,8 @@ def web(url, only_ask=False):
         return json.dumps({"platforms": {"linux-x64": {"url": google["file"]}}})
     if url == m.BRAVE + "/dists/stable/main/binary-amd64/Packages":
         return brave["list"]
+    if url == m.CLAUDE_DESKTOP + "/dists/stable/main/binary-amd64/Packages":
+        return anthropic["list"]
     if "claude" in url:
         return "2.1.9\n"
     return '<a href="v5.9/"><a href="v5.23/"><a href="v5.24/"><a href="v5.25/">'
@@ -391,22 +396,28 @@ for latest, words in (("<html>Sorry</html>", "could not be read"), ("1.6.4\n", "
     except m.Trouble as e:
         said = "Trouble: " + str(e)
     check(f"trouble, in words: {words}", said.startswith("Trouble: ") and words in said, said)
-for listed in (brave["list"], brave_list(("brave-browser", "1.101.66"), ("brave-browser", "1.101.110"))):
-    brave["list"] = listed        # the second time without the version that Sona has
-    moves(m.Recipe("lion"), {"version": "1.101.110", "hash": "sha256-new-hash"}, [m.VERSIONS])
-    m.put_back(start)
-for listed, words in ((brave_list(("brave-browser", "1.101.67"), ("brave-origin", "1.102.1")), "None"),
-                      (brave_list(("brave-browser", "1.101.66")), "Did Brave take it back"),
-                      ("<html>Sorry</html>", "written another way now"),
-                      (brave_list(("brave-browser", "1.101.67"), ("brave-browser", "1.101.68")).replace("_amd64", "_x64"),
-                       "an address of another form")):
-    brave["list"] = listed
-    try:
-        said = str(m.Recipe("lion").newest())
-    except m.Trouble as e:
-        said = "Trouble: " + str(e)
-    check(f"Brave: {'its newest version stays' if words == 'None' else 'trouble, in words: ' + words}",
-          said == words if words == "None" else said.startswith("Trouble: ") and words in said, said)
+for name, maker, place, package, older, now, next_one, newest, another, mend in (
+        ("lion", "Brave", brave, "brave-browser", "1.101.66", "1.101.67", "1.101.68", "1.101.110", "brave-origin",
+         "brave in sona.nix"),
+        ("desk", "Anthropic", anthropic, "claude-desktop", "20.3155.1", "20.3155.2", "20.3155.9", "20.3155.10",
+         "claude-desktop-nightly", "claude-desktop.nix")):
+    for listed in (place["list"], debian_list((package, older), (package, newest))):
+        place["list"] = listed        # the second time without the version that Sona has
+        moves(m.Recipe(name), {"version": newest, "hash": "sha256-new-hash"}, [m.VERSIONS])
+        m.put_back(start)
+    for listed, words in ((debian_list((package, now), (another, "99.1")), "None"),
+                          (debian_list((package, older)), f"Did {maker} take it back"),
+                          ("<html>Sorry</html>", f"{maker}'s list of versions is written another way now"),
+                          (debian_list((package, now), (package, next_one)).replace("_amd64", "_x64"),
+                           f"an address of another form now (pool/main/{package[0]}/{package}/{package}_{next_one}_x64.deb). "
+                           f"Mend {mend},")):
+        place["list"] = listed
+        try:
+            said = str(m.Recipe(name).newest())
+        except m.Trouble as e:
+            said = "Trouble: " + str(e)
+        check(f"{maker}: {'its newest version stays' if words == 'None' else 'trouble, in words: ' + words}",
+              said == words if words == "None" else said.startswith("Trouble: ") and words in said, said)
 check("one that a person moves stays", m.Recipe("game").newest() is None)
 check("the speech programs belong to the core", m.Recipe("speech").part == "core"
       and m.Recipe("arrows").part == "programs")

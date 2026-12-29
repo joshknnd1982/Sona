@@ -38,6 +38,7 @@ Where a program in program-versions.json gets newer versions ("from"):
                with its number there ("build")
     brave      the newest stable version in the list that Brave keeps for
                Debian's and Ubuntu's users
+    claude-desktop  the same, in Anthropic's list
     hand       a person moves it; "why" says why
 
 How one run goes:
@@ -158,7 +159,9 @@ ISSUE_MAX = 60000
 
 # Where Google keeps Antigravity's command line, and says which is newest.
 ANTIGRAVITY = "https://storage.googleapis.com/antigravity-public/antigravity-cli"
+# Where Brave and Anthropic keep their programs for Debian and Ubuntu.
 BRAVE = "https://brave-browser-apt-release.s3.brave.com"
+CLAUDE_DESKTOP = "https://downloads.claude.ai/claude-desktop/apt/stable"
 
 # A fingerprint that is never right: Nix answers with the right one.
 FAKE = "sha256-" + "A" * 43 + "="
@@ -505,6 +508,8 @@ class Recipe(Program):
             return "Google's own list of versions"
         if kind == "brave":
             return "Brave's own list of versions"
+        if kind == "claude-desktop":
+            return "Anthropic's own list of versions"
         return {"releases": "the releases of ", "tags": "the version tags of ",
                 "commits": f"branch {e.get('branch')} of "}[kind] + f"github.com/{e['repo']}"
 
@@ -530,7 +535,12 @@ class Recipe(Program):
         if kind == "antigravity":
             return newest_antigravity(e)
         if kind == "brave":
-            return newest_brave(e)
+            return newest_in_list(e, "Brave", BRAVE, "brave-browser", "brave in sona.nix",
+                                  "Computers still get it, from Sona's copy of the file.")
+        if kind == "claude-desktop":
+            return newest_in_list(e, "Anthropic", CLAUDE_DESKTOP, "claude-desktop", "claude-desktop.nix",
+                                  "Sona has no copy of the file, so a computer that does not have it yet may not "
+                                  "get it.")
         refs = ls_remote(e["repo"])
         if kind == "commits":
             commit = refs.get("refs/heads/" + e["branch"])
@@ -647,26 +657,29 @@ def newest_antigravity(e):
     return {"version": version, "build": m[1]} if (version, m[1]) != (now, e["build"]) else None
 
 
-def newest_brave(e):
+def newest_in_list(e, maker, address, package, recipe, taken_back):
+    """The newest version of a package in the list its maker keeps for
+    Debian's and Ubuntu's users. (The list is in no order.)"""
     listed = {}
-    for package in web(f"{BRAVE}/dists/stable/main/binary-amd64/Packages").split("\n\n"):
-        fields = dict(re.findall(r"^(Package|Version|Filename): (.*)$", package, re.M))
-        if fields.get("Package") == "brave-browser" and re.fullmatch(r"\d+(\.\d+)+", fields.get("Version", "")):
+    for entry in web(f"{address}/dists/stable/main/binary-amd64/Packages").split("\n\n"):
+        fields = dict(re.findall(r"^(Package|Version|Filename): (.*)$", entry, re.M))
+        if fields.get("Package") == package and re.fullmatch(r"\d+(\.\d+)+", fields.get("Version", "")):
             listed[fields["Version"]] = fields.get("Filename")
     if not listed:
-        raise Trouble("Brave's list of versions is written another way now. Mend newest_brave in "
+        raise Trouble(f"{maker}'s list of versions is written another way now. Mend newest_in_list in "
                       "tools/refresh-programs.py")
     version = max(listed, key=version_key)
     if not newer(version, e["version"]):
         if e["version"] in listed:
             return None
-        raise Trouble(f"Brave does not list {e['version']} any more, the version Sona has, and nothing newer than "
-                      f"{version}. Did Brave take it back? Computers still get it, from Sona's copy of the file. A "
-                      f"person has to say whether Sona goes back to {version}")
-    # The address is made from the version (sona.nix).
-    if listed[version] != f"pool/main/b/brave-browser/brave-browser_{version}_amd64.deb":
-        raise Trouble(f"Brave keeps version {version} at an address of another form now ({str(listed[version])[:200]}). "
-                      "Mend brave in sona.nix, and newest_brave in tools/refresh-programs.py")
+        raise Trouble(f"{maker} does not list {e['version']} any more, the version Sona has, and nothing newer than "
+                      f"{version}. Did {maker} take it back? {taken_back} A person has to say whether Sona goes back "
+                      f"to {version}")
+    # The address is made from the version (in the recipe).
+    if listed[version] != f"pool/main/{package[0]}/{package}/{package}_{version}_amd64.deb":
+        raise Trouble(f"{maker} keeps version {version} at an address of another form now "
+                      f"({str(listed[version])[:200]}). Mend {recipe}, and newest_in_list in "
+                      "tools/refresh-programs.py")
     return {"version": version}
 
 
