@@ -210,8 +210,10 @@ for step, (disk, kind, label, folder, uuid, renumber, opened) in enumerate(NEW, 
         if kind == "exfat":
             # The mark an installer (Debian's disc) left on the whole drive, before the
             # parts: the part is still listed, and used.
-            sh("{ printf '\\001CD001\\001'; head -c 2041 /dev/zero; printf '\\377CD001\\001'; }"
-               f" | dd of={disk} bs=2048 seek=16 conv=notrunc,fsync status=none")
+            sh("mkdir /tmp/disc && echo hi > /tmp/disc/readme.txt")
+            sh("xorriso -as mkisofs -quiet -V Debian -o /tmp/disc.iso /tmp/disc 2>&1")
+            sh(f"dd if=/tmp/disc.iso of={disk} bs=2048 skip=16 seek=16 count=100"
+               " conv=notrunc,fsync status=none")
             sh(f"udevadm trigger --action=change --settle {disk}")
             assert sh(f"lsblk -d -n -o FSTYPE {disk}").strip() == "iso9660", sh("lsblk -f")
             assert "exFAT, named Share" in sh(f"{SONA} drives"), sh(f"{SONA} drives")

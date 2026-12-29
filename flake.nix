@@ -1962,7 +1962,7 @@
                 # As on a Sona (sona.nix: held on 7.3 for now).
                 boot.kernelPackages = pkgs.linuxPackages_7_3;
                 boot.supportedFilesystems = { ntfs = true; exfat = true; btrfs = true; };
-                environment.systemPackages = [ pkgs.python3 standin ];
+                environment.systemPackages = [ pkgs.python3 pkgs.xorriso standin ];
                 environment.etc."sona-tools".source = ./sona-tools;
                 environment.etc."sona-test/expected".source = ./checks/inside-drives;
                 users.users.sona = { isNormalUser = true; uid = 1000; };
