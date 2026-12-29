@@ -281,6 +281,7 @@ class Shop:
 real_shop, m.community_module = m.community_module, lambda: Shop
 data = os.path.join(scratch, "data")
 os.environ["XDG_DATA_HOME"] = data
+m.backend = m.NixOSBackend()  # also in a build, which is not on NixOS
 moved_now = m.backend.what_moved
 check("what this person added and has lost is said", moved_now() == {"sona-arcade": "Sona Arcade"})
 os.makedirs(os.path.join(data, "storyshelf"))
