@@ -12,30 +12,6 @@
     ],
     "with": "The Android window and container stop. Your Android apps and data stay on this computer."
   },
-  "arrow-shooter": {
-    "name": "Arrow Shooter",
-    "about": "an audio game about shooting bugs by ear",
-    "by": "Carol Weeks and Josh",
-    "version": "1.9.0"
-  },
-  "by-faith-not-by-sight": {
-    "name": "By Faith, Not by Sight",
-    "about": "an accessible frontier role-playing game",
-    "by": "Carol Weeks and Josh",
-    "version": "2.1.1",
-    "repo": "sona-groop/by-faith-not-by-sight",
-    "rev": "2f0d2bb96d73401408c59b5913306736c56c9b28",
-    "hash": "sha256-+CHbn1xm3MGoIIgpjMRzkaBPn8iqCc94r9a21owsnog="
-  },
-  "dice-dash-party": {
-    "name": "Dice Dash Party",
-    "about": "an accessible party board game",
-    "by": "Carol Weeks and Josh",
-    "version": "1.1.0",
-    "repo": "sona-groop/dice-dash-party",
-    "rev": "98c83333f13772c013f8e60e064eaa56663cb9e2",
-    "hash": "sha256-ow5yr6G8pd6wIAcB2vkFkcS0iOeDG53YG3Lo0WPGrQs="
-  },
   "freight-fate": {
     "name": "Freight Fate",
     "about": "an audio-first freight trucking simulator",
@@ -54,33 +30,6 @@
     "rev": "2141d24447fff0e05425504342e135a21047db29",
     "hash": "sha256-LM+nevDiOuzGHYagIFCpLpLt2rKnTZLYFzYaKAgqaVA="
   },
-  "gypsy-princess-rescue": {
-    "name": "Gypsy Princess Rescue",
-    "about": "a story adventure with twenty minigames",
-    "by": "Carol Weeks and Josh",
-    "version": "3.3.0",
-    "repo": "sona-groop/gypsy-princess-rescue",
-    "rev": "8a7b5f09fd2e95046914a17a2302694414845bd0",
-    "hash": "sha256-d8paA+R2vRfxmkN47UkUJANA+pACXLFNC60YsV1ShBc="
-  },
-  "health-access": {
-    "name": "Health Access",
-    "about": "track daily health goals and record readings",
-    "by": "Carol Weeks",
-    "version": "12ddac7",
-    "repo": "sona-groop/health-access",
-    "rev": "12ddac7a26a76044fe0e0d091c3a7781cbbdc4c2",
-    "hash": "sha256-ihoxGswUFTW26IBfEe2N+Gh2RY6KUbcmM/QrCoeZ4/k="
-  },
-  "museum-mystery": {
-    "name": "Museum Mystery",
-    "about": "an accessible deduction board game",
-    "by": "Carol Weeks and Josh",
-    "version": "1.1.0",
-    "repo": "sona-groop/museum-mystery",
-    "rev": "0de4d32a536b3025f81a631c8621152ebcbffa0b",
-    "hash": "sha256-QMpsvPUT1shL817scZmk0eRl+rNv7GJ04pBsMfc1Arc="
-  },
   "orca-bridge": {
     "name": "Orca Bridge",
     "about": "an NVDA Remote extension for Orca. Approve it in Orca's User Extensions preferences",
@@ -89,87 +38,6 @@
     "repo": "sona-linux/orca-bridge",
     "rev": "fc0879e4aea60ee24862c8dd1682e32430fd7bed",
     "hash": "sha256-MkshV25vty8xtrUMpy5cYYgrsCCjGoAbyouUNHkZMo8="
-  },
-  "pink-rainbows-fantasy": {
-    "name": "Pink Rainbows Fantasy",
-    "about": "an accessible fantasy story with baking, music and minigames",
-    "by": "Carol Weeks and Josh",
-    "version": "1.3.1",
-    "repo": "sona-groop/pink-rainbows-fantasy",
-    "rev": "17dce692cd2ba8d80c88a6f6391be6862c9c4fd6",
-    "hash": "sha256-ISfWcdSNCwqtvmtVnIXkiWPNcpFeebNA2xlMklJxgdE="
-  },
-  "sona-arcade": {
-    "name": "Sona Arcade",
-    "about": "five accessible arcade and adventure games",
-    "by": "Carol Weeks and Josh",
-    "version": "1.5.0",
-    "repo": "sona-groop/sona-arcade",
-    "rev": "76f405377deff99aa9bd05438d944846377b2b46",
-    "hash": "sha256-JAN2Q6ZQNZJxseIgLoSuRaL4khlGEeacGPEsq4Gj4do="
-  },
-  "sona-education": {
-    "name": "Sona Education",
-    "about": "accessible learning games and exercises",
-    "by": "Carol Weeks and Josh",
-    "version": "1.1.1",
-    "repo": "sona-groop/sona-education",
-    "rev": "e54262dea9c7a2c24146f177be7e414f0b3ea4f0",
-    "hash": "sha256-pW08GdwxlU/1KWlXrZ4i6S8diBL8c403M+Z5N0pH4gc="
-  },
-  "sona-education-2": {
-    "name": "Sona Education 2",
-    "about": "ten learning apps and five hundred quiz questions",
-    "by": "Carol Weeks and Josh",
-    "version": "1.3.0",
-    "repo": "sona-groop/sona-education-2",
-    "rev": "c6f3a9b2f3b11a3df596f39e3d47128289eec5da",
-    "hash": "sha256-aacdaGezEZU68B3VvstGivqDJEBPLbUy+495ZyX2tbk="
-  },
-  "sona-education-3": {
-    "name": "Sona Education 3",
-    "about": "ACT and SAT practice",
-    "by": "Carol Weeks and Josh",
-    "version": "1.0.0",
-    "repo": "sona-groop/sona-education-3",
-    "rev": "6f278c89d95d6665935454e86fba8d41bd847058",
-    "hash": "sha256-0cfgZ6oIdlB19Ky0PVe9xArcPTknT1PQkK3cXKqzCRQ="
-  },
-  "sona-kids-education": {
-    "name": "Sona Kids Education",
-    "about": "practice letters, numbers and shapes",
-    "by": "Carol Weeks and Josh",
-    "version": "1.9.0",
-    "repo": "sona-groop/sona-kids-education",
-    "rev": "7c1743bcb8d894088a72e2b49a0c10aebe6fdf7c",
-    "hash": "sha256-ESn1lHHrl2vcvpyLC1FqMtCwFPxoODuyGi9Conk3h8k="
-  },
-  "sona-kids-storybook": {
-    "name": "Sona Kids Storybook",
-    "about": "children's books with narration and reading quizzes",
-    "by": "Carol Weeks and Josh",
-    "version": "1.1.0",
-    "repo": "sona-groop/sona-kids-storybook",
-    "rev": "6c7823aa4f64d5472a56057b5b9cf1ec79a05b44",
-    "hash": "sha256-sYeFfiW/icZLGrNF2T7kz+ktklfZORyqSgNrrKN+slU="
-  },
-  "sona-kids-tv": {
-    "name": "Sona Kids TV",
-    "about": "a guide to children's TV shows with quizzes and links",
-    "by": "Carol Weeks and Josh",
-    "version": "1.4.0",
-    "repo": "sona-groop/sona-kids-tv",
-    "rev": "61ba2252c89b1eb1e9635712acfdc24ef6537c2f",
-    "hash": "sha256-vZwdlWK7MT1Y6SyzEzvk7ZYlmaRBBiidvo8PqkP65DY="
-  },
-  "sona-quiz": {
-    "name": "Sona Quiz",
-    "about": "a music trivia game",
-    "by": "Carol Weeks and Josh",
-    "version": "1.0",
-    "repo": "sona-groop/sona-quiz",
-    "rev": "0b0da1ce17fcd56058599008bcc73edc3bdde179",
-    "hash": "sha256-Ba0ML6P+Y3GY3cjpm0sqY4sRVThI+/IQ9qyIp9FFDk4="
   },
   "sona-telegram": {
     "name": "Sona Telegram",
@@ -183,60 +51,6 @@
     "rev": "f71bd6d3640ebccc06558da48bb0fde1b44520fa",
     "hash": "sha256-oNJzj9qNdfWZ4T+ruUeVQoMv0lVdO2rvzaRTAXbq7AE=",
     "with": "Sona Telegram and its login entry go. Your Telegram login and chats stay in ~/.local/share/sona-telegram."
-  },
-  "spell-buddy": {
-    "name": "Spell Buddy",
-    "about": "an accessible spelling and word practice app",
-    "by": "Carol Weeks",
-    "version": "40aaab6",
-    "repo": "sona-groop/spell-buddy",
-    "rev": "40aaab60265f0b7279aea2f7bb271fbcdc806ef9",
-    "hash": "sha256-QKE4QvKcxx+4O+kkCdSk1k4CSOvzm8MpCzIQZrKn1Rk="
-  },
-  "thunder-ridge-heroes": {
-    "name": "Thunder Ridge Heroes",
-    "about": "an accessible hero adventure with twenty-five minigames",
-    "by": "Carol Weeks and Josh",
-    "version": "1.0.0",
-    "repo": "sona-groop/thunder-ridge-heroes",
-    "rev": "db293777abd204d5844da911b2bd1a20651c2515",
-    "hash": "sha256-wmjXZRbxI4yy6ugmqIA66toHipiwwNefrFyHwRKwlpo="
-  },
-  "time-for-gold-bible": {
-    "name": "Time For Gold Bible",
-    "about": "a Bible reader with devotionals, quizzes and a dictionary",
-    "by": "Carol Weeks and Josh",
-    "version": "1.4.0",
-    "repo": "sona-groop/time-for-gold-bible",
-    "rev": "bf28bf3225c58269a13f16839fc2f1a96ffcc36a",
-    "hash": "sha256-NYSzHJkWEFdnxUlgbhlU6vAbSzJ0m3mq/auqfOI0poU="
-  },
-  "treetop-scramble": {
-    "name": "Treetop Scramble",
-    "about": "an accessible climbing game",
-    "by": "Carol Weeks and Josh",
-    "version": "1.1.0",
-    "repo": "sona-groop/treetop-scramble",
-    "rev": "22b3c2f7736a26bd01f8c2a9edffd17cd2e90d72",
-    "hash": "sha256-FrVqdFMDBazp1BJ8tZfEI0X8Da4OKqk3eKPieFgI8TI="
-  },
-  "uefi-settings": {
-    "name": "UEFI Settings",
-    "about": "find and change the firmware settings your computer exposes",
-    "by": "Carol Weeks and Josh",
-    "version": "1.0.0",
-    "repo": "sona-groop/uefi-settings",
-    "rev": "ba57b6ce583f02a856d4234c5b7a9cd7758a15e0",
-    "hash": "sha256-m7yqk6k/T4+xxD3FEPn5EVvd9MAmMGV51vwIXRw7Lwg="
-  },
-  "usb-utility": {
-    "name": "USB Utility",
-    "about": "write an image to a USB drive or restore its factory layout",
-    "by": "Carol Weeks and Josh",
-    "version": "1.1.0",
-    "repo": "sona-groop/usb-utility",
-    "rev": "85922c673f2677d9d546a73af78f2162df3b26f5",
-    "hash": "sha256-1isTGnF8iTBKgOankWD3oCvzqmqqKixOuTKUOt9rUlA="
   },
   "vmctl": {
     "name": "vmctl Accessible Virtual Machines",

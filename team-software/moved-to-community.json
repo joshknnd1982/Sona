@@ -1,0 +1,73 @@
+{
+  "arrow-shooter": {
+    "name": "Arrow Shooter"
+  },
+  "by-faith-not-by-sight": {
+    "name": "By Faith, Not by Sight"
+  },
+  "dice-dash-party": {
+    "name": "Dice Dash Party"
+  },
+  "gypsy-princess-rescue": {
+    "name": "Gypsy Princess Rescue"
+  },
+  "health-access": {
+    "name": "Health Access"
+  },
+  "museum-mystery": {
+    "name": "Museum Mystery"
+  },
+  "pink-rainbows-fantasy": {
+    "name": "Pink Rainbows Fantasy"
+  },
+  "purple-desserts": {
+    "data": "purple-desserts",
+    "name": "Purple Desserts"
+  },
+  "sona-arcade": {
+    "name": "Sona Arcade"
+  },
+  "sona-education": {
+    "name": "Sona Education"
+  },
+  "sona-education-2": {
+    "name": "Sona Education 2"
+  },
+  "sona-education-3": {
+    "name": "Sona Education 3"
+  },
+  "sona-kids-education": {
+    "name": "Sona Kids Education"
+  },
+  "sona-kids-storybook": {
+    "name": "Sona Kids Storybook"
+  },
+  "sona-kids-tv": {
+    "name": "Sona Kids TV"
+  },
+  "sona-quiz": {
+    "name": "Sona Quiz"
+  },
+  "spell-buddy": {
+    "name": "Spell Buddy"
+  },
+  "storyshelf": {
+    "data": "storyshelf",
+    "name": "Story Shelf"
+  },
+  "thunder-ridge-heroes": {
+    "name": "Thunder Ridge Heroes"
+  },
+  "time-for-gold-bible": {
+    "name": "Time For Gold Bible"
+  },
+  "treetop-scramble": {
+    "name": "Treetop Scramble"
+  },
+  "uefi-settings": {
+    "name": "UEFI Settings"
+  },
+  "usb-utility": {
+    "name": "USB Utility"
+  }
+}

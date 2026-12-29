@@ -7,6 +7,24 @@ If you don't want something, it can be turned off or changed as each entry
 says.
 
 
+December 29, 2026
+-----------------
+
+- Most of Carol and Josh's programs are community programs now, and no
+  longer come with Sona. They are Arrow Shooter, By Faith, Not by Sight,
+  Dice Dash Party, Gypsy Princess Rescue, Health Access, Museum Mystery,
+  Pink Rainbows Fantasy, Purple Desserts, Sona Arcade, Sona Education 1, 2
+  and 3, Sona Kids Education, Sona Kids Storybook, Sona Kids TV, Sona Quiz,
+  Spell Buddy, Story Shelf, Thunder Ridge Heroes, Time For Gold Bible,
+  Treetop Scramble, UEFI Settings and USB Utility. This update takes them
+  off your computer. To go on using one: Sona Manager, Community Programs,
+  select it and press Enter. Your stories, scores and settings stay in your
+  home folder. If you had one of them, a notice says so once. Community
+  programs are installed for your account only, and their updates are
+  offered, never made by themselves. In Sona Kids, the Memory Match tile is
+  gone, because it opened Purple Desserts.
+
+
 December 28, 2026
 -----------------
 

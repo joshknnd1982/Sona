@@ -121,7 +121,7 @@ TAKEN_DOWN = {"open-road-trucker", "road-ready", "lifepulse-atlas", "pet-pals",
               "github-notifier"}
 TEAM_IDS = {"clock-sounds", "media-center", "talking-maps", "jukebox",
             "open-world", "bluetooth-pairing",
-            "purple-desserts", "storyshelf", "space-battles",
+            "space-battles",
             "sona-studio", "audiovault-desktop", "sona-teamtalk-bot",
             "postroom"} | set(optional)
 MINIMAL_IDS = {"brave", "dictation", "audiovault-desktop"}
@@ -133,13 +133,13 @@ def system_built(removed, needed=None, base="full", added=None):
     added_set = set(added or [])
     progs = [{"id": i, "name": {"media-center": "Sona Media Center",
                                  "talking-maps": "Talking Maps",
-                                 "purple-desserts": "Purple Desserts"}.get(i, i),
+                                 "space-battles": "Space Battles"}.get(i, i),
               "by": "Josh" if i in TEAM_IDS else "", "about": "about " + i,
               "minimal": i in MINIMAL_IDS, "optional": i in optional,
               "commands": {"media-center": ["sona-media-center", "sona-radio"],
                            "teamtalk": ["teamtalk5", "tt5"],
                            "talking-maps": ["talking-maps"],
-                           "purple-desserts": ["purple-desserts"]}.get(i, [i]),
+                           "space-battles": ["space-battles"]}.get(i, [i]),
               "with": "Something goes with it." if i == "media-center" else "",
               "installed": (((base == "full" and i not in optional)
                              or i in MINIMAL_IDS or i in added_set)
@@ -190,7 +190,7 @@ system_built(["media-center", "talking-maps"])
 # A failed build puts everything back.
 build_works[0] = False
 try:
-    m.do_remove(["purple-desserts"], log)
+    m.do_remove(["space-battles"], log)
     check("a failed build is an error", False)
 except RuntimeError:
     check("a failed build is an error", True)
@@ -221,29 +221,87 @@ system_built([])
 os.remove(m.PROGRAMS_FILE)
 build_works[0] = False
 try:
-    m.do_remove(["storyshelf"], log)
+    m.do_remove(["tux-typing"], log)
 except RuntimeError:
     pass
 check("a failed build with no file before leaves none", not os.path.exists(m.PROGRAMS_FILE))
 build_works[0] = True
 
 # Something Sona Kids needs: removed, and said to stay for now.
-out = m.do_remove(["purple-desserts"], log)
+out = m.do_remove(["space-battles"], log)
 check("removing what Sona Kids needs is written down",
-      load_removed_now() == ["purple-desserts"])
-system_built(["purple-desserts"], {"purple-desserts": ["Sona Kids"]})
-out2 = m.do_add(["purple-desserts"], log)
+      load_removed_now() == ["space-battles"])
+system_built(["space-battles"], {"space-battles": ["Sona Kids"]})
+out2 = m.do_add(["space-battles"], log)
 check("put back while kept: it is taken off the removed list",
-      load_removed_now() == [] and "Purple Desserts" in out2)
-system_built(["purple-desserts"], {"purple-desserts": ["Sona Kids"]})
-state = m.removable_state(m.removable("purple-desserts"))
+      load_removed_now() == [] and "Space Battles" in out2)
+system_built(["space-battles"], {"space-battles": ["Sona Kids"]})
+state = m.removable_state(m.removable("space-battles"))
 check("All Software (Popular Software) says it is kept for Sona Kids", "Sona Kids" in state)
 # do_remove of a needed one says so (the state file says neededBy).
 os.remove(m.PROGRAMS_FILE)
-system_built([], {"purple-desserts": ["Sona Kids"]})
-out = m.do_remove(["purple-desserts"], log)
+system_built([], {"space-battles": ["Sona Kids"]})
+out = m.do_remove(["space-battles"], log)
 check("removing what Sona Kids uses says it stays while Sona Kids uses it",
       "stays installed while Sona Kids uses it" in out)
+
+# Programs that left Sona for Sona Community (team-software/moved-to-community.json).
+with open(os.path.join(TOP, "team-software", "moved-to-community.json")) as f:
+    MOVED = json.load(f)
+check("no program is in Sona and moved at once", not set(MOVED) & set(ids))
+system_built(["storyshelf"])
+with open(m.PROGRAMS_STATE) as f:
+    built = json.load(f)
+with open(m.PROGRAMS_STATE, "w") as f:
+    json.dump({**built, "moved": MOVED}, f)
+with open(m.PROGRAMS_FILE, "w") as f:
+    json.dump({"base": "full", "removed": ["storyshelf"], "added": ["sona-arcade", "vlc"]}, f)
+check("one that was removed before it moved is no unknown package", m.extra_removed() == [])
+for name in ("sona-arcade", "Sona Arcade"):
+    try:
+        m.do_add([name], log)
+        check(f"sona add {name} says where it is now", False)
+    except RuntimeError as e:
+        check(f"sona add {name} says where it is now", "sona community install sona-arcade" in str(e))
+
+
+class Shop:
+    """Sona Community, with its list and what this person has from it."""
+    have = {}
+
+    @staticmethod
+    def installed(forget=True):
+        return Shop.have
+
+    @staticmethod
+    def load_catalog():
+        return type("Catalog", (), {"programs": {i: {} for i in MOVED if i != "sona-quiz"}})
+
+
+real_shop, m.community_module = m.community_module, lambda: Shop
+data = os.path.join(scratch, "data")
+os.environ["XDG_DATA_HOME"] = data
+moved_now = m.backend.what_moved
+check("what this person added and has lost is said", moved_now() == {"sona-arcade": "Sona Arcade"})
+os.makedirs(os.path.join(data, "storyshelf"))
+os.makedirs(os.path.join(data, "purple-desserts"))
+check("so is one that came with Sona, if it was used and not removed",
+      moved_now() == {"sona-arcade": "Sona Arcade", "purple-desserts": "Purple Desserts"})
+Shop.have = {"sona-arcade": {}}
+check("not one that this person has from Sona Community", moved_now() == {"purple-desserts": "Purple Desserts"})
+Shop.have = {}
+toasts, m.MOVED_TOLD = [], os.path.join(scratch, "moved-told.json")
+real_toast, m.toast = m.toast, lambda title, text: toasts.append(text) or len(toasts) > 1
+check("a notice that nobody saw is tried again", m.tell_what_moved() is False
+      and m.tell_what_moved() is True and toasts[0] == toasts[1])
+check("the notice names them and says where to get them",
+      "Purple Desserts and Sona Arcade do not come with Sona" in toasts[-1]
+      and "Community Programs" in toasts[-1])
+check("and is given once", m.tell_what_moved() is True and len(toasts) == 2)
+m.toast, m.community_module = real_toast, real_shop
+del os.environ["XDG_DATA_HOME"]
+os.remove(m.PROGRAMS_FILE)
+system_built([])
 
 # All Software (once Popular Software) has the team's category with every program.
 m.POPULAR_LIST = os.path.join(TOP, "sona-tools", "popular.json")
@@ -364,11 +422,11 @@ m.installed_programs = lambda: []
 for base in ("full", "minimal"):
     m.save_choice(removed=[], added=[], base=base)
     system_built([], base=base)
-    m.do_add(["sona-arcade"], log)
+    m.do_add(["fun-with-language"], log)
     check(f"{base}: team apps that do not come with Sona can be added",
-          m.load_added() == ["sona-arcade"])
-    system_built([], base=base, added=["sona-arcade"])
-    m.do_remove(["sona-arcade"], log)
+          m.load_added() == ["fun-with-language"])
+    system_built([], base=base, added=["fun-with-language"])
+    m.do_remove(["fun-with-language"], log)
     check(f"{base}: removing an optional app clears the add choice",
           m.load_added() == [] and load_removed_now() == [])
 
@@ -425,11 +483,11 @@ system_built([])
 saved = os.path.join(scratch, "saved", "sona-setup")
 os.makedirs(saved)
 with open(os.path.join(saved, "sona-programs.json"), "w") as f:
-    json.dump({"removed": ["storyshelf", "something-else"]}, f)
+    json.dump({"removed": ["tux-typing", "something-else"]}, f)
 said.clear()
 got = m.restore_checked(saved, log)
 check("Restore My Setup keeps known ids and skips the rest",
-      json.loads(got[m.PROGRAMS_FILE]) == {"removed": ["storyshelf"]}
+      json.loads(got[m.PROGRAMS_FILE]) == {"removed": ["tux-typing"]}
       and any("something-else" in s for s in said))
 with open(os.path.join(saved, "sona-programs.json"), "w") as f:
     json.dump({"base": "minimal", "removed": ["brave"], "added": ["vlc", "nope"]}, f)
@@ -439,7 +497,7 @@ check("Restore My Setup keeps minimal base and known added ids",
       json.loads(got[m.PROGRAMS_FILE]) == {"added": ["vlc"], "base": "minimal", "removed": ["brave"]}
       and any("nope" in s for s in said))
 with open(os.path.join(saved, "sona-programs.json"), "w") as f:
-    json.dump({"removed": "storyshelf"}, f)
+    json.dump({"removed": "tux-typing"}, f)
 try:
     m.restore_checked(saved, log)
     check("a damaged sona-programs.json is refused", False)

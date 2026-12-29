@@ -88,7 +88,7 @@ with subtest("The normal desktop is not started for a kids account"):
 with subtest("The tiles the parent chose are shown"):
     machine.succeed("test -e /etc/sona/kids.json")
     conf = machine.succeed("cat /etc/sona/kids.json")
-    assert "Memory Match" in conf and "Calculator" in conf, conf
+    assert "Draw" in conf and "Calculator" in conf, conf
     machine.succeed("pgrep -u kid -f 'bin/[.]?sona-kids'")
 
 def open_first_tile():
@@ -230,13 +230,13 @@ with subtest("A parent chooses the tiles without a terminal (sona kids tiles)"):
     own = "/home/kid/.config/sona/kids-tiles.json"
     now = json.loads(machine.succeed("sona kids tiles kid").strip().splitlines()[-1])
     assert now["own"] is None, now
-    assert [t["label"] for t in now["sona"]][:2] == ["Calculator", "Memory Match"], now
+    assert [t["label"] for t in now["sona"]][:2] == ["Calculator", "Draw"], now
     machine.fail("sona kids tiles parent")
     # A link the child left where the list goes, to a file only root may
     # change: saving replaces the link and never writes through it.
     machine.succeed(kid(f"mkdir -p /home/kid/.config/sona && ln -sfn /etc/sona/kids-users {own}"))
     users_before = machine.succeed("cat /etc/sona/kids-users")
-    chosen = json.dumps([{"label": "Memory Match", "command": "purple-desserts"},
+    chosen = json.dumps([{"label": "Draw", "command": "tuxpaint"},
                          {"label": "Calculator", "command": "gnome-calculator",
                           "icon": "accessories-calculator"}])
     machine.succeed(f"echo '{chosen}' | sona kids tiles kid save")
@@ -244,7 +244,7 @@ with subtest("A parent chooses the tiles without a terminal (sona kids tiles)"):
     machine.succeed(f"test -f {own} && test ! -L {own}")
     assert machine.succeed(f"stat -c %U {own}").strip() == "kid"
     seen = json.loads(machine.succeed(kid("sona-kids tiles")).strip().splitlines()[-1])
-    assert [t["label"] for t in seen["own"]] == ["Memory Match", "Calculator"], seen
+    assert [t["label"] for t in seen["own"]] == ["Draw", "Calculator"], seen
     machine.fail("echo '[]' | sona kids tiles kid save")
     machine.succeed("sona kids tiles kid reset")
     machine.fail(f"test -e {own}")

@@ -111,8 +111,6 @@ let
     sound-packs = elsewhere;
     coderabbit = app "coderabbit";
     sona-media-center = app "sona-media-center";
-    purple-desserts = app "purple-desserts";
-    storyshelf = app "storyshelf";
     sona-magnifier = app "sona-magnifier";
     # Its helper and its warnings are tested as it is built (its Makefile).
     sona-fan = app "sona-fan";
@@ -137,7 +135,6 @@ let
   # and more to prove it with.
   recipes = {
     antigravity-cli = pkgs.antigravity-cli;
-    arrow-shooter = teamPrograms.arrow-shooter;
     brailleblaster = recipe ./brailleblaster.nix;
     brave = pkgs.brave;
     claude-code = pkgs.claude-code;

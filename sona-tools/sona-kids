@@ -112,16 +112,14 @@ def config():
 
 
 # Tiles Sona ships with, used when nothing else says otherwise. Each
-# program is confirmed to be in Sona (gcompris, tuxpaint, ktuberling and
-# Carol's Purple Desserts), and "music" is sona-kids' own player.
+# program is confirmed to be in Sona (gcompris, tuxpaint and ktuberling),
+# and "music" is sona-kids' own player.
 DEFAULT_TILES = [
     {"label": "Learn and Play", "command": "gcompris-qt --fullscreen",
      "icon": "gcompris", "color": "#1565c0"},
     {"label": "Draw", "command": "tuxpaint", "icon": "tuxpaint", "color": "#2e7d32"},
     {"label": "Stickers", "command": "ktuberling", "icon": "ktuberling",
      "color": "#ad1457"},
-    {"label": "Memory Match", "command": "purple-desserts", "icon": "applications-games",
-     "color": "#6a1b9a"},
     {"label": "Music", "command": "sona-kids music", "icon": "folder-music",
      "color": "#e65100"},
 ]

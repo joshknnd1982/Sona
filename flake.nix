@@ -119,11 +119,6 @@
     retro-tts-pack.inputs.nixpkgs.follows = "nixpkgs";
     retro-tts-pack.inputs.flake-utils.url = "github:sona-linux/flake-utils";
     retro-tts-pack.inputs.flake-utils.inputs.systems.url = "github:sona-linux/nix-systems";
-    # Carol Weeks's programs, from her repositories in sona-groop (carol.nix).
-    purple-desserts.url = "github:sona-groop/purple-desserts";
-    purple-desserts.flake = false;
-    storyshelf.url = "github:sona-groop/storyshelf";
-    storyshelf.flake = false;
 
     # The Sona Linux Installer: a Windows program that installs Sona with
     # no USB stick. Its Sona side is a NixOS module that the live disc
@@ -145,7 +140,7 @@
       lib = nixpkgs.lib;
 
       # The programs above that are not a core part of Sona, by name.
-      sonaApps = lib.getAttrs [ "sona-studio" "sona-mud" "sona-jukebox" "talking-maps" "audiovault-desktop" "virtual-cables" "sonobus-window" "sona-chat" "barnard-window" "teamtalk-bot" "codex-access" "coderabbit" "sound-packs" "sona-media-center" "purple-desserts" "storyshelf" "retro-tts-pack" "sona-magnifier" "sona-fan" "sona-virtual-machines" ] inputs;
+      sonaApps = lib.getAttrs [ "sona-studio" "sona-mud" "sona-jukebox" "talking-maps" "audiovault-desktop" "virtual-cables" "sonobus-window" "sona-chat" "barnard-window" "teamtalk-bot" "codex-access" "coderabbit" "sound-packs" "sona-media-center" "retro-tts-pack" "sona-magnifier" "sona-fan" "sona-virtual-machines" ] inputs;
       # The apps among the inputs: the ones a computer may update every day,
       # without waiting for the weekly release of the core (app-pins.nix,
       # "sona update apps"). Every input above that is a program of its
@@ -175,8 +170,6 @@
         };
       # Sona's source with each of those programs in the folder it had
       # before it moved out, for the checks that read them from there.
-      # (Carol's are left out: no check reads them, and her repositories
-      # hold more than Sona builds, such as her Android versions.)
       sonaTestRoot = nixpkgs.legacyPackages.x86_64-linux.runCommand "sona-test-root" { } ''
         cp -r ${self} $out
         chmod -R u+w $out
@@ -387,12 +380,11 @@
         sona.kids.parent = "parent";
         sona.kids.tiles = [
           # Calculator first (a light, known window) so the test can open
-          # and close it quickly; Memory Match shows a real child's game
-          # is listed too.
+          # and close it quickly; Draw shows a real child's program is
+          # listed too.
           { label = "Calculator"; command = "gnome-calculator"; icon = "accessories-calculator";
             color = "#1565c0"; }
-          { label = "Memory Match"; command = "purple-desserts"; icon = "applications-games";
-            color = "#6a1b9a"; }
+          { label = "Draw"; command = "tuxpaint"; icon = "tuxpaint"; color = "#2e7d32"; }
         ];
         system.stateVersion = "26.11";
       };
@@ -2135,8 +2127,6 @@
           sona-studio = pkgs.callPackage "${sonaApps.sona-studio}/package.nix" { };
           steam-audio = pkgs.callPackage ./steam-audio.nix { };
           sona-mud = pkgs.callPackage "${sonaApps.sona-mud}/package.nix" { steam-audio = self.packages.x86_64-linux.steam-audio; };
-          storyshelf = (pkgs.callPackage ./carol.nix { inherit sonaApps; }).storyshelf;
-          purple-desserts = (pkgs.callPackage ./carol.nix { inherit sonaApps; }).purple-desserts;
           # Linda and OpenEVV, so GitHub can check new versions build.
           # (As Sona installs it: linda-package.nix.)
           linda = (import ./linda-package.nix { inherit linda; }).package;
@@ -2154,11 +2144,10 @@
           # Programs that come with Sona and can be removed
           # (sona-programs.nix). A computer whose person removed nothing
           # has every one of them, and one that removed them all (the made-up
-          # /etc/nixos in checks/removed-all) has none, except Purple
-          # Desserts while a Sona Kids account uses it.
+          # /etc/nixos in checks/removed-all) has none.
           removableNames = [ "sona-media-center" "sona-teamtalk-bot" "talking-maps"
             "sona-jukebox" "open-world" "sona-clock-sounds" "sona-bt-pair"
-            "storyshelf" "purple-desserts" "tuxtype" ];
+            "tuxtype" ];
           namesIn = config: map (p: lib.getName p) config.environment.systemPackages;
           made = dir: extra: (sonaSystem {
             inherit dir;
@@ -2170,7 +2159,6 @@
           }).config;
           everything = namesIn (made ./. { });
           noneLeft = namesIn (made ./checks/removed-all { });
-          kidsLeft = namesIn (made ./checks/removed-all { sona.kids.users = [ "sona" ]; });
           minimalLeft = namesIn (made ./. {
             sona.programChoice = { base = "minimal"; removed = [ ]; added = [ ]; };
           });
@@ -2181,14 +2169,14 @@
             sona.programChoice = {
               base = "full";
               removed = [ "teamtalk5" "sona-teamtalk-bot" ];
-              added = [ "sona-arcade" ];
+              added = [ "fun-with-language" ];
             };
           });
           popularReinstalled = namesIn (made ./. {
             sona.programChoice = {
               base = "minimal";
               removed = [ ];
-              added = [ "teamtalk" "sona-teamtalk-bot" "sona-arcade" "orca-bridge" ];
+              added = [ "teamtalk" "sona-teamtalk-bot" "fun-with-language" "orca-bridge" ];
             };
           });
           vmApps = base: added: removed: made ./. {
@@ -2214,9 +2202,6 @@
               "A computer that removed nothing is missing one of: ${toString removableNames}";
             assert lib.assertMsg (!lib.any (n: builtins.elem n noneLeft) removableNames)
               "A computer that removed everything still has one of: ${toString removableNames}";
-            assert lib.assertMsg (builtins.elem "purple-desserts" kidsLeft
-                && !builtins.elem "talking-maps" kidsLeft)
-              "Sona Kids does not keep Purple Desserts, or keeps too much";
             assert lib.assertMsg (builtins.elem "brave" minimalLeft
                 && builtins.elem "sona-dictate" minimalLeft
                 && builtins.elem "linda" minimalLeft)
@@ -2229,13 +2214,13 @@
                 && !builtins.elem "audiovault-desktop" rawRemovedLeft)
               "Removing raw or core packages left one in systemPackages";
             assert lib.assertMsg (builtins.elem "teamtalk" everything
-                && !builtins.elem "sona-arcade" everything
-                && builtins.elem "sona-arcade" popularChanged
+                && !builtins.elem "fun-with-language" everything
+                && builtins.elem "fun-with-language" popularChanged
                 && builtins.elem "sona-media-center" popularChanged
                 && !builtins.elem "sona-teamtalk-bot" popularChanged
                 && !builtins.elem "teamtalk" popularChanged
                 && lib.all (n: builtins.elem n popularReinstalled)
-                  [ "teamtalk" "sona-arcade" "sona-teamtalk-bot" "orca" "orca-bridge" ]
+                  [ "teamtalk" "fun-with-language" "sona-teamtalk-bot" "orca" "orca-bridge" ]
                 && !builtins.elem "sona-media-center" popularReinstalled)
               "Popular Software does not add or remove TeamTalk and optional apps independently";
             assert lib.assertMsg (vmAppsOff vmAppsFull && vmAppsOff vmAppsRemoved
