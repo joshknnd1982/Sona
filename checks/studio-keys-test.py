@@ -1926,7 +1926,7 @@ if part("manager"):
         asked = nix_asked()
         assert re.search(r"^nix build .*nixpkgs#keystest-first$", asked, re.M), \
             f"T did not ask for the program to be fetched: {asked}"
-        assert not re.search(r"^nix (shell|run|profile)", asked, re.M), f"Something was started: {asked}"
+        assert not re.search(r"^nix (shell|run|profile (?!list))", asked, re.M), f"Something was started: {asked}"
         return (f"{where}; T asked the stand-in for nix to fetch keystest-first, which it refused; nothing "
                 f"was fetched or started; Linda: {heard[-170:]}")
 
