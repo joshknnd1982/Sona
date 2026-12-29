@@ -217,7 +217,12 @@ with tempfile.TemporaryDirectory() as tmp:
                                    "parttype": "21686148-6449-6E6F-744E-656564454649"}]),
             disk("sdf", children=[{"name": "sdf1", "path": "/dev/sdf1", "type": "part",
                                    "fstype": "ext4", "uuid": "7777"}]),
-            disk("sdg", serial="S1", wwn="0x5000", size=2000)]
+            disk("sdg", serial="S1", wwn="0x5000", size=2000),
+            # The old mark of an installer on the whole drive, and the drive's real parts.
+            disk("sdh", fstype="iso9660", uuid="2026", label="Debian", children=[
+                {"name": "sdh1", "path": "/dev/sdh1", "type": "part"},
+                {"name": "sdh2", "path": "/dev/sdh2", "type": "part", "fstype": "exfat",
+                 "label": "server", "uuid": "8888"}])]
     with patch.dict(manager, {"FSTAB": str(fstab)}):
         found = {d["name"]: d for d in manager["inside_drives"](tree)}
     assert "part of a RAID" in found["sdb"]["busy"], found["sdb"]
@@ -227,6 +232,8 @@ with tempfile.TemporaryDirectory() as tmp:
     assert "BIOS boot" in found["sde"]["busy"], found["sde"]
     assert "set to open at every start, at /data" in found["sdf"]["busy"], found["sdf"]
     assert found["sdg"]["busy"] == "" and found["sdg"]["identity"] == "S1-0x5000-2000"
+    assert [p["name"] for p in found["sdh"]["parts"]] == ["sdh1", "sdh2"], found["sdh"]
+    assert manager["drive_use_problem"](found["sdh"]["parts"][1], found["sdh"]) is None
     # exFAT takes 11 letters at most (mkfs.exfat refuses more, after the erase).
     assert manager["drive_label_problem"]("exfat", "Backup Drive")
     assert manager["drive_label_problem"]("exfat", "Backup 2024") is None

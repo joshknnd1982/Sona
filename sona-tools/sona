@@ -8446,7 +8446,11 @@ def inside_drives(tree=None):
         own = [c for c in children if c.get("type") == "part"]
         # A drive that is wholly one file system, or wholly part of a RAID, LVM or
         # encryption (its children are then an md, dm or crypt device), is its own part.
-        for p in own if own and not disk.get("fstype") else (
+        # An installer once written to a drive leaves its mark (iso9660) on it, also after
+        # the drive got new parts: the parts count, not the mark.
+        whole = disk.get("fstype") and not (
+            own and disk["fstype"] == "iso9660" and not any(disk.get("mountpoints") or []))
+        for p in own if own and not whole else (
                 [disk] if disk.get("fstype") or children else []):
             if not p.get("path"):
                 continue

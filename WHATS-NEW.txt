@@ -24,6 +24,10 @@ December 29, 2026
   or LUKS, which ask for their password. ZFS and RAID storage do not open
   by themselves. The Sona Manual lists them all: search it for "Files opens
   drives of other systems".
+- Sona Manager, Disk Space, "Drives: use, check, repair or format" now shows
+  the real parts of a drive that once had an installer, such as Debian's,
+  written to it. Before, it only showed the old installer, and the drive
+  could not be set to open at every start.
 - i3 with I38, and nine programs from I38, are no longer in Sona. The
   programs are Password Manager, Notes, Reminders, Clipboard History
   (Super+V), Read Screen Text (Super+O), AI Assistant,
