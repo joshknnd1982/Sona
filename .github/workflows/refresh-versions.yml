@@ -173,11 +173,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run refresh-versions.yml --ref main
       - name: Say so if something was held back
-        # The job fails, so GitHub sends an email: this is the core.
+        # The job fails, so GitHub sends an email: this is the core. Not
+        # every day again for one smaller program that waits for a person
+        # (tools/publish-refresh.sh, "alarm"): its issue stays open.
         run: |
           if [ -s report/held.md ]; then
             cat report/held.md
-            exit 1
+            [ "$(cat report/alarm 2>/dev/null || echo yes)" = no ]
           fi
 
   added:

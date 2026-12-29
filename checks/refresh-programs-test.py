@@ -562,6 +562,7 @@ def proven(part, moved, after=None, core=("voice",), until=None, prepare=None, *
 
 
 real_time = time.time
+TALKS = [[what] for what in m.CORE_TALKS]      # one after the other
 new_ones = ["chat-2", "chat-2-starts", "dice-2", "dice-2-starts"]
 for part in ("programs", "core"):
     failure, prover, nix = proven(part, ["dice"])
@@ -571,7 +572,7 @@ for part in ("programs", "core"):
           nix.built[1] == m.CHECKS and nix.evaluated[:1] == m.EVALUATED)
     check("  and " + ("no more than that" if part == "programs" else
                       "a whole Sona that starts and talks, and the install disc"),
-          nix.built[2:] == ([] if part == "programs" else [m.CORE_BUILDS, m.CORE_TALKS, m.INSTALLER_BUILDS])
+          nix.built[2:] == ([] if part == "programs" else [m.CORE_BUILDS, *TALKS, m.INSTALLER_BUILDS])
           and nix.evaluated[1:] == ([] if part == "programs" else m.DISC), f"{nix.built} {nix.evaluated}")
 failure, _, nix = proven("programs", ["dice"], bad={"dice-2-starts": 1})
 check("a program that fails once is tried again, alone, and passes",
@@ -588,7 +589,7 @@ for part, name, what, counts in (("programs", "chat", "chat-2", True), ("program
                                  ("core", "voice", "voice-2-starts", True)):
     failure, prover, nix = proven(part, ["dice"], after={**AFTER, name: proof(name, 2)}, bad={what: MORE})
     ok = (failure and failure.other == name and not failure.culprit) if counts else (
-        failure is None and list(prover.notes) == [name] and m.CORE_TALKS in nix.built)
+        failure is None and list(prover.notes) == [name] and all(t in nix.built for t in TALKS))
     check(f"in the {part} part, {name}, which did not move, fails at {what}: " +
           ("that counts" if counts else "that is noted, and holds back nobody"), ok, f"{failure} {prover.notes}")
 m.NEEDED, needed = ("chat",), m.NEEDED
@@ -617,11 +618,14 @@ for what in (m.CHECKS[1], m.EVALUATED[0]):
     failure, _, _ = proven("programs", ["dice"], bad={what: MORE})
     check(f"{what} fails: Sona does not work, and nobody is named",
           failure and not (failure.culprit or failure.other or failure.late), str(failure))
-failure, _, _ = proven("core", ["dice"], bad={m.CORE_TALKS[0]: MORE})
-check("a Sona that does not talk fails the core", failure and "talk" in failure.why, str(failure))
+for what in m.CORE_TALKS:
+    failure, _, _ = proven("core", ["dice"], bad={what: MORE})
+    check(f"a Sona that does not talk fails the core ({what})", failure and "talk" in failure.why, str(failure))
+failure, _, nix = proven("core", ["dice"], bad={what: 1 for what in m.CORE_TALKS})
+check("each test of whether it talks has a second try of its own", failure is None, f"{failure} {nix.built}")
 failure, _, nix = proven("core", [])
 check("Sona as it is: its checks, a whole Sona, and that it talks",
-      failure is None and nix.built[:3] == [m.CHECKS, m.CORE_BUILDS, m.CORE_TALKS], str(nix.built))
+      failure is None and nix.built[:4] == [m.CHECKS, m.CORE_BUILDS, *TALKS], str(nix.built))
 for what in m.INSTALLER_BUILDS + m.DISC:
     failure, prover, _ = proven("core", ["dice"], bad={what: MORE})
     check(f"{what} fails: that is noted, and holds back nobody", failure is None
@@ -629,7 +633,7 @@ for what in m.INSTALLER_BUILDS + m.DISC:
           f"{failure} {prover.notes}")
 failure, prover, _ = proven("core", ["dice"], bad={m.INSTALLER_BUILDS[0]: 1})
 check("the installer fails once: tried again, all is well", failure is None and not prover.notes, str(prover.notes))
-failure, prover, _ = proven("core", ["dice"], until=6.01 * 3600, slow=True)     # six questions come before it
+failure, prover, _ = proven("core", ["dice"], until=7.01 * 3600, slow=True)     # seven questions come before it
 check("no time left for the installer: the core goes in, and it is asked again tomorrow",
       failure is None and prover.notes == {m.INSTALLER: m.NO_TIME}, f"{failure} {prover.notes}")
 with contextlib.redirect_stdout(io.StringIO()):

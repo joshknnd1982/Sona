@@ -18,6 +18,11 @@
 #     what is held back is not the same as before. It is closed when nothing
 #     is held back any more. (Without it, a version could stay old for
 #     weeks and nobody would know.)
+#   - REPORT/alarm says "yes" when an email is due today (the workflow then
+#     fails, and GitHub sends one): what is held back is not the same as
+#     before, or it is Sona itself, NixOS, Linda or Home Manager, which
+#     bring everyone's security fixes and speech. A smaller program that
+#     waits for a person is told once, not every day; the issue stays open.
 #
 # --noted prints the programs that the open issue says don't pass their own
 # tests: tools/refresh-programs.py asks every day whether they do again.
@@ -80,20 +85,25 @@ if [ "$(cat "$report/changed")" = yes ]; then
 fi
 
 open=$(issue_has number)
+alarm=no
 if [ -s "$report/held.md" ]; then
+  if grep -qE '^\*\*(Sona itself |(nixpkgs|linda|home-manager)\*\*)' "$report/held.md"; then alarm=yes; fi
   names() { grep -oE '^\*\*[^*]+\*\*' "$1" | sort -u || true; }
   if [ -n "$open" ]; then
     issue_has body > "$report/before.md"
     again gh issue edit "$open" --body-file "$report/held.md"
     if [ "$(names "$report/before.md")" != "$(names "$report/held.md")" ]; then
+      alarm=yes
       gh issue comment "$open" --body "What is held back has changed. The text above is today's."
     fi
   else
     gh label create "$label" --color FBCA04 \
       --description "A newer version did not work, so the older one stays" 2>/dev/null || true
+    alarm=yes
     gh issue create --title "$issue" --label "$label" --body-file "$report/held.md"
   fi
 elif [ -n "$open" ]; then
   again gh issue close "$open" --comment "Everything is at its newest version again."
 fi
+echo "$alarm" > "$report/alarm"
 [ "$merged" = yes ]

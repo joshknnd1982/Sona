@@ -722,8 +722,15 @@ The rule is in ai-rules/on-a-sona-computer.md. This is how to do it.
   person("xdotool search --name NAME"). And to hear the screen reader
   read something just after a login, open a window with keys (Alt+F2).
   A calculator started from outside, just after a login, was twice met
-  with silence while Orca read the Run window at once (December 19, 2026;
-  the likely cause is that the window did not get the keyboard).
+  with silence while Orca read the Run window at once (December 19, 2026).
+  It is the first time the calculator opens since the computer started
+  (December 29, 2026; on slow machines every time, with Linda as with Orca,
+  and also when it is opened from the Run window with keys): the window has
+  the keyboard, and nothing is said until a key such as Tab is pressed in
+  it. Opened again it is read, also by a screen reader that just started.
+  The likely cause is that the calculator (GTK 4), slow to load that first
+  time, joins the accessibility bus only after its window came to the front.
+  So a test that must hear it opens and closes it once before.
 - xdotool "key Super_L" inside the machine may press a second, made-up
   Super key that the desktop does not treat as the real one. For Super and
   Caps Lock use the machine's own keyboard: machine.send_key("meta_l").
@@ -772,6 +779,29 @@ The rule is in ai-rules/on-a-sona-computer.md. This is how to do it.
   conversation it was closing, was ended before it was done, and the next
   one believed it. That failed only on a busy computer; running the test
   sixty times at once showed it.
+- The daily refresh failed on December 28 and 29, 2026, and not because
+  of the new versions: each time in some step of sona-vm-test or
+  sona-login-test that a slow computer upsets. What was behind it (and see
+  above, in this section, about Orca and a calculator opened from outside):
+  - Both ran at once on GitHub's small computer. That made them slow, and
+    when one failed Nix ended the other, which then had lost a try too.
+    They run one after the other now, each with two tries of its own.
+  - "pkill -x" and "pgrep -x" know only the first 15 letters of a name.
+    "pkill -x gnome-calculator" (16) closes nothing, and "pgrep -x" of it
+    then says that it is gone. Use -f '^([^ ]*/)?[.]?NAME': a program
+    started from a shell may have no folder before its name.
+  - Control+Alt+F2 does nothing until systemd-logind has made the text
+    consoles. Press until fgconsole says 2, not for a number of seconds.
+  - The kernel writes on a text console too. What is typed there may not
+    stand right after "login:".
+  - parecord keeps two seconds back, and loses them when it is stopped: a
+    short sound just before the end is not in the recording. Ask for
+    --latency-msec=100.
+  To see such a fault here, make the machine as slow as GitHub's: run the
+  test's driver (nix build .#sona-login-test.driver) with a short
+  --test-script, in folders of its own, under
+  systemd-run --user --scope -p CPUQuota=45%. The old test failed at once,
+  the mended one passed.
 - A busy disk makes a program slower than a busy processor does. Codex
   writes through to the disk 45 times before its first answer, and while an
   install disc was packed on the same computer, a minute was not enough:
