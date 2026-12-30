@@ -29,6 +29,7 @@ in
     }) names);
     systemd.user.services.retro-tts = {
       description = "Retro voices: keeps the old speech engines ready (Retro TTS Pack)";
+      restartIfChanged = false;         # someone may be listening to it (sona.nix)
       wantedBy = [ "default.target" ];
       serviceConfig = {
         ExecStart = "${retro-voices}/bin/retro-tts-server";

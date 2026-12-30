@@ -3652,8 +3652,9 @@ Manager. If the computer is off then, it does so the next time it is on. On
 weekly updates there is something new once a week, on daily updates most
 nights. You need not do anything, and it asks for no password.
 
-It never stops the Linda you are listening to. A new Linda starts the next
-time you log in, and a notification says so.
+It never stops the Linda you are listening to, nor your sound, your braille
+display or what reads the windows. A new Linda starts the next time you log
+in, and a notification says so, not before 8 in the morning.
 
 It leaves the computer alone while the connection is paid for by the amount
 (such as a phone's), and while the computer runs an older version that you
@@ -3665,8 +3666,7 @@ turned it off before December 30, 2026, it stays off.
 
 When you log in, Sona checks for updates once a day. While automatic
 updates are on and work, a notification only says that there are some. If
-they are off, or none has worked for three days, a
-window asks whether to update now. Choose Update now, or Not now to be
+they are off, or none has worked for three days, a window asks whether to update now. Choose Update now, or Not now to be
 asked again tomorrow. To check yourself: Check for Updates in Sona
 Manager's Actions menu, or sona check in a terminal.
 
@@ -4059,7 +4059,7 @@ press Enter or Space; it asks before changing anything.
   Windows and Mac computers on your network, without a password. Off.
 - Automatic updates: update Sona, NixOS and Linda every night at 3:30 by
   itself. If the computer is off then, or has no internet, it updates as
-  soon as it can. On. More about it under "Automatic updates" below.
+  soon as it can. On. More about it under "Automatic updates" above.
 - iPhone screen mirroring: an iPhone can show its screen and play its
   sound here (AirPlay), from Your phone on this computer. It announces
   this computer on your home network and opens the ports AirPlay uses

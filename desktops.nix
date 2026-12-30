@@ -111,6 +111,8 @@ in
       services.desktopManager.plasma6.enable = true;
       # Linda's keys in a Wayland session.
       services.linda-keyd.enable = true;
+      # Never started again by an update: Linda would lose her keys (sona.nix).
+      systemd.services.linda-keyd.restartIfChanged = false;
       # Plasma's module asks for SDDM's settings but doesn't switch it on;
       # LightDM and Sona's talking login screen start KDE too.
     })

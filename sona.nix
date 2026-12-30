@@ -867,6 +867,21 @@ in
   # is in braille.nix.
   services.brltty.enable = on.braille;
 
+  # What someone hears and reads with is never started again by an update.
+  # A switch to a new system (nixos-rebuild switch) stops and starts every
+  # service that changed, also those of each person who is logged in. A new
+  # PipeWire or accessibility bus would so take away the sound, or what the
+  # screen reader reads, in the middle of someone's work, and updates come by
+  # themselves now. These go on as they are, and the new ones start at the
+  # next login (BRLTTY's when the display is plugged in, or at the next
+  # start). The same is said where each is made for sona-mic-effects
+  # (sona-tools.nix), retro-tts (retro-voices-module.nix) and linda-keyd
+  # (desktops.nix). flake.nix checks them ("not started again").
+  systemd.services."brltty@" = lib.mkIf on.braille { restartIfChanged = false; };
+  systemd.user.services = lib.genAttrs ([ "at-spi-dbus-bus" "speech-dispatcher" ]
+    ++ lib.optionals config.services.pipewire.enable [ "pipewire" "pipewire-pulse" "wireplumber" ])
+    (_: { restartIfChanged = false; });
+
   # ===== Sound =====
 
   # PipeWire, the sound system. Virtual Cables runs on it.

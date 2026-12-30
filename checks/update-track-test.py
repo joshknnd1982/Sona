@@ -82,6 +82,7 @@ loader.exec_module(m)
 m.FLAKE_FILE = os.path.join(STATE, "flake")
 m.PLAIN_SETUP = ETC + "#sona"
 m.LAST_UPDATE = os.path.join(VAR, "last-update")
+m.app_state_path = lambda: os.path.join(VAR, "app-updates.json")
 m.SYSTEM_PROFILE = os.path.join(scratch, "profile-system")
 m.restart_needed = lambda: ""
 with open(m.FLAKE_FILE, "w") as f:
@@ -560,7 +561,6 @@ for home in (NEW, OLD):
 
 # ---------- the nightly update ----------
 
-m.app_state_path = lambda: os.path.join(VAR, "app-updates.json")
 m.APP_PINS_FILE = os.path.join(ETC, "sona-app-pins.json")
 m.HISTORY = os.path.join(VAR, "history.json")
 world = {"newest": True, "paid": False}
@@ -619,7 +619,7 @@ set_branches(main=("m5", 500), stable=("m4", 400))
 night()
 check("the next newer one does", sona_rev() == "m4" and nix["rebuilds"] == 1 and changes() == had + 1)
 news = m.load_app_state().get("news") or {}
-check("and is news for a notice", news.get("apps") == ["Sona"], news)
+check("and is news for a notice", (news.get("core") or {}).get("number") == news.get("number"), news)
 night()
 check("a night with nothing new is not in Recent Changes, so Undo still undoes the update",
       nix["rebuilds"] == 1 and changes() == had + 1)
@@ -633,9 +633,57 @@ undo()
 undo()
 check("an Undo of the Undo is no taking back", sona_rev() == "m4")
 os.remove(m.HISTORY)
-check("a new Linda is said, and when it starts", m.app_news_text(
-    {"news": {"number": 1, "time": 1000, "apps": ["Sona"], "linda": True}}, 0, now=2000)
-      == "Sona was updated. The new Linda starts the next time you log in.")
+set_branches(main=("m9", 900), stable=("m7", 700))
+setup(WEEKLY, ("m6", 600))
+night()
+set_branches(main=("m9", 900), stable=("m8", 800))
+night()
+undo()
+m.BEFORE = None
+m.do_revert(1, log)
+check("two steps back: at the first version again", sona_rev() == "m6")
+for rev, when in (("m7", 700), ("m8", 800)):
+    set_branches(main=("m9", 900), stable=(rev, when))
+    night()
+    check(f"and neither of the two comes again by itself ({rev})", sona_rev() == "m6")
+os.remove(m.HISTORY)
+m.REBUILT, m.BEFORE = True, None
+m.remember()
+m.record("Installed: audacity.")
+night(False)
+m.BEFORE = None
+m.do_revert(1, log)
+night()
+check("nor one that went away with an older change than itself", sona_rev() == "m6")
+
+toasts, hour = [], [3]
+import time  # noqa: E402
+real_time = time.localtime
+time.localtime = lambda *a: types.SimpleNamespace(tm_hour=hour[0])
+m.toast = lambda *words: toasts.append(words)
+m.finish_advice = lambda: ("", "The new Linda is used after you log out and back in.")
+state = {}
+m.note_news(state, core=True)
+m.note_news(state, ["Postroom"])
+m.save_app_state(state)
+m.app_update_notice()
+check("at night the news waits", not toasts, toasts)
+hour[0] = 9
+m.app_update_notice()
+check("in the morning it is told, also when an app was updated since", toasts == [
+    ("Apps updated", "Postroom was updated."),
+    ("Sona updated", "Sona was updated. The new Linda is used after you log out and back in.")], toasts)
+m.app_update_notice()
+m.note_news(state, ["VLC"])
+m.save_app_state(state)
+m.app_update_notice()
+check("once", len(toasts) == 3 and toasts[2] == ("Apps updated", "VLC was updated."), toasts)
+m.note_news(state, core=True)
+m.save_app_state(state)
+m.do_app_notices(False)
+m.app_update_notice()
+check("and also where the notices about apps are off", toasts[3:] and toasts[-1][0] == "Sona updated", toasts)
+time.localtime = real_time
 
 m.service_states = lambda: {"autoupdate": True}
 check("the login question stays away while the nightly updates work", m.updates_come_by_themselves())

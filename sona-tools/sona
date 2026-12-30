@@ -1557,6 +1557,18 @@ def core_versions(nodes):
     return [nodes.get(name, {}).get("locked", {}).get("rev") for name in (key, "linda")]
 
 
+def note_core_back(back=None, again=None, waits=None):
+    """Keep which versions of Sona the person took back (update_now): back is
+    one more of them, again one that the computer has by their choice. waits:
+    whether the nightly update left one out, so that nobody is told that it
+    comes by itself (check_once)."""
+    state = load_app_state()
+    pairs = [pair for pair in state.get("coreBack") or [] if pair not in (back, again)]
+    state["coreBack"] = (pairs + ([back] if back else []))[-20:]
+    state["coreWaits"] = bool(waits)
+    save_app_state(state)
+
+
 CORE_TAKEN_BACK = ("You took this version of Sona back, so it does not come again by itself. "
                    "The next newer one does.")
 
@@ -1629,9 +1641,10 @@ def update_now(directory, log, stay=None, scheduled=False):
             and load_json(os.path.join(directory, "flake.lock"), {}).get("nodes", {}) == old_nodes:
         raise not_downloaded()
     now = core_versions(lock_nodes(directory))
-    if scheduled and now and now != core_versions(old_nodes) \
-            and now == load_app_state().get("coreBack"):
+    if scheduled and now in (load_app_state().get("coreBack") or []):
         put_back(BEFORE)
+        note_core_back(waits=True)
+        write_file(LAST_UPDATE, "")     # it did its work: it looked
         return CORE_TAKEN_BACK
     if not rebuild(log):
         # Put the old version list back too, or the next change (adding a
@@ -1650,10 +1663,10 @@ def update_now(directory, log, stay=None, scheduled=False):
         # No change, so not one for Recent Changes. With one for each night,
         # Undo would take back nothing at all.
         BEFORE = None
+    note_core_back(again=now)
     if scheduled and report:
         state = load_app_state()
-        note_app_news(state, ["sona"], ["Sona"])
-        state["news"]["linda"] = "Linda" in parts_changed(old_nodes, lock_nodes(directory))
+        note_news(state, core=True)
         save_app_state(state)
     if held:
         start = HELD_BACK + " " + start
@@ -2805,15 +2818,25 @@ APP_NOTICES_TOLD = os.path.expanduser("~/.local/state/sona/app-updates-told")
 APP_NEWS_FRESH = 24 * 3600
 
 
-def note_app_news(state, done, names=None):
-    """After a scheduled update: what it updated, for the notice. names: what
-    to call it, for what is no app."""
-    import time
+def note_app_news(state, done):
+    """After a scheduled app update: what it updated, for the notice."""
     if done:
-        last = state.get("news") if isinstance(state.get("news"), dict) else {}
-        number = last.get("number") if isinstance(last.get("number"), int) else 0
-        state["news"] = {"number": number + 1, "time": int(time.time()),
-                         "apps": names or app_names(done)}
+        note_news(state, app_names(done))
+
+
+def note_news(state, apps=(), core=False):
+    """core: Sona itself was updated. That stays in the news with its own
+    number and time when apps are updated after it, or who was not logged in
+    between the two would never hear of it."""
+    import time
+    last = state.get("news") if isinstance(state.get("news"), dict) else {}
+    number = (last.get("number") if isinstance(last.get("number"), int) else 0) + 1
+    now = int(time.time())
+    state["news"] = {"number": number, "time": now, "apps": list(apps)}
+    if core:
+        state["news"]["core"] = {"number": number, "time": now}
+    elif isinstance(last.get("core"), dict):
+        state["news"]["core"] = last["core"]
 
 
 def app_notices_on():
@@ -2848,11 +2871,27 @@ def app_news_text(state=None, told=0, now=None, flathub=()):
     apps += flathub
     if not apps:
         return None
-    words = said_list(apps) + (" was" if len(apps) == 1 else " were") + " updated."
-    if isinstance(news, dict) and news.get("linda") is True and "Sona" in apps:
-        # An update never stops the Linda that someone listens to.
-        words += " The new Linda starts the next time you log in."
-    return words
+    return said_list(apps) + (" was" if len(apps) == 1 else " were") + " updated."
+
+
+def core_news_text(state, told, now=None):
+    """The notice that Sona itself was updated by itself, with what is still
+    to do for it, or None."""
+    news = state.get("news")
+    core = news.get("core") if isinstance(news, dict) else None
+    if not isinstance(core, dict) or not isinstance(core.get("number"), int) \
+            or core["number"] <= told or not fresh_news(dict(core, names=["Sona"]), "names", now):
+        return None
+    later = restart_needed()
+    return " ".join(filter(None, [
+        "Sona was updated.",
+        f"Restart the computer when it suits you: {later} changed." if later else "",
+        finish_advice()[1]]))
+
+
+# The nightly update is done long before most people are up. Until this hour
+# its notice waits: at night it would talk in a quiet room, and be given.
+MORNING = 8
 
 
 def fresh_news(news, key, now=None):
@@ -2876,19 +2915,26 @@ def flathub_news():
 
 
 def app_update_notice():
-    """In the person's session: the notice, once for each app update."""
+    """In the person's session: the notice, once for each app update, and one
+    for each update of Sona itself."""
+    import time
     state = load_app_state()
     try:
         told = int(read(APP_NOTICES_TOLD) or 0)
     except (OSError, ValueError):
         told = 0
+    core = core_news_text(state, told)
+    if core and time.localtime().tm_hour < MORNING:
+        return
     text = app_news_text(state, told, flathub=flathub_news())
     news = state.get("news") if isinstance(state.get("news"), dict) else {}
     if isinstance(news.get("number"), int) and news["number"] != told:
         os.makedirs(os.path.dirname(APP_NOTICES_TOLD), exist_ok=True)
         write_file(APP_NOTICES_TOLD, str(news["number"]))
     if text and app_notices_on():
-        toast("Sona updated" if "Sona" in (news.get("apps") or []) else "Apps updated", text)
+        toast("Apps updated", text)
+    if core:
+        toast("Sona updated", core)
 
 
 # ----- newer versions that wait for the person's word -----
@@ -10913,15 +10959,15 @@ def go_back(entry, history, log):
     if not rebuild(log):
         put_back(BEFORE)
         raise RuntimeError("Going back didn't work, so nothing was changed. The log says why.")
-    note_core_taken_back(entry, history, BEFORE)
+    note_core_taken_back(entry["before"], BEFORE)
     return note_taken_back(gone)
 
 
-def note_core_taken_back(entry, history, now):
-    """After going back to before an update of Sona: remember the version the
-    computer had, so that the nightly update doesn't bring it again
-    (update_now). As with the apps, only when the change was itself an
-    update, and not when going back brought a newer Sona."""
+def note_core_taken_back(then, now):
+    """After going back from the files now to the files then: if that brought
+    an older Sona or Linda, remember the one the computer had, so that the
+    nightly update doesn't bring it again (update_now). A version that going
+    back brought again may stay."""
     path = os.path.join((flake() or "/etc/nixos#").split("#")[0], "flake.lock")
 
     def nodes(files):
@@ -10929,18 +10975,15 @@ def note_core_taken_back(entry, history, now):
             return json.loads(files.get(path) or "{}").get("nodes", {})
         except (ValueError, AttributeError):
             return {}
-    at = history.index(entry)
-    after = history[at + 1]["before"] if at + 1 < len(history) else now
+    was, had = nodes(then), nodes(now)
 
-    def age(files):
+    def age(found):
         """When its Sona was made, and its Linda."""
-        found = nodes(files)
         return [found.get(name, {}).get("locked", {}).get("lastModified") or 0
                 for name in (sona_key(found), "linda")]
-    if age(entry["before"]) < age(after) and age(entry["before"]) < age(now):
-        state = load_app_state()
-        state["coreBack"] = core_versions(nodes(now))
-        save_app_state(state)
+    if core_versions(was) != core_versions(had):
+        older = age(was) < age(had)
+        note_core_back(back=core_versions(had) if older else None, again=core_versions(was), waits=older)
 
 
 def pinned_apps(text):
@@ -13451,15 +13494,20 @@ def guest_tools_offer():
 
 
 def updates_come_by_themselves():
-    """Whether the nightly update is on and does its work. When none has
+    """Whether the nightly update is on and does its work, or is at work now
+    (at the start of a computer that was off at night). When none has
     worked for three days (no room on the disk, a connection paid for by the
-    amount, a version taken back), the person is asked as before."""
+    amount), the person is asked as before."""
     import time
-    try:
-        last = os.path.getmtime(LAST_UPDATE)
-    except OSError:
+    if service_states().get("autoupdate") is not True:
         return False
-    return service_states().get("autoupdate") is True and time.time() - last < 3 * 86400
+    try:
+        if time.time() - os.path.getmtime(LAST_UPDATE) < 3 * 86400:
+            return True
+    except OSError:
+        pass
+    return subprocess.run(["systemctl", "show", "-p", "ActiveState", "--value", "sona-auto-update.service"],
+                          capture_output=True, text=True).stdout.strip() in ("activating", "active")
 
 
 def check_once(at_login=False):
@@ -13489,7 +13537,9 @@ def check_once(at_login=False):
         set_pending_updates("")
         if at_login:
             toast("Updates are available for Sona",
-                  "Sona installs them by itself. There is nothing you need to do.")
+                  nightly_must_wait()
+                  or (CORE_TAKEN_BACK if load_app_state().get("coreWaits") else
+                      "Sona installs them by itself. There is nothing you need to do."))
         return 0
     # Not over the welcome tour. At the very first login the tour is open
     # by now, and the question would take the keyboard in the middle of
@@ -16188,8 +16238,9 @@ you through it here, step by step. Sign-in and Security also has Test my
 fingerprint and Remove my fingerprints.
 F1: this help.
 
-When you log in, Sona checks for updates once a day and asks in a window
-if there are any.
+Sona updates itself every night, Linda too (Services, Automatic updates).
+Where that is off, or has not worked for three days, Sona checks for
+updates once a day after you log in, and asks in a window if there are any.
 
 Installing, updating and undoing ask for your password, and can take a
 few minutes. A message tells you when they are done."""
