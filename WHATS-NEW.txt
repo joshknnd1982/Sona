@@ -16,8 +16,10 @@ December 30, 2026
   straight to it. By author, the books are in the order of the authors' last
   names, and each line says who the book is by. The names come from the
   books' own files. Books whose files name nobody are at the end of the list,
-  as "author unknown". Your choice is remembered, and nothing changes until
-  you make it. To go back: choose Title.
+  as "author unknown". Your choice is remembered, and the list stays as it
+  was until you make it. To go back: choose Title. Coming back to Audiobooks
+  is quicker too: with hundreds of books, Linda went silent for several
+  seconds each time.
 - Station, the old radio broadcasting program for the terminal, no longer
   comes with Sona. If you had added it, this update takes it off your
   computer. Its settings and recordings stay in your home folder. To do a
