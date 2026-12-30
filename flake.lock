@@ -358,11 +358,11 @@
     "sona-media-center": {
       "flake": false,
       "locked": {
-        "lastModified": 1798340769,
-        "narHash": "sha256-NI7XFGuLLOTzwMuJe7nWD+DFc4+YyUGgw4nW3+3iZyU=",
+        "lastModified": 1798641999,
+        "narHash": "sha256-CLFnycUVXnJAtFj4QhARsL54PtVl9QljLEHMS1I8GHg=",
         "owner": "sona-linux",
         "repo": "sona-media-center",
-        "rev": "1b74946be0c3e95ac1077a29eccc6ac2d435b501",
+        "rev": "aa4182d6f867e3abb9eeb19d11b1aee5e01d7d02",
         "type": "github"
       },
       "original": {
@@ -390,11 +390,11 @@
     "sona-studio": {
       "flake": false,
       "locked": {
-        "lastModified": 1797726108,
-        "narHash": "sha256-7dguJpV7k7WncxJU/F1kZW6BvAIu4RVki9TVBYVZtO0=",
+        "lastModified": 1798639268,
+        "narHash": "sha256-jEfaOgna87JE19zFdC13jf/GAR+6QBPLDIsGBz348mc=",
         "owner": "sona-linux",
         "repo": "sona-studio",
-        "rev": "13a72f2744dc1f8cab85a8410be74efe27dd8c35",
+        "rev": "8dc08432b5c51f84bd34b9a3f3c1f309dd07ae0f",
         "type": "github"
       },
       "original": {
