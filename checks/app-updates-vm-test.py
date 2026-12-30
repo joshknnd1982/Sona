@@ -619,3 +619,16 @@ with subtest("An update does not end a download from Flathub that is still going
     machine.succeed("rm /srv/hold-mia")
     machine.wait_until_succeeds("systemctl show -p ActiveState --value sona-app-updates.service | grep -qx inactive", timeout=60)
     assert news("mia")
+
+with subtest("An update that was undone does not come again at night, the next newer one does"):
+    was = lock_hash()
+    next_release(13)
+    said = daily("sona-auto-update.service")
+    assert "The update is done." in said and lock_hash() != was, said
+    print(machine.succeed("sona undo 2>&1"))
+    assert lock_hash() == was
+    said = daily("sona-auto-update.service")
+    assert "You took this version of Sona back" in said and lock_hash() == was, said
+    next_release(14)
+    said = daily("sona-auto-update.service")
+    assert "The update is done." in said and lock_hash() != was, said

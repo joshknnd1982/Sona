@@ -117,6 +117,11 @@ with tempfile.TemporaryDirectory() as tmp, \
                app_update_notice=lambda window=window, told=told: told.append(window.poll.call_count))
         assert told == [looks], told
     assert notify()["toast"].call_args.args[0] == "Sona is up to date"
+    # Where updates come by themselves, nobody is asked, and no window comes.
+    with patch.object(manager["NixOSBackend"], "updates", staticmethod(lambda: ["Linda"])), \
+            patch.dict(sys.modules, {"gi": None}):
+        said = notify(updates_come_by_themselves=lambda: True)["toast"].call_args.args
+        assert said[0] == "Updates are available for Sona" and "by itself" in said[1], said
     # What was found and not installed is kept for the button of the Updates page.
     pending = Path(tmp) / "pending"
     assert manager["pending_updates"]() == ""

@@ -1536,14 +1536,43 @@ class DownloadFailed(RuntimeError):
     """Nix couldn't get the newest versions; nothing was built."""
 
 
-def do_update(log):
+def nightly_must_wait():
+    """Why the nightly update does nothing just now, in a sentence, or None.
+    Nobody asked for it, so it never takes someone away from an older
+    version that they chose in the boot menu, and costs nobody money."""
+    if not running_newest():
+        return NOT_NEWEST + " Until then Sona is not updated by itself."
+    if paid_connection():
+        return ("This connection is paid for by the amount, so Sona is not updated by itself "
+                "now. To update anyway: Sona Manager, Updates, Check for updates.")
+    return None
+
+
+def core_versions(nodes):
+    """Which Sona and which Linda a flake.lock's nodes name: what Undo of an
+    update takes back. None without a Sona."""
+    key = sona_key(nodes)
+    if not key:
+        return None
+    return [nodes.get(name, {}).get("locked", {}).get("rev") for name in (key, "linda")]
+
+
+CORE_TAKEN_BACK = ("You took this version of Sona back, so it does not come again by itself. "
+                   "The next newer one does.")
+
+
+def do_update(log, scheduled=False):
+    """Update everything. scheduled: started by the nightly timer."""
     need_flake()
+    why = nightly_must_wait() if scheduled else None
+    if why:
+        return why
     directory = flake().split("#")[0]
     # A plain install that never chose moves to weekly updates first, and
     # one on the old testing track to daily (due_track_move).
     was, moved = move_track_if_due(log)
     try:
-        result = update_now(directory, log)
+        result = update_now(directory, log, scheduled=scheduled)
     except DownloadFailed:
         if was is None:
             raise
@@ -1552,22 +1581,27 @@ def do_update(log):
         write_file(flake_nix(), was)
         log("Couldn't get that version of Sona just now, so this update stays as "
             "before, and the change is tried again at the next update.")
-        return update_now(directory, log)
+        return update_now(directory, log, scheduled=scheduled)
     except RuntimeError:
         if was is not None:
             # Stay on the version that works.
             write_file(flake_nix(), was)
         raise
+    if result == CORE_TAKEN_BACK:
+        return result       # flake.nix is as it was, too
     return (moved + " " + result) if moved else result
 
 
 NOTHING_NEW = "Everything was already up to date, so nothing changed."
 
 
-def update_now(directory, log, stay=None):
+def update_now(directory, log, stay=None, scheduled=False):
     """The update itself. stay: for sona update early, the flake.nix
     (weekly) to put back once the newest versions are downloaded from
-    main, so the computer is built, and stays, on weekly updates."""
+    main, so the computer is built, and stays, on weekly updates.
+    scheduled: nobody asked for it, so a version that the person took back
+    is left out, and what came is news for a notice."""
+    global BEFORE
     old_lock = load_json(os.path.join(directory, "flake.lock"), {})
     old_nodes = old_lock.get("nodes", {})
     old_system = os.path.realpath("/run/current-system")
@@ -1594,6 +1628,11 @@ def update_now(directory, log, stay=None):
     if old_answer("\n".join(said)) \
             and load_json(os.path.join(directory, "flake.lock"), {}).get("nodes", {}) == old_nodes:
         raise not_downloaded()
+    now = core_versions(lock_nodes(directory))
+    if scheduled and now and now != core_versions(old_nodes) \
+            and now == load_app_state().get("coreBack"):
+        put_back(BEFORE)
+        return CORE_TAKEN_BACK
     if not rebuild(log):
         # Put the old version list back too, or the next change (adding a
         # program, a service) would try the failed versions again.
@@ -1607,6 +1646,15 @@ def update_now(directory, log, stay=None):
     report = update_report(old_nodes, lock_nodes(directory), old_system,
                            os.path.realpath(SYSTEM_PROFILE), log)
     start = "The update is done. " + report if report else NOTHING_NEW
+    if not report and BEFORE == snapshot():
+        # No change, so not one for Recent Changes. With one for each night,
+        # Undo would take back nothing at all.
+        BEFORE = None
+    if scheduled and report:
+        state = load_app_state()
+        note_app_news(state, ["sona"], ["Sona"])
+        state["news"]["linda"] = "Linda" in parts_changed(old_nodes, lock_nodes(directory))
+        save_app_state(state)
     if held:
         start = HELD_BACK + " " + start
     if WAITS_FOR_RESTART:
@@ -2757,14 +2805,15 @@ APP_NOTICES_TOLD = os.path.expanduser("~/.local/state/sona/app-updates-told")
 APP_NEWS_FRESH = 24 * 3600
 
 
-def note_app_news(state, done):
-    """After a scheduled app update: what it updated, for the notice."""
+def note_app_news(state, done, names=None):
+    """After a scheduled update: what it updated, for the notice. names: what
+    to call it, for what is no app."""
     import time
     if done:
         last = state.get("news") if isinstance(state.get("news"), dict) else {}
         number = last.get("number") if isinstance(last.get("number"), int) else 0
         state["news"] = {"number": number + 1, "time": int(time.time()),
-                         "apps": app_names(done)}
+                         "apps": names or app_names(done)}
 
 
 def app_notices_on():
@@ -2799,7 +2848,11 @@ def app_news_text(state=None, told=0, now=None, flathub=()):
     apps += flathub
     if not apps:
         return None
-    return said_list(apps) + (" was" if len(apps) == 1 else " were") + " updated."
+    words = said_list(apps) + (" was" if len(apps) == 1 else " were") + " updated."
+    if isinstance(news, dict) and news.get("linda") is True and "Sona" in apps:
+        # An update never stops the Linda that someone listens to.
+        words += " The new Linda starts the next time you log in."
+    return words
 
 
 def fresh_news(news, key, now=None):
@@ -2835,7 +2888,7 @@ def app_update_notice():
         os.makedirs(os.path.dirname(APP_NOTICES_TOLD), exist_ok=True)
         write_file(APP_NOTICES_TOLD, str(news["number"]))
     if text and app_notices_on():
-        toast("Apps updated", text)
+        toast("Sona updated" if "Sona" in (news.get("apps") or []) else "Apps updated", text)
 
 
 # ----- newer versions that wait for the person's word -----
@@ -3105,7 +3158,8 @@ SERVICES = [
     ("docker", "Docker", "containers"),
     ("filesharing", "File sharing", "the Shared folder in your home folder can be read "
                                     "by Windows and Mac computers on your network"),
-    ("autoupdate", "Automatic updates", "update every night at 3:30 by itself"),
+    ("autoupdate", "Automatic updates", "update Sona, NixOS and Linda every night at 3:30 "
+                                        "by itself"),
     ("airplay", "iPhone screen mirroring", "an iPhone can show its screen and play its "
                                            "sound here (AirPlay), from Your phone on this "
                                            "computer in the Bluetooth category"),
@@ -10859,7 +10913,34 @@ def go_back(entry, history, log):
     if not rebuild(log):
         put_back(BEFORE)
         raise RuntimeError("Going back didn't work, so nothing was changed. The log says why.")
+    note_core_taken_back(entry, history, BEFORE)
     return note_taken_back(gone)
+
+
+def note_core_taken_back(entry, history, now):
+    """After going back to before an update of Sona: remember the version the
+    computer had, so that the nightly update doesn't bring it again
+    (update_now). As with the apps, only when the change was itself an
+    update, and not when going back brought a newer Sona."""
+    path = os.path.join((flake() or "/etc/nixos#").split("#")[0], "flake.lock")
+
+    def nodes(files):
+        try:
+            return json.loads(files.get(path) or "{}").get("nodes", {})
+        except (ValueError, AttributeError):
+            return {}
+    at = history.index(entry)
+    after = history[at + 1]["before"] if at + 1 < len(history) else now
+
+    def age(files):
+        """When its Sona was made, and its Linda."""
+        found = nodes(files)
+        return [found.get(name, {}).get("locked", {}).get("lastModified") or 0
+                for name in (sona_key(found), "linda")]
+    if age(entry["before"]) < age(after) and age(entry["before"]) < age(now):
+        state = load_app_state()
+        state["coreBack"] = core_versions(nodes(now))
+        save_app_state(state)
 
 
 def pinned_apps(text):
@@ -13369,9 +13450,22 @@ def guest_tools_offer():
                           "--fix", guest["id"]], start_new_session=True)
 
 
+def updates_come_by_themselves():
+    """Whether the nightly update is on and does its work. When none has
+    worked for three days (no room on the disk, a connection paid for by the
+    amount, a version taken back), the person is asked as before."""
+    import time
+    try:
+        last = os.path.getmtime(LAST_UPDATE)
+    except OSError:
+        return False
+    return service_states().get("autoupdate") is True and time.time() - last < 3 * 86400
+
+
 def check_once(at_login=False):
     """Check for updates once, and offer them if there are any. At login,
-    also say when there are none."""
+    also say when there are none. Where they come by themselves, nobody is
+    asked."""
     import time
     try:
         changed = answering(backend.updates)
@@ -13391,6 +13485,12 @@ def check_once(at_login=False):
                 toast("Sona is up to date", "There are no updates to install.")
         return 0
     words = ", ".join(changed)
+    if updates_come_by_themselves():
+        set_pending_updates("")
+        if at_login:
+            toast("Updates are available for Sona",
+                  "Sona installs them by itself. There is nothing you need to do.")
+        return 0
     # Not over the welcome tour. At the very first login the tour is open
     # by now, and the question would take the keyboard in the middle of
     # it, with the next Enter meant for the tour's Next button.
@@ -15783,7 +15883,8 @@ def cli(argv):
             elif cmd in ("remove", "uninstall"):
                 result_out(backend.remove(args, log))
             elif cmd in ("update", "upgrade"):
-                update_and_flathub(lambda: backend.update(log), log, "--scheduled" in args)
+                scheduled = "--scheduled" in args
+                update_and_flathub(lambda: backend.update(log, scheduled), log, scheduled)
             else:
                 result_out(backend.undo(log))
         elif cmd == "linda-updates":

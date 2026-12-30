@@ -35,6 +35,12 @@
 #   - sona update early takes main's newest Sona once and stays on weekly,
 #     in a lock Nix takes as it is; later weekly updates keep it until a
 #     newer one comes. On daily it is turned down.
+#   - The nightly update, which is on for everyone who did not turn it off
+#     (sona update --scheduled): it leaves alone a computer that runs an
+#     older version from the boot menu, and a connection paid for by the
+#     amount. A version that the person took back does not come again by
+#     itself, the next newer one does. A night with nothing new is no
+#     change that Undo would go back from. A new Linda is said in a notice.
 
 import atexit
 import importlib.machinery
@@ -551,6 +557,96 @@ def scenario(home):
 
 for home in (NEW, OLD):
     scenario(home)
+
+# ---------- the nightly update ----------
+
+m.app_state_path = lambda: os.path.join(VAR, "app-updates.json")
+m.APP_PINS_FILE = os.path.join(ETC, "sona-app-pins.json")
+m.HISTORY = os.path.join(VAR, "history.json")
+world = {"newest": True, "paid": False}
+m.running_newest, m.paid_connection = lambda: world["newest"], lambda: world["paid"]
+m.keep_secure_boot = lambda *a: None
+# Never this computer's own files.
+m.managed_files = lambda: [os.path.join(ETC, name) for name in ("flake.nix", "flake.lock", "sona-app-pins.json")]
+WEEKLY = flakes(NEW)[0]
+
+
+def night(scheduled=True):
+    """An update as sona update [--scheduled] does it, in Recent Changes too."""
+    m.BEFORE, m.REBUILT, nix["rebuilds"] = None, False, 0
+    m.remember()
+    result = m.do_update(log, scheduled)
+    m.REBUILT = nix["rebuilds"] > 0
+    m.record(result)
+    return result
+
+
+def changes():
+    return len(m.load_json(m.HISTORY, []))
+
+
+def undo():
+    m.BEFORE, m.REBUILT = None, True
+    m.record(m.do_undo(log))
+
+
+set_branches(main=("m3", 300), stable=("m2", 200))
+setup(WEEKLY, ("m1", 100))
+world["newest"] = False
+result = night()
+check("an older version chosen in the boot menu: the nightly update leaves it alone",
+      sona_rev() == "m1" and nix["rebuilds"] == 0 and m.NOT_NEWEST in result, result)
+world.update(newest=True, paid=True)
+result = night()
+check("a connection paid for by the amount: nothing is downloaded by itself",
+      sona_rev() == "m1" and nix["rebuilds"] == 0 and not nix["ran"] and "paid" in result, result)
+night(False)
+check("but an update that the person asks for is", sona_rev() == "m2" and changes() == 1)
+world["paid"] = False
+undo()
+check("undone, the old version is back", sona_rev() == "m1")
+had = changes()
+result = night()
+check("the version taken back does not come again by itself", sona_rev() == "m1"
+      and nix["rebuilds"] == 0 and result == m.CORE_TAKEN_BACK and changes() == had, result)
+bare = flakes(NEW)[1]
+setup(bare, ("m1", 100))
+result = night()
+check("also where the update would first move to weekly, and nothing is said to have moved",
+      sona_rev() == "m1" and now_url() == NEW and m.MOVED_TO_WEEKLY not in result, result)
+setup(WEEKLY, ("m1", 100))
+set_branches(main=("m5", 500), stable=("m4", 400))
+night()
+check("the next newer one does", sona_rev() == "m4" and nix["rebuilds"] == 1 and changes() == had + 1)
+news = m.load_app_state().get("news") or {}
+check("and is news for a notice", news.get("apps") == ["Sona"], news)
+night()
+check("a night with nothing new is not in Recent Changes, so Undo still undoes the update",
+      nix["rebuilds"] == 1 and changes() == had + 1)
+undo()
+check("which it does", sona_rev() == "m1")
+night(False)
+check("a version taken back can be had by asking", sona_rev() == "m4")
+result = night()
+check("and then nothing speaks of taking back", sona_rev() == "m4" and result.startswith(m.NOTHING_NEW), result)
+undo()
+undo()
+check("an Undo of the Undo is no taking back", sona_rev() == "m4")
+os.remove(m.HISTORY)
+check("a new Linda is said, and when it starts", m.app_news_text(
+    {"news": {"number": 1, "time": 1000, "apps": ["Sona"], "linda": True}}, 0, now=2000)
+      == "Sona was updated. The new Linda starts the next time you log in.")
+
+m.service_states = lambda: {"autoupdate": True}
+check("the login question stays away while the nightly updates work", m.updates_come_by_themselves())
+os.utime(m.LAST_UPDATE, (1000, 1000))
+check("but it comes when none has worked for days", not m.updates_come_by_themselves())
+m.write_file(m.LAST_UPDATE, "")
+m.service_states = lambda: {"autoupdate": False}
+check("and where they are switched off", not m.updates_come_by_themselves())
+with open(os.path.join(TOP, "sona-tools.nix")) as f:
+    check("the nightly update is on unless somebody switches it off",
+          re.search(r"^    autoupdate = true;", f.read(), re.M))
 
 # ---------- when the weekly release comes, in words ----------
 
