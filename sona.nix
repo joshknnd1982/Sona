@@ -8,7 +8,7 @@
 # Things that only fit Chase (his account and password-free sudo) are in
 # configuration.nix, not here.
 
-{ config, lib, options, pkgs, linda, postroom, sona-bt-pair, station, sonobus, space-battles, sonaApps, ... }:
+{ config, lib, options, pkgs, linda, postroom, sona-bt-pair, sonobus, space-battles, sonaApps, ... }:
 
 let
   # Which services are on (Sona Manager's Services list, sona-tools.nix).
@@ -772,7 +772,6 @@ in
     # adds them by these names (All Software, or "sona add NAME"); the
     # names are also in SONA_PROGRAMS in sona-tools/sona.
     (final: _: {
-      sona-station = final.callPackage ./station.nix { src = station; };
       sona-sonobus = final.callPackage ./sonobus.nix { src = sonobus; windowSrc = sonaApps.sonobus-window; };
       # Windows plugins for Sona Studio (yabridge and the Wine it needs,
       # about 1.9 GB: never on the install disc).
@@ -1237,7 +1236,6 @@ in
     sona-reader
     sona-assist
     codex-acp.bare
-    pkgs.sona-station
     pkgs.sona-sonobus
     sonaXkb
   ];

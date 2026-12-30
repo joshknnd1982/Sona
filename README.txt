@@ -2964,25 +2964,6 @@ is moved there for you; you can also choose a program to play into Show.
 Use headphones: speakers would let your microphone pick up the callers.
 
 
-Station: radio broadcasting
----------------------------
-
-Station is an optional program for people who broadcast: live radio
-shows from the terminal, made for screen readers. It has a playlist, a
-music library, carts (jingles on the function keys), a link that puts
-TeamTalk callers on the air without them hearing themselves back,
-recording in several formats, and streaming to an AzuraCast or Icecast
-server with song titles.
-
-It is not installed by default. To add it: Sona Manager, All
-Software, Made by the Sona team, Station. Or in a terminal: sona add
-sona-station. It then appears in the menu under Sound and Video. It is a
-text-screen program, so the menu opens it in a text window of its own;
-nothing has to be typed to start it. Press h inside it for every key,
-one per line, and capital Q to quit. Its guide is
-/run/current-system/sw/share/doc/station/README.txt.
-
-
 SonoBus: playing music and talking together
 -------------------------------------------
 

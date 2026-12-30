@@ -76,7 +76,6 @@ let
 
   inputProofs = {
     postroom = app "postroom";
-    station = app "station";
     # Its helper is tested by the "programs" check (checks/bt-pair-test.py).
     sona-bt-pair = {
       packages = [ p.sona-bt-pair ];

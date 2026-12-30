@@ -10,6 +10,11 @@ says.
 December 30, 2026
 -----------------
 
+- Station, the old radio broadcasting program for the terminal, no longer
+  comes with Sona. If you had added it, this update takes it off your
+  computer. Its settings and recordings stay in your home folder. To do a
+  radio show: search the Sona Manual for "Radio shows with Virtual
+  Cables".
 - Sona now updates itself, and so everyone gets the newest Linda without
   doing anything. It happens at night, at 3:30, or the next time the
   computer is on. Weekly updates still come once a week, and daily ones

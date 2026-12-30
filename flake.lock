@@ -250,7 +250,6 @@
         "sonobus-window": "sonobus-window",
         "sound-packs": "sound-packs",
         "space-battles": "space-battles",
-        "station": "station",
         "talking-maps": "talking-maps",
         "teamtalk-bot": "teamtalk-bot",
         "virtual-cables": "virtual-cables"
@@ -481,22 +480,6 @@
       "original": {
         "owner": "sona-linux",
         "repo": "space-battles",
-        "type": "github"
-      }
-    },
-    "station": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1796798781,
-        "narHash": "sha256-VKlSGqEZwdFV4WmQ/lfvwHGh/VyHNhU56sBoFdNfw00=",
-        "owner": "sona-linux",
-        "repo": "station",
-        "rev": "71d55daaad3e93e022c2dbfd0a301b0ee277ee2e",
-        "type": "github"
-      },
-      "original": {
-        "owner": "sona-linux",
-        "repo": "station",
         "type": "github"
       }
     },

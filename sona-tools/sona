@@ -564,7 +564,7 @@ def search(words):
 # by: the command it runs}. They are not in NixOS's package list; sona.nix
 # adds them to this computer's (its overlay), so adding one works like
 # adding any other program.
-SONA_PROGRAMS = {"sona-station": "station", "sona-sonobus": "sona-sonobus",
+SONA_PROGRAMS = {"sona-sonobus": "sona-sonobus",
                  "sona-studio-windows-plugins": "sona-studio-windows-plugins"}
 # Players' Linux ports of four iOS audio games (audio-game-ports.nix).
 SONA_PROGRAMS.update({name: name for name in
@@ -1362,7 +1362,7 @@ def change(old, new, log, done, programs=None):
 PART_NAMES = {"sona": "Sona", "nixpkgs": "NixOS and programs",
               "nixpkgs_2": "NixOS and programs", "linda": "Linda",
               "openevv": "Linda's openevv voice",
-              "postroom": "Postroom (email)", "station": "Station (radio)",
+              "postroom": "Postroom (email)",
               "home-manager": "desktop settings (Home Manager)"}
 
 
@@ -2118,7 +2118,6 @@ APPS = {
     "sona-fan": ("Sona Fan", ("sona-fan",)),
     "sona-virtual-machines": ("Sona Virtual Machines", ("sona-virtual-machines",)),
     "postroom": ("Postroom", ("postroom",)),
-    "station": ("Station", ("station",)),
     "space-battles": ("Space Battles", ("space-battles",)),
     # Programs with a recipe in Sona (program-versions.nix). The team's
     # among them are named in Sona's list of programs. Claude Code, Claude
