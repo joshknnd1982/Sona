@@ -1109,6 +1109,13 @@
               specialisation.newer.configuration.systemd.services = nixpkgs.lib.genAttrs
                 [ "sona-app-updates" "sona-app-updates-waiting" "sona-auto-update" "sona-clean" ]
                 (_: { environment.SONA_TEST = "newer"; });
+              # Sound and the accessibility bus are newer there, too. The third
+              # service has no protection: it shows that the switch does start
+              # a person's changed services again.
+              systemd.user.services.unprotected.serviceConfig.ExecStart = "${pkgs.coreutils}/bin/sleep infinity";
+              specialisation.newer.configuration.systemd.user.services = nixpkgs.lib.genAttrs
+                [ "pipewire" "at-spi-dbus-bus" "unprotected" ]
+                (_: { environment.SONA_TEST = "newer"; });
               virtualisation.memorySize = 4096;
               virtualisation.cores = 4;
               virtualisation.diskSize = 8192;
@@ -2277,6 +2284,11 @@
                 && !builtins.elem "marco" (namesIn deskKde)
                 && builtins.elem "linda" (namesIn deskKde))
               "KDE alone does not start KDE with Linda's key service, or still has MATE";
+            assert lib.assertMsg (lib.all (name: !deskKde.systemd.user.services.${name}.restartIfChanged)
+                  [ "at-spi-dbus-bus" "speech-dispatcher" "pipewire" "pipewire-pulse" "wireplumber" ]
+                && !deskKde.systemd.services.linda-keyd.restartIfChanged
+                && !deskKde.systemd.services."brltty@".restartIfChanged)
+              "Speech, sound, braille or Linda's keys: not started again by an update, that is gone (sona.nix)";
             assert lib.assertMsg (deskI3.sona.desktops.installed == [ "sona" "kde" ]
                 && deskI3.services.displayManager.defaultSession == "sona")
               "Someone who had chosen i3 does not get the Sona desktop in its place";

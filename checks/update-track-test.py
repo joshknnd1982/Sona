@@ -35,6 +35,12 @@
 #   - sona update early takes main's newest Sona once and stays on weekly,
 #     in a lock Nix takes as it is; later weekly updates keep it until a
 #     newer one comes. On daily it is turned down.
+#   - The nightly update, which is on for everyone who did not turn it off
+#     (sona update --scheduled): it leaves alone a computer that runs an
+#     older version from the boot menu, and a connection paid for by the
+#     amount. A version that the person took back does not come again by
+#     itself, the next newer one does. A night with nothing new is no
+#     change that Undo would go back from. A new Linda is said in a notice.
 
 import atexit
 import importlib.machinery
@@ -76,6 +82,7 @@ loader.exec_module(m)
 m.FLAKE_FILE = os.path.join(STATE, "flake")
 m.PLAIN_SETUP = ETC + "#sona"
 m.LAST_UPDATE = os.path.join(VAR, "last-update")
+m.app_state_path = lambda: os.path.join(VAR, "app-updates.json")
 m.SYSTEM_PROFILE = os.path.join(scratch, "profile-system")
 m.restart_needed = lambda: ""
 with open(m.FLAKE_FILE, "w") as f:
@@ -551,6 +558,143 @@ def scenario(home):
 
 for home in (NEW, OLD):
     scenario(home)
+
+# ---------- the nightly update ----------
+
+m.APP_PINS_FILE = os.path.join(ETC, "sona-app-pins.json")
+m.HISTORY = os.path.join(VAR, "history.json")
+world = {"newest": True, "paid": False}
+m.running_newest, m.paid_connection = lambda: world["newest"], lambda: world["paid"]
+m.keep_secure_boot = lambda *a: None
+# Never this computer's own files.
+m.managed_files = lambda: [os.path.join(ETC, name) for name in ("flake.nix", "flake.lock", "sona-app-pins.json")]
+WEEKLY = flakes(NEW)[0]
+
+
+def night(scheduled=True):
+    """An update as sona update [--scheduled] does it, in Recent Changes too."""
+    m.BEFORE, m.REBUILT, nix["rebuilds"] = None, False, 0
+    m.remember()
+    result = m.do_update(log, scheduled)
+    m.REBUILT = nix["rebuilds"] > 0
+    m.record(result)
+    return result
+
+
+def changes():
+    return len(m.load_json(m.HISTORY, []))
+
+
+def undo():
+    m.BEFORE, m.REBUILT = None, True
+    m.record(m.do_undo(log))
+
+
+set_branches(main=("m3", 300), stable=("m2", 200))
+setup(WEEKLY, ("m1", 100))
+world["newest"] = False
+result = night()
+check("an older version chosen in the boot menu: the nightly update leaves it alone",
+      sona_rev() == "m1" and nix["rebuilds"] == 0 and m.NOT_NEWEST in result, result)
+world.update(newest=True, paid=True)
+result = night()
+check("a connection paid for by the amount: nothing is downloaded by itself",
+      sona_rev() == "m1" and nix["rebuilds"] == 0 and not nix["ran"] and "paid" in result, result)
+night(False)
+check("but an update that the person asks for is", sona_rev() == "m2" and changes() == 1)
+world["paid"] = False
+undo()
+check("undone, the old version is back", sona_rev() == "m1")
+had = changes()
+result = night()
+check("the version taken back does not come again by itself", sona_rev() == "m1"
+      and nix["rebuilds"] == 0 and result == m.CORE_TAKEN_BACK and changes() == had, result)
+bare = flakes(NEW)[1]
+setup(bare, ("m1", 100))
+result = night()
+check("also where the update would first move to weekly, and nothing is said to have moved",
+      sona_rev() == "m1" and now_url() == NEW and m.MOVED_TO_WEEKLY not in result, result)
+setup(WEEKLY, ("m1", 100))
+set_branches(main=("m5", 500), stable=("m4", 400))
+night()
+check("the next newer one does", sona_rev() == "m4" and nix["rebuilds"] == 1 and changes() == had + 1)
+news = m.load_app_state().get("news") or {}
+check("and is news for a notice", (news.get("core") or {}).get("number") == news.get("number"), news)
+night()
+check("a night with nothing new is not in Recent Changes, so Undo still undoes the update",
+      nix["rebuilds"] == 1 and changes() == had + 1)
+undo()
+check("which it does", sona_rev() == "m1")
+night(False)
+check("a version taken back can be had by asking", sona_rev() == "m4")
+result = night()
+check("and then nothing speaks of taking back", sona_rev() == "m4" and result.startswith(m.NOTHING_NEW), result)
+undo()
+undo()
+check("an Undo of the Undo is no taking back", sona_rev() == "m4")
+os.remove(m.HISTORY)
+set_branches(main=("m9", 900), stable=("m7", 700))
+setup(WEEKLY, ("m6", 600))
+night()
+set_branches(main=("m9", 900), stable=("m8", 800))
+night()
+undo()
+m.BEFORE = None
+m.do_revert(1, log)
+check("two steps back: at the first version again", sona_rev() == "m6")
+for rev, when in (("m7", 700), ("m8", 800)):
+    set_branches(main=("m9", 900), stable=(rev, when))
+    night()
+    check(f"and neither of the two comes again by itself ({rev})", sona_rev() == "m6")
+os.remove(m.HISTORY)
+m.REBUILT, m.BEFORE = True, None
+m.remember()
+m.record("Installed: audacity.")
+night(False)
+m.BEFORE = None
+m.do_revert(1, log)
+night()
+check("nor one that went away with an older change than itself", sona_rev() == "m6")
+
+toasts, hour = [], [3]
+import time  # noqa: E402
+real_time = time.localtime
+time.localtime = lambda *a: types.SimpleNamespace(tm_hour=hour[0])
+m.toast = lambda *words: toasts.append(words)
+m.finish_advice = lambda: ("", "The new Linda is used after you log out and back in.")
+state = {}
+m.note_news(state, core=True)
+m.note_news(state, ["Postroom"])
+m.save_app_state(state)
+m.app_update_notice()
+check("at night the news waits", not toasts, toasts)
+hour[0] = 9
+m.app_update_notice()
+check("in the morning it is told, also when an app was updated since", toasts == [
+    ("Apps updated", "Postroom was updated."),
+    ("Sona updated", "Sona was updated. The new Linda is used after you log out and back in.")], toasts)
+m.app_update_notice()
+m.note_news(state, ["VLC"])
+m.save_app_state(state)
+m.app_update_notice()
+check("once", len(toasts) == 3 and toasts[2] == ("Apps updated", "VLC was updated."), toasts)
+m.note_news(state, core=True)
+m.save_app_state(state)
+m.do_app_notices(False)
+m.app_update_notice()
+check("and also where the notices about apps are off", toasts[3:] and toasts[-1][0] == "Sona updated", toasts)
+time.localtime = real_time
+
+m.service_states = lambda: {"autoupdate": True}
+check("the login question stays away while the nightly updates work", m.updates_come_by_themselves())
+os.utime(m.LAST_UPDATE, (1000, 1000))
+check("but it comes when none has worked for days", not m.updates_come_by_themselves())
+m.write_file(m.LAST_UPDATE, "")
+m.service_states = lambda: {"autoupdate": False}
+check("and where they are switched off", not m.updates_come_by_themselves())
+with open(os.path.join(TOP, "sona-tools.nix")) as f:
+    check("the nightly update is on unless somebody switches it off",
+          re.search(r"^    autoupdate = true;", f.read(), re.M))
 
 # ---------- when the weekly release comes, in words ----------
 

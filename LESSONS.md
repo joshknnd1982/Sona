@@ -1514,6 +1514,13 @@ a virtual machine.
   test had a real switch, so nobody saw it. checks/app-updates-vm-test.py
   has one now: a specialisation is a second system version that is there
   from the start, and its switch-to-configuration is the real one.
+- A switch to a new system also stops and starts the changed services of
+  everyone who is logged in (user units), not only the system's. A new
+  PipeWire, accessibility bus or speech-dispatcher would so go away under
+  the screen reader. They say restartIfChanged = false (sona.nix), and so
+  must every new service that someone hears or reads with. "Linda is a
+  program of the session, so an update doesn't touch her" was wrong: look
+  at what she needs, too.
 - A program that has shown a window is known to the accessibility bus from
   then on. If it then only sleeps, it no longer answers there, and a
   screen reader that asks it something waits. "Disabling unresponsive app"

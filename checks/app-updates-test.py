@@ -1253,7 +1253,7 @@ real_backend = m.backend
 
 
 class Backend(m.NixOSBackend):    # not this computer's: the sealed build has none
-    update = staticmethod(lambda log: "Everything.")
+    update = staticmethod(lambda log, scheduled: "Everything.")
     add = staticmethod(lambda args, log: "Added.")
 
 

@@ -473,7 +473,7 @@ let
     docker = false;      # containers
     filesharing = false; # share a folder with Windows and Mac computers
     airplay = false;     # an iPhone shows its screen here (AirPlay, UxPlay)
-    autoupdate = false;  # update every night by itself
+    autoupdate = true;   # update every night by itself (since December 30, 2026)
   };
   on = config.sona.services;
 
@@ -796,6 +796,7 @@ in
       # for one, so programs recording keep the effects microphone.
       systemd.user.services.sona-mic-effects = {
         description = "Sona microphone effects";
+        restartIfChanged = false;       # not in the middle of a recording (sona.nix)
         after = [ "pipewire.service" "pipewire-pulse.service" "wireplumber.service" ];
         partOf = [ "pipewire.service" ];
         wantedBy = [ "pipewire.service" ];
@@ -993,8 +994,14 @@ in
       };
     })
 
-    # Update every night at 3:30 by itself ("sona update"). If the computer
-    # is off then, it updates the next time it is on.
+    # Update every night at 3:30 by itself ("sona update"): NixOS, Linda, the
+    # desktop and Sona Manager, weekly or daily as chosen. If the computer
+    # is off then, it updates the next time it is on. On unless the person
+    # turned it off (Sona Manager, Services), so that everyone gets the newest
+    # Linda (Chase, December 30, 2026). It never stops the Linda that runs, which
+    # is a program of the person's session, nor what she needs (sona.nix,
+    # restartIfChanged); the new one starts at the next login. When it does nothing: nightly_must_wait and
+    # CORE_TAKEN_BACK in sona-tools/sona.
     (lib.mkIf (on.autoupdate && config.sona.flake != "") {
       systemd.services.sona-auto-update = {
         description = "Update Sona";

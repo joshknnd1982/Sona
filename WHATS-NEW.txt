@@ -7,6 +7,23 @@ If you don't want something, it can be turned off or changed as each entry
 says.
 
 
+December 30, 2026
+-----------------
+
+- Sona now updates itself, and so everyone gets the newest Linda without
+  doing anything. It happens at night, at 3:30, or the next time the
+  computer is on. Weekly updates still come once a week, and daily ones
+  every day, as you chose. The Linda you are listening to is never stopped:
+  the new one starts the next time you log in, and a notification says so.
+  Nothing is downloaded by itself while your connection is paid for by the
+  amount, such as a phone's. If you undo an update, that version does not
+  come back by itself. To turn this off: Sona Manager, Services, Automatic
+  updates. If you had turned it off yourself, it stays off.
+- A night with nothing new is no longer listed in Recent Changes. With
+  Automatic updates on, Undo could take back such an empty night instead of
+  the last real change.
+
+
 December 29, 2026
 -----------------
 

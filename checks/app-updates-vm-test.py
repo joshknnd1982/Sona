@@ -44,7 +44,10 @@
 #     is not stopped by its own switch when it runs in one of them (the
 #     nightly update), doesn't wait for one that waits for it, and doesn't
 #     end one that still downloads from Flathub. For these three the switch
-#     is a real one, to a system version that is there already.
+#     is a real one, to a system version that is there already;
+#   - that switch does not start the sound or the accessibility bus of a
+#     person who is logged in again, though both are newer, while it does
+#     so with a service that has no protection.
 
 import json
 
@@ -564,12 +567,32 @@ def next_release(day):
 this_version = machine.succeed("readlink -f /run/current-system").strip()
 newer_version = machine.succeed("readlink -f /run/current-system/specialisation/newer").strip()
 
+HEARD = "pipewire.service", "at-spi-dbus-bus.service"
+
+
+def started(unit):
+    """Names one start of a service in the session of sona."""
+    machine.succeed(f"systemctl --user -M sona@ is-active {unit}")
+    return machine.succeed(f"systemctl --user -M sona@ show -p InvocationID --value {unit}").strip()
+
+
 with subtest("The nightly update changes its own service, and goes on to its end"):
     next_release(10)
+    # sona is logged in, with sound and the accessibility bus.
+    machine.succeed("loginctl enable-linger sona")
+    machine.wait_until_succeeds("systemctl is-active user@$(id -u sona).service", timeout=60)
+    machine.succeed(f"systemctl --user -M sona@ start {' '.join(HEARD)} unprotected.service")
+    before_switch = {unit: started(unit) for unit in (*HEARD, "unprotected.service")}
+    assert all(before_switch.values()), before_switch
     machine.succeed(f"echo {newer_version} > /tmp/switch-to")
     said = daily("sona-auto-update.service")
     assert "The update is done." in said, said
     assert machine.succeed("readlink -f /run/current-system").strip() == newer_version
+    after_switch = {unit: started(unit) for unit in before_switch}
+    print(before_switch, after_switch)
+    assert after_switch["unprotected.service"] != before_switch["unprotected.service"], after_switch
+    for unit in HEARD:
+        assert after_switch[unit] == before_switch[unit], f"{unit} was started again under the person"
     changes = machine.succeed("sona changes")
     print(changes)
     assert changes.count("The update is done.") == 2, changes
@@ -619,3 +642,16 @@ with subtest("An update does not end a download from Flathub that is still going
     machine.succeed("rm /srv/hold-mia")
     machine.wait_until_succeeds("systemctl show -p ActiveState --value sona-app-updates.service | grep -qx inactive", timeout=60)
     assert news("mia")
+
+with subtest("An update that was undone does not come again at night, the next newer one does"):
+    was = lock_hash()
+    next_release(13)
+    said = daily("sona-auto-update.service")
+    assert "The update is done." in said and lock_hash() != was, said
+    print(machine.succeed("sona undo 2>&1"))
+    assert lock_hash() == was
+    said = daily("sona-auto-update.service")
+    assert "You took this version of Sona back" in said and lock_hash() == was, said
+    next_release(14)
+    said = daily("sona-auto-update.service")
+    assert "The update is done." in said and lock_hash() != was, said
