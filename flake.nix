@@ -28,11 +28,6 @@
     postroom.url = "github:sona-linux/postroom";
     postroom.flake = false;
 
-    # Station, the optional radio broadcasting program, from its own
-    # GitHub (station.nix).
-    station.url = "github:sona-linux/station";
-    station.flake = false;
-
     # Sona Bluetooth Pairing, by Carol Weeks, from sona-groop
     # (bt-pair.nix): the pairing helper that says the code aloud and asks
     # in a window the screen reader reads, and "Your phone on this
@@ -135,7 +130,7 @@
     home-manager.inputs.nixpkgs.follows = "nixpkgs";
   };
 
-  outputs = inputs@{ self, nixpkgs, linda, postroom, sona-bt-pair, station, sonobus, space-battles, sona-linux-installer, home-manager, ... }:
+  outputs = inputs@{ self, nixpkgs, linda, postroom, sona-bt-pair, sonobus, space-battles, sona-linux-installer, home-manager, ... }:
     let
       lib = nixpkgs.lib;
 
@@ -149,7 +144,7 @@
       # part of the desktop. NixOS, Linda, Home Manager and Sona itself are
       # the core.
       appInputNames = builtins.attrNames (removeAttrs sonaApps [ "retro-tts-pack" ])
-        ++ [ "postroom" "station" "sonobus" "space-battles" ];
+        ++ [ "postroom" "sonobus" "space-battles" ];
       # The apps of one computer, with the newer versions in its
       # /etc/nixos/sona-app-pins.json, if any (app-pins.nix).
       appPinsFor = dir: import ./app-pins.nix {
@@ -165,8 +160,8 @@
       sonaArgsFor = dir:
         let apps = (appPinsFor dir).inputs; in
         sonaArgs // {
-          inherit (apps) postroom station sonobus space-battles;
-          sonaApps = sonaApps // removeAttrs apps [ "postroom" "station" "sonobus" "space-battles" ];
+          inherit (apps) postroom sonobus space-battles;
+          sonaApps = sonaApps // removeAttrs apps [ "postroom" "sonobus" "space-battles" ];
         };
       # Sona's source with each of those programs in the folder it had
       # before it moved out, for the checks that read them from there.
@@ -197,7 +192,7 @@
       sources = input: [ input.outPath ]
         ++ lib.concatMap sources (builtins.attrValues (input.inputs or { }));
       sonaSources = lib.unique ([ self.outPath ]
-        ++ lib.concatMap sources [ nixpkgs linda postroom sona-bt-pair station sonobus space-battles sona-linux-installer home-manager ]
+        ++ lib.concatMap sources [ nixpkgs linda postroom sona-bt-pair sonobus space-battles sona-linux-installer home-manager ]
         # Not the Retro TTS Pack's: it bundles engines that aren't free
         # software, so the disc doesn't carry it; a computer that adds Retro
         # voices fetches it itself.
@@ -223,7 +218,7 @@
       };
       # What Sona's files are handed besides the usual: where Linda and
       # Sona's own programs come from.
-      sonaArgs = { inherit linda postroom sona-bt-pair station sonobus space-battles sonaApps; };
+      sonaArgs = { inherit linda postroom sona-bt-pair sonobus space-battles sonaApps; };
       # The files a Sona computer is made of. (The test in a virtual machine
       # further down is made of the same ones.)
       sonaModules = { name ? "sona", dir, users ? [ ], modules ? [ ], homeModules ? { } }:
@@ -436,7 +431,7 @@
       nixosConfigurations.sona-iso = lib.nixosSystem {
         system = "x86_64-linux";
         specialArgs = {
-          inherit linda postroom sona-bt-pair station sonobus space-battles sona-linux-installer sonaApps;
+          inherit linda postroom sona-bt-pair sonobus space-battles sona-linux-installer sonaApps;
           sonaInputs = sonaSources;
           sonaSelf = self;
         };
@@ -470,7 +465,7 @@
       nixosConfigurations.sona-kids-iso = lib.nixosSystem {
         system = "x86_64-linux";
         specialArgs = {
-          inherit linda postroom sona-bt-pair station sonobus space-battles sonaApps;
+          inherit linda postroom sona-bt-pair sonobus space-battles sonaApps;
           sonaInputs = sonaSources;
           sonaSelf = self;
         };
@@ -2084,7 +2079,6 @@
           xp-theme = pkgs.callPackage ./xp-theme.nix { };
           postroom = pkgs.callPackage ./postroom.nix { src = postroom; };
           sona-bt-pair = pkgs.callPackage ./bt-pair.nix { src = sona-bt-pair; };
-          station = pkgs.sona-station;
           sonobus = pkgs.sona-sonobus;
           # Windows plugins for Sona Studio (optional; sona-studio/windows-plugins.nix).
           sona-studio-windows-plugins = pkgs.sona-studio-windows-plugins;

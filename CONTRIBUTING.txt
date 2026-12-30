@@ -253,7 +253,7 @@ sona-linux organization on GitHub (https://github.com/sona-linux). Among
 them: Sona Studio (music), Sona Media Center, Postroom (email), Sona
 Telegram, Sona Chat and its window, Sona Virtual Machines, Virtual
 Cables, Talking Maps, Sona MUD, Sona Jukebox, the SonoBus window, Fun
-with Language, Station (radio), the sound packs and the Windows
+with Language, the sound packs and the Windows
 installer (sona-linux-installer). Carol and Josh's programs are at
 https://github.com/sona-groop. Most of them are in Sona Community, not in
 Sona itself: a new version comes in with a pull request there (sona

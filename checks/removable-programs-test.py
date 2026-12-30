@@ -312,7 +312,7 @@ m.all_services = lambda words=(): []
 system_built(["jukebox"])
 items = [i for i in m.popular() if i[0] == m.TEAM_CATEGORY]
 check("All Software lists the team programs under Made by the Sona team",
-      {i[1] for i in items} == TEAM_IDS | {"sona-station", "sona-sonobus"})
+      {i[1] for i in items} == TEAM_IDS | {"sona-sonobus"})
 check("a removed one says Enter picks it to put it back",
       next(i[4] for i in items if i[1] == "jukebox").startswith("removed;"))
 check("an installed one says it can be removed",
@@ -363,7 +363,7 @@ def page(view, words=()):
 
 team_page = [r["name"] for r, _ in page("cat:" + m.TEAM_CATEGORY)]
 check("All Software's Made by the Sona team lists every team program, once",
-      set(team_page) == team | {"sona-station", "sona-sonobus"}
+      set(team_page) == team | {"sona-sonobus"}
       and len(team_page) == len(set(team_page)))
 speech = page("cat:Speech and voices")
 check("its Speech and voices has DECtalk PC, marked Made by the Sona team",

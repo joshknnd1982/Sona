@@ -69,7 +69,6 @@ GROUPS = [
             "Mixing: buses, sends, sidechain, automation, export choices, autosave",
             "Clips, how loud, exports and templates (ideas from REAPER and OSARA)",
             "Radio shows with Virtual Cables",
-            "Station: radio broadcasting",
             "SonoBus: playing music and talking together",
             "Windows audio games",
             "TeamTalk sound packs",
