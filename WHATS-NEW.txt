@@ -10,6 +10,11 @@ says.
 December 30, 2026
 -----------------
 
+- The log in sound no longer goes missing on a computer that starts quickly.
+  It came a moment before the sound system was ready, and then it was not
+  played at all. Now Sona tries again until it plays, for up to 20 seconds.
+  To turn the sound off or on: Sona Manager, Sound and Speech, Sound, Log in
+  sound.
 - Station, the old radio broadcasting program for the terminal, no longer
   comes with Sona. If you had added it, this update takes it off your
   computer. Its settings and recordings stay in your home folder. To do a
