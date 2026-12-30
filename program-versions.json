@@ -2,8 +2,8 @@
   "antigravity-cli": {
     "from": "antigravity",
     "version": "1.6.6",
-    "build": "4992065071874048",
-    "hash": "sha256-eXabP7RrU99CZjQW3+TK9yNua2t/Nr0pwQQQ5/TH5mQ="
+    "build": "5246849309868032",
+    "hash": "sha256-igjDHFOSE96icFD3L8LLBAwiyYx60Woh08OStv12oWM="
   },
   "brailleblaster": {
     "from": "releases",
@@ -19,8 +19,8 @@
   },
   "claude-desktop": {
     "from": "claude-desktop",
-    "version": "20.3155.2",
-    "hash": "sha256-6ZmRvvOIW1AjfAq9ZSWdLFAfHU+GY478cIMg8OnbzdA="
+    "version": "20.10192.1",
+    "hash": "sha256-DJz/qqGj0PjlK5UDUe65M48RCmfr8qLf7bAXrtBaK2E="
   },
   "codex": {
     "from": "releases",
