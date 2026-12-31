@@ -62,10 +62,10 @@ let
   # Sona Magnifier, the screen magnifier (its keys: sona-desktop.nix).
   sona-magnifier = pkgs.callPackage "${sonaApps.sona-magnifier}/package.nix" { };
   # Sona Virtual Machines (github.com/sona-linux/sona-virtual-machines),
-  # offered in All Software; see "Virtual machines" below.
+  # offered in Get Software; see "Virtual machines" below.
   sona-virtual-machines = pkgs.callPackage "${sonaApps.sona-virtual-machines}/package.nix" { };
   # Sona Broadcast Center (github.com/sona-linux/sona-broadcast-center), offered
-  # in All Software.
+  # in Get Software.
   sona-broadcast-center = pkgs.callPackage "${sonaApps.sona-broadcast-center}/package.nix" { };
   coderabbit = pkgs.callPackage "${sonaApps.coderabbit}/package.nix" { };
   barnard = pkgs.callPackage ./barnard.nix { src = sonaApps.sona-chat; };
@@ -364,7 +364,7 @@ let
 in
 {
   # Sona Manager (sona-tools.nix).
-  imports = [ ./sona-tools.nix ./reset.nix ./desktops.nix ./sona-desktop.nix ./login-screen.nix ./ready-built.nix ./braille.nix "${sonaApps.codex-access}/module.nix" "${sonaApps.sona-fan}/module.nix" ./kids.nix ./sona-programs.nix ./team-software/virtual-machines/module.nix ./secure-boot/installed.nix ./assist-login.nix ./retro-voices-module.nix ./dectalk-module.nix ./dectalk-pc-module.nix ];
+  imports = [ ./sona-tools.nix ./reset.nix ./desktops.nix ./sona-desktop.nix ./login-screen.nix ./ready-built.nix ./braille.nix "${sonaApps.codex-access}/module.nix" "${sonaApps.sona-fan}/module.nix" ./kids.nix ./sona-programs.nix ./team-software/virtual-machines/module.nix ./secure-boot/installed.nix ./assist-login.nix ./retro-voices-module.nix ./dectalk-module.nix ./dectalk-pc-module.nix ./klattara-module.nix ./reloq-c-module.nix ./sync-desk.nix ];
 
   # In a terminal, "codex" is Codex Access, which speaks, and has this Codex
   # behind it (not NixOS's own).
@@ -772,7 +772,7 @@ in
     # Google Chrome and Telegram, started so that Linda can read them.
     (import ./readable-programs.nix)
     # Sona's own programs that are not installed by default. Sona Manager
-    # adds them by these names (All Software, or "sona add NAME"); the
+    # adds them by these names (Get Software, or "sona add NAME"); the
     # names are also in SONA_PROGRAMS in sona-tools/sona.
     (final: _: {
       sona-sonobus = final.callPackage ./sonobus.nix { src = sonobus; windowSrc = sonaApps.sonobus-window; };
@@ -792,6 +792,8 @@ in
     # port 10000) and Mega City, the new game made from it (mega-city.nix, port 10001).
     (final: _: { sona-the-killer = final.callPackage ./the-killer.nix { };
                  sona-mega-city = final.callPackage ./mega-city.nix { }; })
+    # NFL Football 4, an audio football game by Josh Kennedy (nfl-football-4.nix).
+    (final: _: { nfl-football-4 = final.callPackage ./nfl-football-4.nix { }; })
     # More effects for Sona Studio, one pack at a time (none on the install
     # disc): sona-studio-effects-lsp, -calf, -x42, -airwindows, -chow, -zam
     # and -guitar (sona-studio/effect-packs.nix).

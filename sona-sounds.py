@@ -2,7 +2,8 @@
 # Manager's Sound category (Sound pack).
 #
 #   sona-sounds play EVENT...   play the first of these sounds the pack has
-#   sona-sounds login           the log in sound
+#   sona-sounds login           the log in sound, as soon as the sound system
+#                               is ready
 #   sona-sounds session         stays running while you are logged in: plays
 #                               a sound when a USB device is plugged in or
 #                               pulled out, and the log out sound when you log
@@ -186,7 +187,38 @@ def caption(events):
 		pass
 
 
-def play(events, wait=True, limit=8):
+# At login the sound system is still starting. On a computer that is quick to
+# reach the desktop, the log in sound came a moment before there was an output
+# to play it on. The player then gives up ("Stream error: No such entity"), and
+# until December 30, 2026 nothing was heard at that login. So the log in sound
+# is tried again until it plays, for as long as sona-sound waits for the sound
+# system at login. Only this sound: any other would come too late to mean
+# anything, and the log out sound would hold up the log out.
+LOGIN_PATIENCE = 20	# seconds
+TRY_AGAIN = 0.5		# seconds from one try to the next
+# How the player says that the sound system did not take the sound...
+NOT_TAKEN = ("Stream error: ", "Connection failure: ")
+# ...except these two. They cut off a sound that was playing: somebody ended it
+# (in a mixer), or the sound system stopped. That one is not played again from
+# the beginning.
+CUT_OFF = ("Stream error: Entity killed", "Connection failure: Connection terminated")
+
+
+def refused(path, limit):
+	"""Plays a sound to its end. True if the sound system did not take it, so
+	that another try can help."""
+	# (LC_ALL: the player's words in English.)
+	done = subprocess.run([PLAYER, path], timeout=limit, stderr=subprocess.PIPE,
+		text=True, errors="replace", env=dict(os.environ, LC_ALL="C"))
+	# (For the journal, where they went by themselves before.)
+	sys.stderr.write(done.stderr)
+	return (done.returncode > 0 and any(words in done.stderr for words in NOT_TAKEN)
+		and not any(words in done.stderr for words in CUT_OFF))
+
+
+def play(events, wait=True, limit=8, patience=0):
+	"""Plays the first of these sounds the pack has. patience: for how many
+	seconds it is tried again if it can't be played (only with wait)."""
 	caption(events)
 	if setting("event-sounds") == "false":
 		return
@@ -199,7 +231,14 @@ def play(events, wait=True, limit=8):
 			# Never hold anything up for long, even if the sound system is stuck.
 			# The log in sound holds nothing up, so it gets longer: some packs'
 			# log in sounds are over 8 seconds (Oxygen's is 13).
-			subprocess.run([PLAYER, path], timeout=limit)
+			if refused(path, limit):
+				# (From here on: on a slow computer the first try alone can wait
+				# for longer than that before it is refused.)
+				end = time.monotonic() + patience
+				while time.monotonic() < end:
+					time.sleep(TRY_AGAIN)
+					if not refused(path, limit):
+						break
 		else:
 			subprocess.Popen([PLAYER, path])
 	except Exception:
@@ -538,7 +577,7 @@ def main():
 		play(args[1:])
 	elif args[0] == "login":
 		if enabled("login"):
-			play(LOGIN, limit=60)
+			play(LOGIN, limit=60, patience=LOGIN_PATIENCE)
 	elif args[0] == "session":
 		session()
 	elif args[0] == "find" and len(args) > 1:

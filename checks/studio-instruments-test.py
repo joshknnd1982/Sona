@@ -205,6 +205,65 @@ def model_tests(sona):
         os.environ.update(old)
     same((sound["plugin"], sound["midi_program"]), (sounds.GM_SYNTH, 56), "  and plays its trumpet from GeneralUser GS here")
 
+    # The MuseScore drum kits on drum tracks.
+    muse = {"key": ip.GM_BY_ID["musescore"]["key"], "name": "General MIDI Synth, MuseScore General",
+            "format": "LV2"}
+    kinds = sounds.kinds("drums", [gm, muse], "/nonexistent", sampled=[])
+    kits = next(k for k in kinds if k["label"] == "Drum kits")
+    got = [(s["label"], s["instrument"]) for s in kits["sounds"]
+           if s["instrument"] and s["instrument"].get("midi_bank") == 128]
+    same(len(got), 31, "drum tracks offer the 31 MuseScore drum kits")
+    if got:
+        same(got[0][0], "Standard, MuseScore General drums", "  the first is Standard")
+        same((got[0][1]["plugin"], got[0][1]["midi_program"]), (muse["key"], 0),
+             "  from the MuseScore plugin, bank 128 program 0")
+        same([i["midi_program"] for _s, i in got], sorted(i["midi_program"] for _s, i in got),
+             "  in program order")
+        names = dict((i["midi_program"], s) for s, i in got)
+        same(names.get(25), "TR-808, MuseScore General drums", "  TR-808 among them")
+        same(names.get(48), "Orchestra kit, MuseScore General drums", "  and the orchestra kit last")
+        check(not any(i["midi_program"] in (56, 57, 58, 59, 95, 96) for _s, i in got),
+              "  without the six marching one-drums")
+    bare = sounds.kinds("drums", [gm], "/nonexistent", sampled=[])
+    bare_kits = next(k for k in bare if k["label"] == "Drum kits")
+    check(not any("MuseScore" in s["label"] for s in bare_kits["sounds"]),
+          "  none without the MuseScore set")
+    check(hasattr(ip, "musescore_drum_kit"), "  musescore_drum_kit makes a kit")
+    if hasattr(ip, "musescore_drum_kit"):
+        inst = ip.musescore_drum_kit(8, "Room")
+        with_muse = os.path.join(scratch, "with-muse")
+        os.makedirs(os.path.dirname(ip.marker(with_muse, "gm-musescore")))
+        open(ip.marker(with_muse, "gm-musescore"), "w").write("{}")
+        old = dict(os.environ)
+        os.environ.update(dict(env_none, SONA_STUDIO_PLUGIN_PATH=with_muse))
+        try:
+            heard = sounds.engine_sound(inst, "drums", "/d", "/s")
+        finally:
+            os.environ.clear()
+            os.environ.update(old)
+        same((heard["kind"], heard["plugin"], heard["midi_bank"], heard["midi_program"]),
+             ("plugin", muse["key"], 128, 8), "  a kit plays bank 128 program 8")
+        song2 = song_mod.Song()
+        song2.new_track("drums")
+        sounds.set_instrument(song2, 0, inst)
+        saved2 = os.path.join(scratch, "kits.sona-song")
+        song2.save(saved2)
+        back2 = song_mod.Song.load(saved2)
+        same((back2.tracks[0]["instrument"]["midi_bank"], back2.tracks[0]["instrument"]["midi_program"]),
+             (128, 8), "  a saved song keeps the kit")
+        old = dict(os.environ)
+        os.environ.update(env_none)
+        try:
+            fallback = sounds.engine_sound(back2.tracks[0]["instrument"], "drums", "/d", "/s")
+        finally:
+            os.environ.clear()
+            os.environ.update(old)
+        same((fallback["plugin"], fallback["midi_bank"], fallback["midi_program"]), (sounds.GM_SYNTH, 128, 8),
+             "  without the set here it plays GeneralUser GS instead")
+        words = ip.missing_sets_words(song2, env_none)
+        check(words and "drum kits use the sound set MuseScore General" in words,
+              f"  and opening the song says the drum kits do: {words}")
+
     # The names of the packs' sounds.
     same(ip.plain_program("Noize Mak3r", "LD Dirty Snow AS"), ("Dirty Snow", "lead"), "TAL-NoiseMaker: LD is a lead")
     same(ip.plain_program("Noize Mak3r", "BS 7th Sense TAL"), ("7th Sense", "bass"), "  BS a bass")

@@ -4,7 +4,7 @@
 # (newest-programs.nix). They are changed in how they start and not in what
 # they are, so they still come ready-built.
 _: prev: {
-  # Google Chrome (All Software in Sona Manager) only shows Linda its
+  # Google Chrome (Get Software in Sona Manager) only shows Linda its
   # web pages when it is told a screen reader is there, and it doesn't
   # notice Linda by itself, so pages read as nothing. This starts it with
   # its accessibility always on, however it is opened.

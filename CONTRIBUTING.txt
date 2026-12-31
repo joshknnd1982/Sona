@@ -221,8 +221,8 @@ Sona Community, for anyone, with no review:
 
 - Sona Community is a list of programs made by people in Sona's
   community. It is at https://github.com/sona-linux/sona-community
-  and in Sona Manager under Software, Community Programs.
-- To add yours: in Sona Manager, Community Programs, press Submit a
+  and in Sona Manager under Get Software, Community.
+- To add yours: in Sona Manager, Get Software, Community, press Submit a
   program. Fill in its name, a line about it, your name and its public
   GitHub repository. Sona Manager checks the license, tries the build and
   opens the pull request for you. When the automatic checks pass, it is
@@ -234,7 +234,7 @@ Sona Community, for anyone, with no review:
 
 Sona's own programs, reviewed by the team:
 
-- A program can be offered as one of Sona's own, under All Software,
+- A program can be offered as one of Sona's own, under Get Software,
   Made by the Sona team, after a trusted Sona reviewer approves it.
 - The second half of this file, "Adding your program to Sona", has every
   step.
@@ -515,7 +515,7 @@ Adding your program to Sona
 ===========================
 
 This file is for people who made a program and want Sona to offer it.
-Your program then shows up in Sona Manager, under All Software, Made
+Your program then shows up in Sona Manager, under Get Software, Made
 by the Sona team, and anyone with Sona can install it with one key press,
 or with "sona add ID" in a terminal.
 
@@ -806,7 +806,7 @@ that same commit, Sona merges it by itself, usually within 15 minutes. If
 you push a new commit after the approval, it needs a new approval.
 
 After the merge, every Sona computer offers your program with its next
-update: Sona Manager, All Software, Made by the Sona team, or "sona
+update: Sona Manager, Get Software, Made by the Sona team, or "sona
 add ID" in a terminal.
 
 

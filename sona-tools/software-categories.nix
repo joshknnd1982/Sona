@@ -1,4 +1,4 @@
-# Where every nixpkgs program belongs, for Sona Manager's All Software
+# Where every nixpkgs program belongs, for Sona Manager's Get Software
 # categories. Sona Manager evaluates this once for each nixpkgs it meets and
 # keeps the answer in ~/.cache/sona-manager, so the page opens at once and
 # works offline after that. Nothing is built or downloaded: it reads only

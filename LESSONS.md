@@ -367,6 +367,31 @@ means a free hidden display number such as :91 or :93, never :0.
   effects microphones, and programs and the default taking either. Hand
   it changes (a signal), one at a time, and never restart it for them:
   systemd refuses a sixth start within ten seconds.
+- A program that starts with the desktop can be quicker than the sound
+  system. PipeWire takes its stand-in output (auto_null) away when the first
+  real one appears, and that one can be used only a moment later. A player
+  that comes in between is refused: paplay gives up at once ("Stream error:
+  No such entity", exit code 1), and a program that does not look at that
+  is silent for no reason anyone can see. (A sound that already had an
+  output is moved over.) The log in sound was missing that way (December 30,
+  2026): on a quick computer the first output came two seconds after the
+  desktop. "journalctl --user -b" has the line. Try again for a while when
+  it is refused, as sona-sounds.py does; a fixed wait is too short on the
+  next computer.
+- paplay ends with 1 for everything, so read its words before you play a
+  sound again, and run it with LC_ALL=C, or they are in the person's
+  language. Not taken: "Stream error: No such entity", and also "Stream
+  error: Connection terminated" and "Connection failure: Protocol error".
+  Cut off while it played: "Stream error: Entity killed" (ended in a mixer),
+  "Failed to drain stream" (the same in its last two seconds) and
+  "Connection failure: Connection terminated" (the sound system stopped).
+  Played again after those, it would start over from the beginning.
+- To test a sound that comes before the sound system is ready, in a private
+  one: pactl unload-module module-always-sink, then load a null sink a
+  second later (checks/login-sound-test.py). In a hidden machine: stop
+  PipeWire, pipewire-pulse and WirePlumber with their sockets, and start
+  them together with the sound. The log in sound as it was stayed silent 4
+  of 10 times then, but never when only WirePlumber was started anew.
 - Two writers of one temporary file lose: one replace fails, and that
   change is lost. Give each writer its own (tempfile.mkstemp), as
   sona-mic-effects' save_state does.
@@ -709,6 +734,10 @@ The rule is in ai-rules/on-a-sona-computer.md. This is how to do it.
   once more, or Nix stops with "infinite recursion encountered".
 - Only one test driver at a time on a computer. A second one hangs at
   "start all VLans".
+- On a computer without /dev/kvm (virtualization is off in its firmware) the
+  hidden machine is emulated, and very slow: three and a half minutes to the
+  desktop. A test there that listened for 9 seconds called a log in sound
+  missing that came after 10 to 15. Give each wait 30 seconds or more.
 - To try a changed test script without rebuilding the machine:
   d=$(nix build --no-link --print-out-paths .#sona-desktop-keys-test.driver)
   mkdir -p /tmp/NAME/vm /tmp/NAME/out; cd /tmp/NAME/vm
@@ -1005,7 +1034,9 @@ this repository up to commit d709e45.)
 - When something is missing that many parts read, look at every part that
   reads it, and at what a person hears there, not only at the parts that
   ended with an error.
-
+- Stopping a NixOS test driver by its process number can leave its
+  virtual machine (qemu) running, with all its memory. Look for the qemu
+  that the driver started, and stop that number too.
 
 ## 6. Made-up hardware
 
@@ -2035,8 +2066,14 @@ a virtual machine.
   but no line in the Categories list: All Software was reachable only by
   Alt+L from December 21 to 23, 2026. Add every new category to GROUPS.
   It also shared Alt+L with the Log, which lost it without a word (the
-  category added first wins). checks/all-software-page-test.py and
-  checks/software-categories-test.py now cover All Software.
+  category added first wins). checks/get-software-page-test.py and
+  checks/software-categories-test.py now cover its page, which became Get
+  Software on December 29, 2026.
+- A time limit on a download (urllib's timeout) does not cover looking up
+  the server's name. Without internet, that alone kept a search in Sona
+  Manager silent for over a minute in a hidden virtual machine. When a
+  page can do without what it downloads, get it in a thread, wait a few
+  seconds at most (thread.join), and go on with the copy from before.
 - In nixpkgs, nine packages in ten are in pkgs/by-name, so the folder of
   a recipe says little about what kind of program it is. All Software's
   categories use, in this order, a menu entry's freedesktop Categories,
@@ -2164,6 +2201,12 @@ a virtual machine.
   button without one, so the second time nothing happens, and nothing is
   said. Tab and Shift+Tab first, or typing mode, and the question comes
   again.
+- NixOS's start script for Dropbox runs "pkill dropbox" when it installs
+  into a home folder that has none. A test with a home folder of its own
+  stopped the person's running Dropbox that way. Read a packaged start
+  script before you run it in a test. sync-desk/package.nix changes the
+  line, so that only the Dropbox of the same home folder is stopped.
+
 
 ## 12. Working with other AI helpers
 
