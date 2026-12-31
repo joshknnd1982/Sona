@@ -4248,7 +4248,8 @@ Hearing how far the syncing is:
 While files sync, your screen reader says each ten percent once: 10%,
 20%, and so on up to 90%. At the end it says "100%. Syncing files is
 finished." In between it stays quiet: it does not announce the syncing
-every second. You hear this in other programs too, and after you close Sync Desk with Escape while files are syncing.
+every second. You hear this in other programs too, and after you close
+Sync Desk with Escape while files are syncing.
 Sync Desk must have been opened since you logged in: it does not start
 by itself. To hear the exact percentage and how many files are left,
 press F5.
@@ -4267,6 +4268,22 @@ The Overview page:
   syncing, and start it again when you want it.
 - Alt+F: Open my synced folder.
 - Alt+W: Open the Dropbox website.
+
+Using Dropbox on more than one computer:
+
+1. Set up Dropbox on each computer, and sign in to the same Dropbox
+   account on all of them. On Sona, use Sync Desk. On Windows or a Mac,
+   use Dropbox's own app.
+2. Put a file in the synced folder on one computer. Dropbox sends it to
+   your account, and from there to the others.
+3. Each computer must be on, connected to the internet, and syncing. One
+   that was off catches up when it syncs again.
+
+A change or a deletion goes to all of them too. Skipped folders, speed
+limits and "Start syncing when I log in" are for each computer alone, so
+a small computer can keep fewer folders. Before you sign in, check that
+the disk has room: Dropbox downloads the whole account, apart from the
+folders you skip. Some Dropbox plans limit how many devices you can use.
 
 To open a file that changed lately:
 
