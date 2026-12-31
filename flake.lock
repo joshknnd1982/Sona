@@ -236,6 +236,7 @@
         "nixpkgs": "nixpkgs_2",
         "postroom": "postroom",
         "retro-tts-pack": "retro-tts-pack",
+        "sona-broadcast-center": "sona-broadcast-center",
         "sona-bt-pair": "sona-bt-pair",
         "sona-chat": "sona-chat",
         "sona-fan": "sona-fan",
@@ -253,6 +254,22 @@
         "talking-maps": "talking-maps",
         "teamtalk-bot": "teamtalk-bot",
         "virtual-cables": "virtual-cables"
+      }
+    },
+    "sona-broadcast-center": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1798701747,
+        "narHash": "sha256-3GVcj/mOl/x/w9Iq8McmfMsqylevmd9OHuzhZjf5uG4=",
+        "owner": "sona-linux",
+        "repo": "sona-broadcast-center",
+        "rev": "cef4ddac15861d810a4affd41e56fea4cf8a8fa9",
+        "type": "github"
+      },
+      "original": {
+        "owner": "sona-linux",
+        "repo": "sona-broadcast-center",
+        "type": "github"
       }
     },
     "sona-bt-pair": {

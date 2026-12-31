@@ -662,5 +662,18 @@
     "name": "Sona Virtual Machines",
     "optional": true,
     "with": "Your machines and their disks stay in ~/.local/share/sona-virtual-machines, ready for when you put it back."
+  },
+  {
+    "about": "run a radio show with the keyboard and a screen reader: a running order of songs, jingles on the function keys, your microphone and whole talk breaks on one key, listening ahead in the headphones, beeps before a song ends, and going on air with an Icecast station",
+    "by": "Chase",
+    "commands": [
+      "sona-broadcast"
+    ],
+    "id": "sona-broadcast-center",
+    "mb": 20,
+    "minimal": false,
+    "name": "Sona Broadcast Center",
+    "optional": true,
+    "with": "Your running order, jingles and station settings stay in your home folder, ready for when you put it back."
   }
 ]

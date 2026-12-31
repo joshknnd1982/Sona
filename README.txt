@@ -2931,6 +2931,39 @@ Several tracks at once, punch, loop recording and takes
 - Shift+W says what is armed and how the next recording goes.
 
 
+Sona Broadcast Center: run a radio show
+---------------------------------------
+
+Sona Broadcast Center runs a live radio show with the keyboard. It is a
+first version: try it before you count on it for a real show. Optional:
+Sona Manager, All Software, Made by the Sona team, Sona Broadcast Center
+(or sona add sona-broadcast-center). Then open it from the Main Menu,
+Sound and Video, or with sona-broadcast.
+
+- Control+N adds songs to the running order. You can also copy songs,
+  folders and playlists in Files and paste them there with Control+V.
+- Space starts the first song, and the others follow by themselves.
+- Control+M opens and closes your microphone. The music is lower while
+  it is open. A rising tone means open, a falling one closed.
+- Control+K puts a talk break after the selected song. The show stops
+  there and waits; Space starts the next song.
+- Control+Shift+T is a whole talk break on one key: the music goes and
+  your microphone opens. The same key closes it and starts the next song.
+- F1 to F12, and the same with Control, play jingles.
+- Two short beeps, which only you hear, come 10 seconds before a song
+  ends. Settings (Control+Comma) change that, from never to 2 minutes.
+- Control+B goes on air, and off again. The first time it asks for the
+  address and password of your station, an Icecast server. If the
+  connection drops, it connects again by itself and says so. The password
+  is kept in a file only you can read.
+- Control+H lists every key.
+
+The show goes on when the window is closed. Listeners never hear your
+screen reader, but with speakers your open microphone would pick it up:
+wear headphones. Shoutcast servers, recording a show and callers are not
+in it yet.
+
+
 Radio shows with Virtual Cables
 -------------------------------
 
