@@ -10484,6 +10484,7 @@ SPEECHD_ENGINES = {"openevv": "OpenEVV (Eloquence, the same voice as Linda)",
                    "leopardspeech-generic": "Apple Leopard voices (retro)",
                    "lionspeech-generic": "Apple Lion voices (retro)",
                    "dectalk-generic": "DECtalk",
+                   "reloq": "ReLoq C",
                    # DECtalk PC (dectalk-pc-module.nix): one engine for each
                    # release of the card's software, as its settings files
                    # name them.

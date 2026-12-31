@@ -136,7 +136,14 @@ What you get
   unless added: in Sona Manager's All Software, under Speech and
   voices, or sona add dectalk-pc; its voices are in Speech Dispatcher at
   once, without logging out; to hear one, Sona Manager, Speech, Speech
-  Dispatcher engine; in a terminal: spd-say -o dtpc1-46-us hello), Pocket TTS (Kyutai's small neural voice, which runs on the processor,
+  Dispatcher engine; in a terminal: spd-say -o dtpc1-46-us hello), ReLoq C (a speech synthesizer
+  in the manner of Eloquence, in sixteen language variants with eight voices
+  each, by Karl Eick and the ReLoq C contributors, for Linda's Speech
+  Dispatcher choice, Orca and Fenrir; not installed unless added: in Sona
+  Manager's All Software, under Speech and voices, or sona add reloq-c; to
+  hear it, Sona Manager, Speech, Speech Dispatcher engine; its own settings:
+  reloq-settings),
+  Pocket TTS (Kyutai's small neural voice, which runs on the processor,
   as a voice for Linda itself: after the pocket-tts program is added in
   Sona Manager's All Software, Pocket TTS is in Linda's Select
   Synthesizer, Linda+Control+S, the next time Linda starts; choosing it

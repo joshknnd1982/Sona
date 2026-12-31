@@ -135,6 +135,7 @@ let
   # itself (its downloads are fetched through it, for their fingerprints),
   # and more to prove it with.
   recipes = {
+    reloq-c = recipe ./reloq-c.nix;
     antigravity-cli = pkgs.antigravity-cli;
     brailleblaster = recipe ./brailleblaster.nix;
     brave = pkgs.brave;

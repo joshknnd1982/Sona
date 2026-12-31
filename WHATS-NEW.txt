@@ -10,6 +10,16 @@ says.
 December 31, 2026
 -----------------
 
+- ReLoq C, a new voice for Linda, Orca and Fenrir: a synthesizer in the
+  manner of Eloquence, by Karl Eick and the ReLoq C contributors. It speaks
+  sixteen language variants, among them Greek, Aragonese and Central Catalan,
+  with eight voices each. It is not installed unless you choose it: Sona
+  Manager, All Software, Speech and voices, ReLoq C, Install, or in a
+  terminal: sona add reloq-c. Then choose it in Sona Manager, Speech, Speech
+  Dispatcher engine. Your voice stays as it is until you do. The settings that
+  a screen reader has no name for, such as the equalizer, are in the command
+  reloq-settings, which lists them. To remove it: Sona Manager, Installed
+  Programs, or sona remove reloq-c.
 - Sona Telegram reads the words in a picture. Go to a photo, a picture sent
   as a file or a still sticker, and press Alt+R. The words open in a window,
   where you can read them with the arrow keys. It reads English, on your own

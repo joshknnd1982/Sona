@@ -98,6 +98,15 @@
     "rev": "162d17b1f01ba1f05441216955153d1e9933243d",
     "hash": "sha256-5ucTQemwJbdk3zxOwnlM5XXyUjpvrrTJxPXDlKDCnmY="
   },
+  "reloq-c": {
+    "from": "commits",
+    "repo": "sona-linux/Reloq-C",
+    "branch": "main",
+    "part": "core",
+    "version": "2.6.1",
+    "rev": "99fb965b54c904d2eb253f269d07a670f66ae6d5",
+    "hash": "sha256-JZePPe7+tLIKwFOQeazY/l2b/KG281i7TqwdOLStV2s="
+  },
   "rsgames": {
     "from": "releases",
     "repo": "sona-linux/rsgames-client-releases",
