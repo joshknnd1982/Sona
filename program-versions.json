@@ -74,6 +74,15 @@
     "version": "1.9.9",
     "hash": "sha256-rxrufftEWlbwTwuB0rA7BkEci2k0QVo+kVEF0dRC0QM="
   },
+  "infovox-330": {
+    "from": "commits",
+    "repo": "sona-linux/infovox330sapi5",
+    "branch": "infovox330sapi5",
+    "part": "core",
+    "version": "1.0.2",
+    "rev": "e01c6212762cccd01860c1ec5698724d61125703",
+    "hash": "sha256-cBq4AAlZN0sYxQQPcm+tymZFPkB2jln9iHsEtHTgFvk="
+  },
   "klattara": {
     "from": "commits",
     "repo": "sona-linux/Klattara",

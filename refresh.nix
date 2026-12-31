@@ -148,6 +148,7 @@ let
     dectalk-pc = recipe ./dectalk-pc.nix;
     fenrir = recipe ./fenrir.nix;
     freight-fate = teamPrograms.freight-fate;
+    infovox-330 = recipe ./infovox-330.nix;
     lindeck-classic = recipe ./lindeck-classic.nix;
     mega-city = recipe ./mega-city.nix;
     nfl-football-4 = recipe ./nfl-football-4.nix;
@@ -168,6 +169,7 @@ let
     dectalk = [
       (heard "dectalk" [ "dectalk:11025=sh -c '${recipes.dectalk}/say -fo stdout:raw -a \"${sentence}\" > {out}'" ])
     ];
+    infovox-330 = [ (heard "infovox-330" [ "infovox330=${recipes.infovox-330}/libexec/speech-dispatcher-modules/sd_infovox330 --wav {out} ${sentence}" ]) ];
     dectalk-pc = [ c.dectalk-pc ];
     lindeck-classic = [ p.sona-lindeck-test ];
     teamtalk = [ p.sona-teamtalk-test ];

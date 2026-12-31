@@ -10,6 +10,16 @@ says.
 December 31, 2026
 -----------------
 
+- Infovox 330, new voices for Linda, Orca and Fenrir: sixteen of them, in
+  American and British English, Danish, Dutch, Finnish, French, German,
+  Icelandic, Italian, Norwegian, Spanish and Swedish. It is the original
+  engine, and it runs without Wine. It is not installed unless you choose it:
+  Sona Manager, Get Software, Speech and accessibility, Infovox 330, Install,
+  or in a terminal: sona add infovox-330. It is a large download. Then choose
+  it in Sona Manager, Speech, Speech Dispatcher engine. Your voice stays as it
+  is until you do. The command infovox330-voices makes voices of your own from
+  these, and infovox330-settings lists the settings. To remove it: Sona
+  Manager, Installed Programs, or sona remove infovox-330.
 - Sona Manager has one page for programs now: Get Software. It takes the
   place of Find New Software, All Software and Community Programs. It opens
   in the search box: type what you want, press Enter, and the first program
