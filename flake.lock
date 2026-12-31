@@ -259,11 +259,11 @@
     "sona-broadcast-center": {
       "flake": false,
       "locked": {
-        "lastModified": 1798701747,
-        "narHash": "sha256-3GVcj/mOl/x/w9Iq8McmfMsqylevmd9OHuzhZjf5uG4=",
+        "lastModified": 1798702146,
+        "narHash": "sha256-SmtHCz+i92m8zSoNitD4OdlDyIQIDU8eno9U5tGQXTs=",
         "owner": "sona-linux",
         "repo": "sona-broadcast-center",
-        "rev": "cef4ddac15861d810a4affd41e56fea4cf8a8fa9",
+        "rev": "d60520be8d940aadf0dac112ece2f8dd1aebbb3a",
         "type": "github"
       },
       "original": {

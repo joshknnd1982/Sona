@@ -2954,8 +2954,12 @@ Sound and Video, or with sona-broadcast.
   ends. Settings (Control+Comma) change that, from never to 2 minutes.
 - Control+B goes on air, and off again. The first time it asks for the
   address and password of your station, an Icecast server. If the
-  connection drops, it connects again by itself and says so. The password
-  is kept in a file only you can read.
+  connection drops, it connects again by itself and says so.
+- Control+Shift+B opens the list of your stations. Control+N adds one,
+  Enter changes it, Delete removes it, and Space says whether it is
+  used. The show goes to all that are used, at the same time. The
+  passwords are kept in a file only you can read; "Show the password",
+  where you change a station, shows one.
 - Control+H lists every key.
 
 The show goes on when the window is closed. Listeners never hear your

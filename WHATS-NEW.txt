@@ -15,8 +15,8 @@ December 31, 2026
   talk breaks between them, jingles on the function keys, and your
   microphone on Control+M. Control+Shift+T is a whole talk break on one
   key. Two beeps that only you hear come before a song ends. Control+B
-  goes on air with an Icecast station. It is a first version, and more is
-  coming. To install it: Sona Manager, All Software, Made by the Sona
+  goes on air with an Icecast station, or with several at the same time.
+  It is a first version, and more is coming. To install it: Sona Manager, All Software, Made by the Sona
   team, Sona Broadcast Center, Install, or in a terminal: sona add
   sona-broadcast-center. It is not installed unless you choose it. To
   remove it: Sona Manager, Installed Programs, or sona remove
