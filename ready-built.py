@@ -57,6 +57,7 @@ SONA = "https://sonalinux.com/sona-cache"
 NEVER = ("nvidia", "vmware", "spotify", "steam", "claude", "codex", "teamtalk",
          "rsgames", "windows-xp", "xp-theme", "unrar", "mbrola", "zoom", "discord",
          "brave", "chrome", "antigravity", "sangre", "nightjar", "audio-defence", "the-killer", "mega-city",
+         "nfl-football-4",
          "dectalk", "dtpc1")
 # Ours to pass on all the same, though it has one of those words in its name:
 # codex-acp (Apache 2.0), a program of the Agent Client Protocol project,

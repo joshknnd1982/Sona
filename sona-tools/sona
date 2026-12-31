@@ -572,6 +572,8 @@ SONA_PROGRAMS.update({name: name for name in
 # Chase's NVGT games: The Killer (the-killer.nix) and Mega City (mega-city.nix).
 SONA_PROGRAMS["sona-the-killer"] = "sona-the-killer"
 SONA_PROGRAMS["sona-mega-city"] = "sona-mega-city"
+# NFL Football 4, by Josh Kennedy (nfl-football-4.nix).
+SONA_PROGRAMS["nfl-football-4"] = "nfl-football-4"
 # The packs of more effects for Sona Studio (sona-studio/effect-packs.nix):
 # no program of their own; they are used in Sona Studio.
 SONA_PROGRAMS.update({f"sona-studio-effects-{pack}": "sona-studio" for pack in
@@ -2133,6 +2135,7 @@ APPS = {
     "claude-desktop": ("Claude Desktop", ()),
     "codex": ("Codex", ()),
     "mega-city": ("Mega City", ("sona-mega-city",)),
+    "nfl-football-4": ("NFL Football 4", ("nfl-football-4",)),
     "open-world": ("Open World", ("open-world",)),
     "rsgames": ("RS Games", ("rsgames",)),
     "teamtalk": ("TeamTalk", ("teamtalk", "teamtalk5")),

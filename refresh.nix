@@ -149,6 +149,7 @@ let
     freight-fate = teamPrograms.freight-fate;
     lindeck-classic = recipe ./lindeck-classic.nix;
     mega-city = recipe ./mega-city.nix;
+    nfl-football-4 = recipe ./nfl-football-4.nix;
     open-world = p.open-world;
     # Its tests are in the "programs" check, which the refresh always runs.
     pockettts-linda = recipe ./pockettts-linda.nix;
