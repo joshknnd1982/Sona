@@ -114,6 +114,8 @@ let
     # Its helper and its warnings are tested as it is built (its Makefile).
     sona-fan = app "sona-fan";
     sona-virtual-machines = app "sona-virtual-machines";
+    # Its own tests run as it is built, the sound part's too.
+    sona-broadcast-center = app "sona-broadcast-center";
     # The core's own proof (a whole Sona that speaks) is always made.
     nixpkgs = elsewhere;
     linda = elsewhere;

@@ -108,6 +108,10 @@
     # installed by itself (sona.nix turns on what it needs with it).
     sona-virtual-machines.url = "github:sona-linux/sona-virtual-machines";
     sona-virtual-machines.flake = false;
+    # Sona Broadcast Center: run a radio show with the keyboard. Offered in
+    # All Software, not installed by itself.
+    sona-broadcast-center.url = "github:sona-linux/sona-broadcast-center";
+    sona-broadcast-center.flake = false;
     # Devin Prater's pack (github.com/devinprater/retro-tts-pack), from
     # Sona's copy, and so are the two small flakes it uses.
     retro-tts-pack.url = "github:sona-linux/retro-tts-pack";
@@ -135,7 +139,7 @@
       lib = nixpkgs.lib;
 
       # The programs above that are not a core part of Sona, by name.
-      sonaApps = lib.getAttrs [ "sona-studio" "sona-mud" "sona-jukebox" "talking-maps" "audiovault-desktop" "virtual-cables" "sonobus-window" "sona-chat" "barnard-window" "teamtalk-bot" "codex-access" "coderabbit" "sound-packs" "sona-media-center" "retro-tts-pack" "sona-magnifier" "sona-fan" "sona-virtual-machines" ] inputs;
+      sonaApps = lib.getAttrs [ "sona-studio" "sona-mud" "sona-jukebox" "talking-maps" "audiovault-desktop" "virtual-cables" "sonobus-window" "sona-chat" "barnard-window" "teamtalk-bot" "codex-access" "coderabbit" "sound-packs" "sona-media-center" "retro-tts-pack" "sona-magnifier" "sona-fan" "sona-virtual-machines" "sona-broadcast-center" ] inputs;
       # The apps among the inputs: the ones a computer may update every day,
       # without waiting for the weekly release of the core (app-pins.nix,
       # "sona update apps"). Every input above that is a program of its
@@ -182,6 +186,7 @@
         cp -r ${sonaApps.sound-packs} $out/sound-packs
         cp -r ${sonaApps.sona-media-center} $out/sona-media-center
         cp -r ${sonaApps.sona-virtual-machines} $out/sona-virtual-machines
+        cp -r ${sonaApps.sona-broadcast-center} $out/sona-broadcast-center
         chmod -R u+w $out
       '';
 
@@ -2053,6 +2058,7 @@
           sona-magnifier = pkgs.callPackage "${sonaApps.sona-magnifier}/package.nix" { };
           sona-fan = pkgs.callPackage "${sonaApps.sona-fan}/package.nix" { };
           sona-virtual-machines = pkgs.callPackage "${sonaApps.sona-virtual-machines}/package.nix" { };
+          sona-broadcast-center = pkgs.callPackage "${sonaApps.sona-broadcast-center}/package.nix" { };
           # CodeRabbit's command line (not free software, like Claude Code).
           coderabbit = (import nixpkgs { system = "x86_64-linux"; config.allowUnfree = true; }).callPackage "${sonaApps.coderabbit}/package.nix" { };
           barnard = pkgs.callPackage ./barnard.nix { src = sonaApps.sona-chat; };
@@ -2230,6 +2236,9 @@
                 && vmAppsOn.systemd.timers ? vmctl-snapshots
                 && lib.all (n: builtins.elem n (namesIn vmAppsOn)) [ "accessible-waydroid" "vmctl" ])
               "Installing or removing the optional Android and virtual machine apps did not switch their services";
+            assert lib.assertMsg (!builtins.elem "sona-broadcast-center" (namesIn vmAppsFull)
+                && builtins.elem "sona-broadcast-center" (namesIn (vmApps "minimal" [ "sona-broadcast-center" ] [ ])))
+              "Sona Broadcast Center is installed without being chosen, or is not there when it is";
             assert lib.assertMsg (vmsOff vmAppsFull && vmsOff vmsRemoved
                 && builtins.elem "sona-virtual-machines" (namesIn vmsOn)
                 && vmsOn.virtualisation.spiceUSBRedirection.enable

@@ -2117,6 +2117,8 @@ APPS = {
     "sona-magnifier": ("Sona Magnifier", ("sona-magnifier",)),
     "sona-fan": ("Sona Fan", ("sona-fan",)),
     "sona-virtual-machines": ("Sona Virtual Machines", ("sona-virtual-machines",)),
+    # The engine too: a show goes on without the window.
+    "sona-broadcast-center": ("Sona Broadcast Center", ("sona-broadcast-center", "sona-broadcast", "sona-broadcast-engine")),
     "postroom": ("Postroom", ("postroom",)),
     "space-battles": ("Space Battles", ("space-battles",)),
     # Programs with a recipe in Sona (program-versions.nix). The team's
