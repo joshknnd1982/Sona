@@ -10,6 +10,10 @@ says.
 December 31, 2026
 -----------------
 
+- Fixed: Shift+F10 works in the Main Menu again. On a program, a setting or
+  a group it opens the menu of things you can do with it (Open, Rename,
+  Move, Hide and so on), as the Applications key does. It did nothing
+  before, in the menu and in its search list.
 - Sona Telegram reads the words in a picture. Go to a photo, a picture sent
   as a file or a still sticker, and press Alt+R. The words open in a window,
   where you can read them with the arrow keys. It reads English, on your own
