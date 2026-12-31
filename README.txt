@@ -142,6 +142,13 @@ What you get
   installed unless added: in Sona Manager's All Software, under Speech and
   voices, or sona add klattara; to hear it, Sona Manager, Speech, Speech
   Dispatcher engine; its own settings: klattara-settings),
+  ReLoq C (a speech synthesizer
+  in the manner of Eloquence, in sixteen language variants with eight voices
+  each, by Karl Eick and the ReLoq C contributors, for Linda's Speech
+  Dispatcher choice, Orca and Fenrir; not installed unless added: in Sona
+  Manager's All Software, under Speech and voices, or sona add reloq-c; to
+  hear it, Sona Manager, Speech, Speech Dispatcher engine; its own settings:
+  reloq-settings),
   Pocket TTS (Kyutai's small neural voice, which runs on the processor,
   as a voice for Linda itself: after the pocket-tts program is added in
   Sona Manager's All Software, Pocket TTS is in Linda's Select

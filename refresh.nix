@@ -136,6 +136,7 @@ let
   # and more to prove it with.
   recipes = {
     klattara = recipe ./klattara.nix;
+    reloq-c = recipe ./reloq-c.nix;
     antigravity-cli = pkgs.antigravity-cli;
     brailleblaster = recipe ./brailleblaster.nix;
     brave = pkgs.brave;
