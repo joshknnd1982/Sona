@@ -2696,6 +2696,12 @@
               # captions for Sona's sounds and the visual bell, off unless
               # switched on (checks/sounds-you-can-see-test.py).
               python3 ${./checks/sounds-you-can-see-test.py} ${sonaTestRoot}
+              # The log in sound is heard also when it comes before the sound
+              # system is ready, as on a quick computer: with a stand-in
+              # player, and with the real one in a private PipeWire
+              # (checks/login-sound-test.py).
+              PATH=${lib.makeBinPath [ pkgs.pipewire pkgs.wireplumber pkgs.pulseaudio pkgs.dbus ]}:$PATH \
+                python3 ${./checks/login-sound-test.py} ${sonaTestRoot}
               # The Talking Clock's recorded voices and chimes from Steve's
               # Talking Clock's packs: his ten methods, adding packs from zips,
               # and what is played at the chimes, Control+Alt+K and alarms

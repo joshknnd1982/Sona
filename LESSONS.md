@@ -367,6 +367,31 @@ means a free hidden display number such as :91 or :93, never :0.
   effects microphones, and programs and the default taking either. Hand
   it changes (a signal), one at a time, and never restart it for them:
   systemd refuses a sixth start within ten seconds.
+- A program that starts with the desktop can be quicker than the sound
+  system. PipeWire takes its stand-in output (auto_null) away when the first
+  real one appears, and that one can be used only a moment later. A player
+  that comes in between is refused: paplay gives up at once ("Stream error:
+  No such entity", exit code 1), and a program that does not look at that
+  is silent for no reason anyone can see. (A sound that already had an
+  output is moved over.) The log in sound was missing that way (December 30,
+  2026): on a quick computer the first output came two seconds after the
+  desktop. "journalctl --user -b" has the line. Try again for a while when
+  it is refused, as sona-sounds.py does; a fixed wait is too short on the
+  next computer.
+- paplay ends with 1 for everything, so read its words before you play a
+  sound again, and run it with LC_ALL=C, or they are in the person's
+  language. Not taken: "Stream error: No such entity", and also "Stream
+  error: Connection terminated" and "Connection failure: Protocol error".
+  Cut off while it played: "Stream error: Entity killed" (ended in a mixer),
+  "Failed to drain stream" (the same in its last two seconds) and
+  "Connection failure: Connection terminated" (the sound system stopped).
+  Played again after those, it would start over from the beginning.
+- To test a sound that comes before the sound system is ready, in a private
+  one: pactl unload-module module-always-sink, then load a null sink a
+  second later (checks/login-sound-test.py). In a hidden machine: stop
+  PipeWire, pipewire-pulse and WirePlumber with their sockets, and start
+  them together with the sound. The log in sound as it was stayed silent 4
+  of 10 times then, but never when only WirePlumber was started anew.
 - Two writers of one temporary file lose: one replace fails, and that
   change is lost. Give each writer its own (tempfile.mkstemp), as
   sona-mic-effects' save_state does.
@@ -709,6 +734,10 @@ The rule is in ai-rules/on-a-sona-computer.md. This is how to do it.
   once more, or Nix stops with "infinite recursion encountered".
 - Only one test driver at a time on a computer. A second one hangs at
   "start all VLans".
+- On a computer without /dev/kvm (virtualization is off in its firmware) the
+  hidden machine is emulated, and very slow: three and a half minutes to the
+  desktop. A test there that listened for 9 seconds called a log in sound
+  missing that came after 10 to 15. Give each wait 30 seconds or more.
 - To try a changed test script without rebuilding the machine:
   d=$(nix build --no-link --print-out-paths .#sona-desktop-keys-test.driver)
   mkdir -p /tmp/NAME/vm /tmp/NAME/out; cd /tmp/NAME/vm
