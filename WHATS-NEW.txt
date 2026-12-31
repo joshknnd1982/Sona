@@ -20,7 +20,9 @@ December 30, 2026
   first button opens the sign-in page in your web browser. It also starts
   and stops syncing, opens your synced folder, lists recent files, leaves
   folders off this computer, and sets speed limits. Ctrl+Page Down goes to
-  the next page, and Escape closes the window while syncing goes on. It is
+  the next page, and Escape closes the window while syncing goes on. While
+  files sync, your screen reader says each ten percent once, and when it is
+  finished, also in other programs. It is
   Sona's own window, not made by Dropbox. If you don't want it, don't open
   it: Dropbox works as before. Removing Dropbox removes it too.
   Step by step: search the Sona Manual for "Sync Desk: using Dropbox".

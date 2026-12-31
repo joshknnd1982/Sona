@@ -4243,6 +4243,23 @@ Moving around:
 - F5 says how Dropbox is doing.
 - Escape closes the window. Syncing goes on.
 
+Hearing how far the syncing is:
+
+While files sync, your screen reader says each ten percent once: 10%,
+20%, and so on up to 90%. At the end it says "100%. Syncing files is
+finished." In between it stays quiet. You hear this in other programs
+too, and after you close Sync Desk with Escape while files are syncing.
+Sync Desk must have been opened since you logged in: it does not start
+by itself. To hear the exact percentage and how many files are left,
+press F5.
+
+Dropbox only says how many files are left, so the percentage counts
+files, not their size, from when Sync Desk first saw them. One big file
+counts as much as one small one. With only a few files you may hear just
+some of the steps, or only the end. The end of a small sync, under 10
+files, is said at most once in five minutes, so that a program that
+saves often does not keep talking.
+
 The Overview page:
 
 - Alt+I: Sign in with your browser. Only while you are not signed in.

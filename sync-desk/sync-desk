@@ -26,6 +26,10 @@ PROGRAM = os.environ.get("SYNC_DESK_DROPBOX", "dropbox")
 WEBSITE = "https://www.dropbox.com/home"
 
 
+STATE = os.path.join(
+    os.environ.get("XDG_STATE_HOME") or os.path.join(HOME, ".local/state"), "sync-desk.json")
+
+
 class NotRunning(Exception):
     pass
 
@@ -175,6 +179,85 @@ def snapshot():
     return state
 
 
+def files_left(text):
+    """How many files Dropbox says it still has to sync, or None."""
+    found = re.match(r"(?:Syncing|Updating|Indexing|Uploading|Downloading)\s+"
+                     r"(?:([\d.,]+)\s+files?\b|[\"\u201c])", text)
+    return found and int(re.sub(r"\D", "", found[1] or "1") or 1)
+
+
+class Progress:
+    """Dropbox says how many files are left, not how far it is. This works
+    out the percentage, counted in files, and says when a new ten percent is
+    reached. It never says the same one twice, or a lower one when Dropbox
+    finds more files. It is kept in a file, so that closing Sync Desk
+    halfway doesn't start the count again."""
+
+    def __init__(self, path=STATE):
+        self.path = path
+        self.clear()
+        self.quiet_until = 0
+        try:
+            with open(path, encoding="utf-8") as f:
+                kept = json.load(f)
+            if time.time() - kept["when"] < 86400:
+                self.done, self.left, self.said = (
+                    int(kept[k]) for k in ("done", "left", "said"))
+        except (OSError, ValueError, KeyError, TypeError):
+            pass
+
+    def clear(self):
+        self.done, self.left, self.said, self.calm = 0, None, 0, 0
+
+    @property
+    def active(self):
+        return self.left is not None
+
+    @property
+    def percent(self):
+        return min(99, self.done * 100 // max(1, self.done + (self.left or 0)))
+
+    def feed(self, text):
+        """The newest status. Gives what to say, or None."""
+        left = files_left(text)
+        if left is None:
+            # Finished only when it says so twice: it can say so in between.
+            self.calm = self.calm + 1 if text == "Up to date" else 0
+            if not self.active or self.calm < 2:
+                return None
+            few = self.done + self.left < 10
+            self.clear()
+            self.save()
+            # A program that saves one file again and again isn't news.
+            if few and time.time() < self.quiet_until:
+                return None
+            self.quiet_until = time.time() + 300
+            return "100%. Syncing files is finished."
+        self.calm = 0
+        if self.active:
+            self.done += max(0, self.left - left)
+        self.left = left
+        step = self.percent // 10 * 10
+        news = step > self.said
+        self.said = max(self.said, step)
+        self.save()
+        return f"{step}%" if news else None
+
+    def save(self):
+        try:
+            if not self.active:
+                if os.path.exists(self.path):
+                    os.remove(self.path)
+                return
+            os.makedirs(os.path.dirname(self.path), exist_ok=True)
+            with open(self.path + ".new", "w", encoding="utf-8") as f:
+                json.dump({"done": self.done, "left": self.left, "said": self.said,
+                           "when": time.time()}, f)
+            os.replace(self.path + ".new", self.path)
+        except OSError:
+            pass
+
+
 def set_autostart(on):
     if on:
         os.makedirs(os.path.dirname(AUTOSTART), exist_ok=True)
@@ -188,7 +271,8 @@ def set_autostart(on):
 def main():
     import gi
     gi.require_version("Gtk", "3.0")
-    from gi.repository import Gio, GLib, Gtk
+    gi.require_version("Atk", "1.0")
+    from gi.repository import Atk, Gio, GLib, Gtk
 
     class Desk(Gtk.ApplicationWindow):
         def __init__(self, app):
@@ -198,11 +282,17 @@ def main():
             self.state = None
             self.busy = False
             self.limits_shown = False
+            self.progress = Progress()
             box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
             self.add(box)
             self.status = Gtk.Label(label="Checking Dropbox", xalign=0, wrap=True, selectable=True)
             self.status.get_accessible().set_name("Status: Checking Dropbox")
             box.pack_start(self.status, False, False, 0)
+            # For the eyes. Its name says the percentage, but to a screen reader
+            # it is not a progress bar, which would beep or speak on its own.
+            self.bar = Gtk.ProgressBar(show_text=True, no_show_all=True)
+            self.bar.get_accessible().set_role(Atk.Role.STATIC)
+            box.pack_start(self.bar, False, False, 0)
             self.tabs = Gtk.Notebook()
             box.pack_start(self.tabs, True, True, 0)
 
@@ -210,7 +300,7 @@ def main():
             self.sign_in = self.button(page, "Sign _in with your browser", self.on_sign_in)
             self.power = self.button(page, "_Start syncing", self.on_power)
             self.open = self.button(page, "Open my synced _folder", self.on_open)
-            self.button(page, "Open the Dropbox _website", lambda b: self.show(WEBSITE))
+            self.button(page, "Open the Dropbox _website", lambda b: self.visit(WEBSITE))
             self.space = Gtk.Label(label="", xalign=0, selectable=True)
             page.pack_start(self.space, False, False, 0)
 
@@ -237,6 +327,7 @@ def main():
             self.lan_off = self.button(page, "Turn local sync _off", lambda b: self.lan(False))
 
             self.connect("key-press-event", self.on_key)
+            self.connect("delete-event", self.on_close)
             self.show_all()
             self.power.grab_focus()
             self.refresh()
@@ -278,6 +369,8 @@ def main():
             chosen = box.get_selected_row()
             index = chosen.get_index() if chosen else 0
             focused = bool(chosen and chosen.has_focus())
+            if focused and box is self.recent:
+                return    # don't change it, and have it read again, under the person
             box.lines = lines
             for row in box.get_children():
                 box.remove(row)
@@ -294,9 +387,15 @@ def main():
                 row.grab_focus()
 
         # Talking.
-        def say(self, text):
+        def write(self, text):
             self.status.set_text(text)
             self.status.get_accessible().set_name("Status: " + text)
+
+        def say(self, text):
+            self.write(text)
+            self.announce(text)
+
+        def announce(self, text):
             for signal, values in (("notification", (text, 1)), ("announcement", (text,))):
                 try:
                     self.get_accessible().emit(signal, *values)
@@ -350,8 +449,26 @@ def main():
                 state = {"running": False, "link": None, "quota": "", "recent": [],
                          "skipped": [], "folder": None, **state}
             old, self.state = self.state, state
-            if not old or old["text"] != state["text"]:
+            going = self.progress.active
+            news = self.progress.feed(state["text"])
+            syncing = files_left(state["text"]) is not None
+            if not old or (old["text"] != state["text"] and not (
+                    going and (syncing or state["text"] == "Up to date"))):
                 self.say(state["text"])
+            elif not self.status.has_focus():    # there, each change would be read
+                self.write(state["text"])
+            if news:
+                self.announce(news)
+            self.bar.set_visible(self.progress.active)
+            if self.progress.active and (news or not self.bar.get_text()):
+                self.bar.set_fraction(self.progress.said / 100)
+                self.bar.set_text(f"{self.progress.said}%")
+                self.bar.get_accessible().set_name(f"Sync progress: {self.progress.said}%")
+            elif not self.progress.active:
+                self.bar.set_text("")
+            if not self.get_visible() and not (self.progress.active and state["running"]):
+                # Closed, and nothing more to say. Time for the last words first.
+                GLib.timeout_add_seconds(3, self.leave)
             ready = state["running"] and not state["link"]
             self.power.set_label("_Stop syncing" if state["running"] else "_Start syncing")
             focus = self.get_focus()
@@ -377,7 +494,7 @@ def main():
                 for p in state["skipped"]])
 
         # What the controls do.
-        def show(self, address):
+        def visit(self, address):
             try:
                 Gio.AppInfo.launch_default_for_uri(address, None)
             except GLib.Error as error:
@@ -385,7 +502,7 @@ def main():
 
         def on_sign_in(self, button):
             if self.state and self.state["link"]:
-                self.show(self.state["link"])
+                self.visit(self.state["link"])
                 self.say("Your web browser is opening. Sign in there, then come back.")
 
         def on_power(self, button):
@@ -404,11 +521,11 @@ def main():
 
         def on_open(self, button):
             if self.state and self.state["folder"]:
-                self.show(Gio.File.new_for_path(self.state["folder"]).get_uri())
+                self.visit(Gio.File.new_for_path(self.state["folder"]).get_uri())
 
         def on_recent(self, box, row):
             if row.value and os.path.exists(row.value):
-                self.show(Gio.File.new_for_path(row.value).get_uri())
+                self.visit(Gio.File.new_for_path(row.value).get_uri())
             elif row.value:
                 self.message("That file is no longer here.")
 
@@ -457,10 +574,26 @@ def main():
             self.command("Local sync is " + ("on." if on else "off."), "set_lan_sync",
                          lansync="enabled" if on else "disabled")
 
+        def on_close(self, *rest):
+            """Closed while files sync: go on without the window, to say how far
+            it is. Opening Sync Desk again shows it again."""
+            if self.progress.active and self.state and self.state["running"]:
+                self.hide()
+                return True
+            return False
+
+        def leave(self):
+            if not self.get_visible():
+                self.destroy()
+            return False
+
         def on_key(self, window, event):
             from gi.repository import Gdk
             if event.keyval == Gdk.KEY_F5:
-                self.say(self.state["text"] if self.state else "Checking Dropbox")
+                text = self.state["text"] if self.state else "Checking Dropbox"
+                if self.progress.active:
+                    text = f"{self.progress.percent}%. {text}"
+                self.say(text)
                 self.refresh()
                 return True
             if event.keyval == Gdk.KEY_Escape:
@@ -479,7 +612,8 @@ def main():
             super().__init__(application_id="org.sona.SyncDesk")
 
         def do_activate(self):
-            window = self.get_active_window() or Desk(self)
+            window = (self.get_windows() or [None])[0] or Desk(self)
+            window.show()
             window.present()
 
     return App().run(sys.argv[:1])

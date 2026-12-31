@@ -3194,7 +3194,7 @@
               dbus-run-session --config-file=${pkgs.dbus}/share/dbus-1/session.conf -- \
                 ${pkgs.python3}/bin/python3 ${./checks/sync-desk-test.py} \
                 ${pkgs.xvfb}/bin/Xvfb ${pkgs.metacity}/bin/metacity ${pkgs.xdotool}/bin/xdotool \
-                ${window}/bin/sync-desk $TMPDIR/t
+                ${window}/bin/sync-desk $TMPDIR/t ${./sync-desk/sync-desk}
               touch $out
             '';
           # The Magic Wormhole window opens, and sends and receives through

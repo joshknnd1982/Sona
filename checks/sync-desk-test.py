@@ -2,11 +2,13 @@
 # for the Dropbox sync program: every control is worked with real keys, and
 # the stand-in writes down what it was told.
 #
-#     dbus-run-session -- python3 checks/sync-desk-test.py XVFB METACITY XDOTOOL PROGRAM FOLDER
+#     dbus-run-session -- python3 checks/sync-desk-test.py XVFB METACITY XDOTOOL PROGRAM FOLDER SCRIPT
 #
 # Hidden display, its own HOME and XDG_RUNTIME_DIR, no network, no
 # accessibility bus. flake.nix runs it (checks.sync-desk).
 
+import importlib.machinery
+import importlib.util
 import json
 import os
 import socket
@@ -16,6 +18,7 @@ import threading
 import time
 
 XVFB, WM, XDOTOOL, PROGRAM, WORK = sys.argv[1:6]
+SCRIPT = sys.argv[6]
 HOME, RUN = os.path.join(WORK, "home"), os.path.join(WORK, "run")
 DATA, FILES = os.path.join(HOME, ".dropbox"), os.path.join(HOME, "Dropbox")
 for folder in (DATA, RUN, os.path.join(FILES, "Music")):
@@ -43,12 +46,13 @@ with open(os.path.join(apps, "standin.desktop"), "w") as f:
 with open(os.path.join(HOME, ".config/mimeapps.list"), "w") as f:
     f.write("[Default Applications]\nx-scheme-handler/https=standin.desktop\n")
 
+now = ["Up to date"]
 told, signed_in, skipped = [], [False], [os.path.join(FILES, "Old Things")]
 
 
 def answer(name, values):
     if name == "get_dropbox_status":
-        return ["status\t" + ("Up to date" if signed_in[0] else "Starting...")]
+        return ["status\t" + (now[0] if signed_in[0] else "Starting...")]
     if name == "needs_link":
         return [] if signed_in[0] else ["link_url\thttps://example.invalid/link"]
     if name == "get_ignore_set":
@@ -87,7 +91,7 @@ xvfb = subprocess.Popen([XVFB, "-displayfd", str(w), "-screen", "0", "1024x768x2
 os.close(w)
 os.environ.update({"DISPLAY": ":" + os.read(r, 16).decode().strip(), "HOME": HOME,
                    "XDG_CONFIG_HOME": HOME + "/.config", "XDG_DATA_HOME": HOME + "/.local/share",
-                   "XDG_RUNTIME_DIR": RUN, "NO_AT_BRIDGE": "1", "GTK_A11Y": "none",
+                   "XDG_RUNTIME_DIR": RUN, "XDG_STATE_HOME": HOME + "/.local/state", "NO_AT_BRIDGE": "1", "GTK_A11Y": "none",
                    "GDK_BACKEND": "x11", "GIO_USE_VFS": "local", "GSETTINGS_BACKEND": "memory",
                    "SYNC_DESK_DROPBOX": sync})
 os.environ.pop("WAYLAND_DISPLAY", None)
@@ -118,6 +122,47 @@ def shown(title):
 def has(path, text):
     return os.path.exists(path) and text in open(path).read()
 
+
+loader = importlib.machinery.SourceFileLoader("sync_desk", SCRIPT)
+desk = importlib.util.module_from_spec(importlib.util.spec_from_loader("sync_desk", loader))
+loader.exec_module(desk)
+kept = os.path.join(WORK, "progress.json")
+
+
+def says(progress, *texts):
+    return [x for x in map(progress.feed, texts) if x]
+
+
+def syncing(n):
+    return f"Syncing {n:,} files \u2022 2 hrs Downloading {n:,} files (3,681 KB/sec, 2 hrs)"
+
+
+TENS = [f"{n}%" for n in range(10, 100, 10)]
+END = "100%. Syncing files is finished."
+p = desk.Progress(kept)
+whole = says(p, *(syncing(n) for n in range(6592, 0, -7)), "Up to date", "Up to date", "Up to date")
+check("6,592 files: each ten percent once, then the end", lambda: whole == TENS + [END])
+p = desk.Progress(kept)
+heard = [
+    ("one status saying it is done is not the end yet", ["50%"],
+     says(p, syncing(100), syncing(50), "Up to date", syncing(49)))]
+p = desk.Progress(kept)
+heard += [
+    ("closed halfway: it goes on from there, and more files never repeat a step", [],
+     says(p, syncing(48), syncing(300), syncing(200))),
+    ("a jump says only the newest step", ["90%"], says(p, syncing(20))),
+    ("then the end", [END], says(p, "Up to date", "Up to date"))]
+heard += [("one file has only an end", [END], says(
+    desk.Progress(kept), 'Syncing "a.txt" \u2022 1 sec', "Up to date", "Up to date"))]
+heard += [("a file saved again and again is said once", [END], says(
+    desk.Progress(kept), *("Syncing 1 file", "Up to date", "Up to date") * 5))]
+heard += [("stopping or starting is not the end", [], says(
+    desk.Progress(kept), syncing(9), "Starting...", "Starting...", "Dropbox is not running."))]
+for what, expected, got in heard:
+    if got != expected:
+        print("said", got, "not", expected)
+    check(what, lambda: got == expected, 0)
+os.path.exists(kept) and os.remove(kept)
 
 wm = subprocess.Popen([WM], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 window = None
@@ -161,8 +206,23 @@ try:
     check("Alt+L again turns that off", lambda: not os.path.exists(entry))
     keys("ctrl+Page_Up", "ctrl+Page_Up", "ctrl+Page_Up", "alt+s")
     check("Alt+S stops syncing", lambda: ("tray_action_hard_exit", {}) in told)
+    now[0] = syncing(50)
+    time.sleep(9)
     keys("Escape")
-    check("Escape closes the window", lambda: window.poll() == 0)
+    check("Escape while files sync hides the window", lambda: not shown("^Sync Desk$"))
+    time.sleep(5)
+    check("and Sync Desk goes on, to say how far it is", lambda: window.poll() is None)
+    subprocess.run([PROGRAM], timeout=60)
+    check("opening it again shows the window", lambda: shown("^Sync Desk$"))
+    time.sleep(1)
+    keys("Escape")
+    now[0] = "Up to date"
+    check("when the files are done it ends by itself", lambda: window.poll() == 0, 60)
+    window = subprocess.Popen([PROGRAM])
+    check("it opens again", lambda: shown("^Sync Desk$"), 180)
+    time.sleep(6)
+    keys("Escape")
+    check("with nothing to sync, Escape closes it", lambda: window.poll() == 0)
 finally:
     server.close()
     for p in (window, wm, xvfb):
