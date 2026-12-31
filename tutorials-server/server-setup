@@ -1,0 +1,91 @@
+#!/usr/bin/env bash
+# server-setup: sets up, or brings up to date, the place for Sona's audio
+# tutorials on Sona's own server (sonalinux.com). Run it there, as root,
+# from a copy of this folder:
+#
+#     sudo ./server-setup
+#
+# It is safe to run again. It touches no upload and no key that is there,
+# and nothing of the other services. sshd and nginx are only reloaded when
+# they accept the new settings; if not, those are taken back.
+set -euo pipefail
+
+cd "$(dirname "$0")"
+[ "$(id -u)" = 0 ] || { echo "Run this as root (sudo)." >&2; exit 1; }
+
+LIB=/usr/local/lib/sona-tutorials
+UPLOADS=/srv/sona-tutorials
+WEB=/var/www/sona-tutorials
+KEYS=/etc/ssh/sona-tutorials.keys
+SSHD=/etc/ssh/sshd_config.d/sona-tutorials.conf
+SITE=$(readlink -f /etc/nginx/sites-enabled/cichorzhosting)
+SNIPPET=/etc/nginx/snippets/sona-tutorials.conf
+INCLUDE="    include /etc/nginx/snippets/sona-tutorials.conf;"
+umask 022
+
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+
+keep() { if [ -e "$1" ]; then cp -a "$1" "$work/$2"; fi; }
+put_back() { if [ -e "$work/$2" ]; then cp -a "$work/$2" "$1"; else rm -f "$1"; fi; }
+
+echo "The accounts and folders"
+getent passwd tutorials >/dev/null \
+  || useradd --system --user-group --no-create-home --home-dir / --shell /usr/sbin/nologin tutorials
+getent passwd sona-tutorials-page >/dev/null \
+  || useradd --system --user-group --no-create-home --home-dir / --shell /usr/sbin/nologin sona-tutorials-page
+# sshd wants the outer folder to be root's. Uploads go in the inner one.
+install -d -m 0755 -o root -g root "$UPLOADS"
+install -d -m 0755 -o tutorials -g tutorials "$UPLOADS/tutorials"
+install -d -m 0755 -o sona-tutorials-page -g sona-tutorials-page "$WEB"
+[ -e "$KEYS" ] || install -m 0644 -o root -g root /dev/null "$KEYS"
+
+echo "The page"
+install -d -m 0755 "$LIB"
+install -m 0755 sona-tutorials-page "$LIB/"
+install -m 0644 sona-tutorials-page.service sona-tutorials-page.timer /etc/systemd/system/
+systemctl daemon-reload
+systemctl enable --now sona-tutorials-page.timer >/dev/null 2>&1
+systemctl start sona-tutorials-page.service
+
+echo "nginx"
+keep "$SITE" site
+keep "$SNIPPET" snippet
+install -m 0644 nginx-location.conf "$SNIPPET"
+if ! grep -qF "$INCLUDE" "$SITE"; then
+  # After the keeper's include, which is only in the sonalinux.com HTTPS block.
+  python3 -I - "$SITE" "$INCLUDE" <<'PY'
+import sys
+path, include = sys.argv[1], sys.argv[2]
+text = open(path).read()
+anchor = "    include /etc/nginx/snippets/sona-keeper.conf;\n"
+if text.count(anchor) != 1:
+    sys.exit("The sonalinux.com HTTPS block was not found (no single sona-keeper include).")
+open(path, "w").write(text.replace(anchor, anchor + include + "\n"))
+PY
+fi
+if nginx -t 2>"$work/test"; then
+  systemctl reload nginx
+else
+  cat "$work/test" >&2
+  put_back "$SITE" site
+  put_back "$SNIPPET" snippet
+  echo "nginx did not accept it. Its settings are as before, and it was not reloaded." >&2
+  exit 1
+fi
+
+echo "sshd"
+keep "$SSHD" sshd
+install -m 0644 sshd.conf "$SSHD"
+if sshd -t 2>"$work/test" \
+   && sshd -T -C user=chase,host=x,addr=192.0.2.1 | grep -qx 'allowusers chase'; then
+  systemctl reload ssh
+else
+  cat "$work/test" >&2
+  put_back "$SSHD" sshd
+  echo "sshd did not accept it. Its settings are as before, and it was not reloaded." >&2
+  exit 1
+fi
+
+echo "Done. The page: https://sonalinux.com/tutorials/"
+[ -s "$KEYS" ] || echo "Nobody can upload yet: $KEYS has no key."

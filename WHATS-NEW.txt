@@ -200,6 +200,9 @@ December 27, 2026
 December 26, 2026
 -----------------
 
+- Sona's website has a place for audio tutorials:
+  https://sonalinux.com/tutorials/. Each one can be played on the page or
+  downloaded, and new ones appear there by themselves.
 - The beep of the boot menu, when the computer starts, can be turned off:
   in Sona Manager, System, press Enter on "Beep when the boot menu
   appears" and choose off. The menu itself stays, so you can still go back
