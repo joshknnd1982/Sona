@@ -216,6 +216,11 @@ let
         tests = [ p.sona-secure-boot-test p.sona-ubuntu-kernel-test ];
       };
     }
+    // {
+      # Its recipe here is a copy of its own one. What a new version needs
+      # besides must be in both, or reading pictures stops working.
+      sona-telegram = tested [ c.telegram-pictures ] (program teamPrograms.sona-telegram);
+    }
     // inputProofs;
 in
 {
