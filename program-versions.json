@@ -74,6 +74,15 @@
     "version": "1.9.9",
     "hash": "sha256-rxrufftEWlbwTwuB0rA7BkEci2k0QVo+kVEF0dRC0QM="
   },
+  "klattara": {
+    "from": "commits",
+    "repo": "sona-linux/Klattara",
+    "branch": "main",
+    "part": "core",
+    "version": "1.9.7",
+    "rev": "f417cfbbdafaeeb405003ea6090119df90af9bc0",
+    "hash": "sha256-iibHzCJSAtoH+OWj3a3xwPUfqW26aKvNjjXkPW6G9p8="
+  },
   "lindeck-classic": {
     "from": "commits",
     "repo": "sona-linux/lindeck-os",
