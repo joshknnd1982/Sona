@@ -4247,8 +4247,8 @@ Hearing how far the syncing is:
 
 While files sync, your screen reader says each ten percent once: 10%,
 20%, and so on up to 90%. At the end it says "100%. Syncing files is
-finished." In between it stays quiet. You hear this in other programs
-too, and after you close Sync Desk with Escape while files are syncing.
+finished." In between it stays quiet: it does not announce the syncing
+every second. You hear this in other programs too, and after you close Sync Desk with Escape while files are syncing.
 Sync Desk must have been opened since you logged in: it does not start
 by itself. To hear the exact percentage and how many files are left,
 press F5.
