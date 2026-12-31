@@ -135,6 +135,7 @@ let
   # itself (its downloads are fetched through it, for their fingerprints),
   # and more to prove it with.
   recipes = {
+    klattara = recipe ./klattara.nix;
     antigravity-cli = pkgs.antigravity-cli;
     brailleblaster = recipe ./brailleblaster.nix;
     brave = pkgs.brave;
@@ -158,6 +159,7 @@ let
     the-killer = recipe ./the-killer.nix;
   };
   moreTests = {
+    klattara = [ (heard "klattara" [ "klattara=${recipes.klattara}/libexec/speech-dispatcher-modules/sd_klattara --wav {out} ${sentence}" ]) ];
     codex = [ c.codex-window ];
     # Fenrir and Cthulhu speak in the core's own virtual machine test.
     fenrir = [ p.sona-console-menu-test ];

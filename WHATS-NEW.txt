@@ -10,6 +10,15 @@ says.
 December 31, 2026
 -----------------
 
+- Klattara, a new voice for Linda, Orca and Fenrir: a formant synthesizer for
+  American English, by RetroBunn and joshknnd1982, with five voices. It
+  answers quickly, and almost every part of its sound can be changed. It is
+  not installed unless you choose it: Sona Manager, All Software, Speech and
+  voices, Klattara, Install, or in a terminal: sona add klattara. Then choose
+  it in Sona Manager, Speech, Speech Dispatcher engine. Your voice stays as it
+  is until you do. The settings that a screen reader has no name for are in
+  the command klattara-settings, which lists them. To remove it: Sona Manager,
+  Installed Programs, or sona remove klattara.
 - Sona Telegram reads the words in a picture. Go to a photo, a picture sent
   as a file or a still sticker, and press Alt+R. The words open in a window,
   where you can read them with the arrow keys. It reads English, on your own
