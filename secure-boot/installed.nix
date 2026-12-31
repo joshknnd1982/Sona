@@ -111,6 +111,8 @@ in
           }
         ];
         boot.kernelPackages = lib.mkForce ubuntu.packages;
+        # Their drivers (sona.nix) aren't signed, so they could not start.
+        boot.supportedFilesystems = { apfs = lib.mkForce false; bcachefs = lib.mkForce false; };
         # In a virtual machine of VirtualBox: the drivers that the kernel has.
         virtualisation.virtualbox.guest.use3rdPartyModules = lib.mkForce false;
       }

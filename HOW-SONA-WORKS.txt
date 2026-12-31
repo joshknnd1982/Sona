@@ -59,6 +59,13 @@ holds the app versions that passed Sona's checks on main, which "sona
 update apps" takes every day without moving the rest (app-pins.nix). Once
 the weekly Sona is as new as that list, the list is passed over by itself.
 
+The programs you add yourself come in their newest version too. NixOS's
+release gets few new versions of programs, so when NixOS's newest branch
+has a newer one of a program you added, your computer takes that one
+(newest-programs.nix). The rest of the system stays on the release. Sona
+has a list of these programs, newest-programs.json, which the daily job
+makes new every day.
+
 Programs from Flathub are outside all of this. They are in each person's
 home folder, and Flatpak updates them there; Sona asks it to after every
 update of the apps or of everything.
@@ -140,16 +147,13 @@ Part 4: the desktop and the Main Menu, Sona's own
 Since December 5 Sona has had a desktop of its own (from December 18 to
 19 it was MATE again, then this desktop came back). Which desktops a
 computer has is chosen in Sona Manager's Desktops category and kept in
-/etc/nixos/sona-desktops.json (desktops.nix): the Sona desktop, MATE, i3
-with I38, KDE Plasma and LinDeck Classic are each built in only when chosen, and removing one rebuilds
+/etc/nixos/sona-desktops.json (desktops.nix): the Sona desktop, MATE,
+KDE Plasma and LinDeck Classic are each built in only when chosen, and removing one rebuilds
 without it. No file means the Sona desktop and MATE. Between the Sona
 desktop and MATE each person chooses: choosing MATE in Sona Manager,
 Desktops (or "sona desktop mate") writes "mate"
 into ~/.config/sona/desktop, and the session's start (sona-desktop.nix)
-starts MATE instead, with Sona's keys as MATE keyboard shortcuts; "i3"
-starts sona-i3-session (i38.nix), which runs I38's setup with its
-defaults at the person's first log in to i3 and only copies I38's
-scripts over after that, then starts i3; "lindeck" starts LinDeck
+starts MATE instead, with Sona's keys as MATE keyboard shortcuts; "lindeck" starts LinDeck
 Classic's lindeck-session (lindeck-classic.nix, built from Chase's fork
 of Aaron's LinDeck OS, branch sona, by way of sona-linux/lindeck-os; its
 SONA-CHANGES.txt lists the changes). On Sona LinDeck starts no screen

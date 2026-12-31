@@ -473,7 +473,7 @@ let
     docker = false;      # containers
     filesharing = false; # share a folder with Windows and Mac computers
     airplay = false;     # an iPhone shows its screen here (AirPlay, UxPlay)
-    autoupdate = false;  # update every night by itself
+    autoupdate = true;   # update every night by itself (since December 30, 2026)
   };
   on = config.sona.services;
 
@@ -502,14 +502,20 @@ let
   #     to stop with a message ("x has been renamed to y").
   #   - NixOS marks it as unsafe or broken, and then refuses to build it.
   #   - The name was never a program (a group of programs, for one).
-  # builtins.tryEval catches the first two; lib.isDerivation the third.
-  programFor = name:
-    let
-      found = builtins.tryEval (lib.attrByPath (lib.splitString "." name) null pkgs);
-      p = if found.success then found.value else null;
-    in
-    if p != null && lib.isDerivation p && (builtins.tryEval p.drvPath).success
-    then p else null;
+  # So each is looked at first (get in newest-programs.nix), and those three
+  # count as no program.
+  #
+  # It comes in its newest version, when NixOS's newest branch has a newer
+  # one than Sona's NixOS (newest-programs.nix).
+  newest = import ./newest-programs.nix {
+    inherit lib pkgs;
+    inherit (config.nixpkgs) config overlays;
+    list = lib.importJSON ./newest-programs.json;
+    on = config.sona.newestPrograms;
+    kde = config.services.desktopManager.plasma6.enable;
+  };
+  picked = lib.genAttrs config.sona.apps (name: newest.pick name (newest.get name pkgs));
+  programFor = name: picked.${name}.program;
 
   # Every program on the system (Sona's, the ones added with Sona Manager,
   # and the ones in home.nix), for the Installed Programs tab.
@@ -653,6 +659,19 @@ in
       default = [ ];
       description = "Programs added with Sona Manager (from sona-apps.json).";
     };
+    newestPrograms = lib.mkOption {
+      type = lib.types.bool;
+      default = true;
+      description = ''
+        Install the programs you add with Sona Manager in their newest
+        version, from NixOS's newest branch, when Sona's own NixOS has an
+        older one. The first of them brings some newer parts of the system
+        for itself: 300 to 550 MB more to download, and 1 to 2 GB on the
+        disk. Off: they come from Sona's own NixOS, which gets few new
+        versions between its two releases a year, and a program you use
+        may go back to an older version.
+      '';
+    };
     services = lib.mapAttrs (name: default: lib.mkOption {
       type = lib.types.bool;
       inherit default;
@@ -681,6 +700,13 @@ in
           if found == null
           then lib.warn "Sona Manager: the program ${name} can't be installed any more (NixOS removed it, renamed it, or no longer builds it), so it was left out. Remove it in Installed Programs." [ ]
           else [ found ]) config.sona.apps;
+
+      # The releases that the newest ones come from. The computer needs their
+      # files at every change, also without the internet.
+      system.extraDependencies = map newest.source
+        (lib.unique (lib.filter (rev: rev != null) (map (name: picked.${name}.rev) config.sona.apps)));
+      # What Sona Manager says about a program that is not installed yet.
+      environment.etc."sona/newest-programs.json".text = builtins.toJSON { releases = newest.offers; };
 
       # AI coding helpers in the terminal read their replies aloud
       # (sona-agent-speech), because scrolling back doesn't work well with a
@@ -770,6 +796,7 @@ in
       # for one, so programs recording keep the effects microphone.
       systemd.user.services.sona-mic-effects = {
         description = "Sona microphone effects";
+        restartIfChanged = false;       # not in the middle of a recording (sona.nix)
         after = [ "pipewire.service" "pipewire-pulse.service" "wireplumber.service" ];
         partOf = [ "pipewire.service" ];
         wantedBy = [ "pipewire.service" ];
@@ -967,8 +994,14 @@ in
       };
     })
 
-    # Update every night at 3:30 by itself ("sona update"). If the computer
-    # is off then, it updates the next time it is on.
+    # Update every night at 3:30 by itself ("sona update"): NixOS, Linda, the
+    # desktop and Sona Manager, weekly or daily as chosen. If the computer
+    # is off then, it updates the next time it is on. On unless the person
+    # turned it off (Sona Manager, Services), so that everyone gets the newest
+    # Linda (Chase, December 30, 2026). It never stops the Linda that runs, which
+    # is a program of the person's session, nor what she needs (sona.nix,
+    # restartIfChanged); the new one starts at the next login. When it does nothing: nightly_must_wait and
+    # CORE_TAKEN_BACK in sona-tools/sona.
     (lib.mkIf (on.autoupdate && config.sona.flake != "") {
       systemd.services.sona-auto-update = {
         description = "Update Sona";

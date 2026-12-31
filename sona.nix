@@ -8,7 +8,7 @@
 # Things that only fit Chase (his account and password-free sudo) are in
 # configuration.nix, not here.
 
-{ config, lib, options, pkgs, linda, postroom, sona-bt-pair, station, sonobus, space-battles, sonaApps, ... }:
+{ config, lib, options, pkgs, linda, postroom, sona-bt-pair, sonobus, space-battles, sonaApps, ... }:
 
 let
   # Which services are on (Sona Manager's Services list, sona-tools.nix).
@@ -64,6 +64,9 @@ let
   # Sona Virtual Machines (github.com/sona-linux/sona-virtual-machines),
   # offered in All Software; see "Virtual machines" below.
   sona-virtual-machines = pkgs.callPackage "${sonaApps.sona-virtual-machines}/package.nix" { };
+  # Sona Broadcast Center (github.com/sona-linux/sona-broadcast-center), offered
+  # in All Software.
+  sona-broadcast-center = pkgs.callPackage "${sonaApps.sona-broadcast-center}/package.nix" { };
   coderabbit = pkgs.callPackage "${sonaApps.coderabbit}/package.nix" { };
   barnard = pkgs.callPackage ./barnard.nix { src = sonaApps.sona-chat; };
   # Sona Chat: its window (barnard-window.nix) and the engine under it, the
@@ -256,12 +259,6 @@ let
   # soundpack support (the sona-mud folder).
   steam-audio = pkgs.callPackage ./steam-audio.nix { };
   sona-mud-app = pkgs.callPackage "${sonaApps.sona-mud}/package.nix" { inherit steam-audio; };
-  # Carol's programs (the carol folder): Story Shelf, to write, read aloud and publish stories; and Purple
-  # Desserts, three games in one window.
-  carolApps = pkgs.callPackage ./carol.nix { inherit sonaApps; };
-  storyshelf-app = carolApps.storyshelf;
-  purple-desserts-game = carolApps.purple-desserts;
-
   # Josh's audio game, from its own GitHub. To bring new versions in:
   #     tools/update-open-world.sh (open-world.nix says why it is built here)
   open-world-game = pkgs.callPackage ./open-world.nix { };
@@ -743,7 +740,7 @@ in
     # Brave, Sona's web browser, the newest version, with NixOS's own recipe.
     # Its mends are nearly all for security, and NixOS has them some days
     # later; most computers then had them with the next weekly Sona. This is
-    # the package that Brave makes for Debian and Ubuntu (newest_brave in
+    # the package that Brave makes for Debian and Ubuntu (newest_in_list in
     # tools/refresh-programs.py).
     # When NixOS has the same version, NixOS's it is: its store has that one
     # ready-built. The fingerprint has to be the same, too: the refresh asks
@@ -772,30 +769,12 @@ in
           };
         });
     })
-    # Google Chrome (All Software in Sona Manager) only shows Linda its
-    # web pages when it is told a screen reader is there, and it doesn't
-    # notice Linda by itself, so pages read as nothing. This starts it with
-    # its accessibility always on, however it is opened.
-    (_: prev: {
-      google-chrome = prev.google-chrome.override {
-        commandLineArgs = "--force-renderer-accessibility";
-      };
-    })
-    # Telegram checks for ScreenReaderEnabled on the X11 accessibility bus.
-    # The bus on Sona only exposes IsEnabled. Tell Telegram a reader is
-    # present in its own launcher, including when D-Bus starts it for a link.
-    (_: prev: {
-      telegram-desktop = prev.telegram-desktop.overrideAttrs (old: {
-        preFixup = (old.preFixup or "") + ''
-          qtWrapperArgs+=(--set QT_LINUX_ACCESSIBILITY_ALWAYS_ON 1)
-        '';
-      });
-    })
+    # Google Chrome and Telegram, started so that Linda can read them.
+    (import ./readable-programs.nix)
     # Sona's own programs that are not installed by default. Sona Manager
     # adds them by these names (All Software, or "sona add NAME"); the
     # names are also in SONA_PROGRAMS in sona-tools/sona.
     (final: _: {
-      sona-station = final.callPackage ./station.nix { src = station; };
       sona-sonobus = final.callPackage ./sonobus.nix { src = sonobus; windowSrc = sonaApps.sonobus-window; };
       # Windows plugins for Sona Studio (yabridge and the Wine it needs,
       # about 1.9 GB: never on the install disc).
@@ -890,6 +869,21 @@ in
   # is in braille.nix.
   services.brltty.enable = on.braille;
 
+  # What someone hears and reads with is never started again by an update.
+  # A switch to a new system (nixos-rebuild switch) stops and starts every
+  # service that changed, also those of each person who is logged in. A new
+  # PipeWire or accessibility bus would so take away the sound, or what the
+  # screen reader reads, in the middle of someone's work, and updates come by
+  # themselves now. These go on as they are, and the new ones start at the
+  # next login (BRLTTY's when the display is plugged in, or at the next
+  # start). The same is said where each is made for sona-mic-effects
+  # (sona-tools.nix), retro-tts (retro-voices-module.nix) and linda-keyd
+  # (desktops.nix). flake.nix checks them ("not started again").
+  systemd.services."brltty@" = lib.mkIf on.braille { restartIfChanged = false; };
+  systemd.user.services = lib.genAttrs ([ "at-spi-dbus-bus" "speech-dispatcher" ]
+    ++ lib.optionals config.services.pipewire.enable [ "pipewire" "pipewire-pulse" "wireplumber" ])
+    (_: { restartIfChanged = false; });
+
   # ===== Sound =====
 
   # PipeWire, the sound system. Virtual Cables runs on it.
@@ -932,10 +926,46 @@ in
   # mkDefault: one computer can still turn either off. Btrfs too, so
   # Sona Manager's Drives can format a drive inside the computer as Btrfs
   # and open one at every start (December 24, 2026).
-  boot.supportedFilesystems = {
+  #
+  # Mac drives since 2017 (APFS) and bcachefs: the kernel has neither, so
+  # these bring a driver for each. APFS is read only. A driver that nixpkgs
+  # marks as broken for this computer's kernel is left out, so that it never
+  # stops an update. The kernel opens the other kinds by itself: what Files
+  # can open is tried in checks/file-systems-test.py.
+  boot.supportedFilesystems = let
+    driver = name: lib.mkDefault (!(config.boot.kernelPackages.${name}.meta.broken or true));
+  in {
+    apfs = driver "apfs";
+    bcachefs = driver "bcachefs";
     ntfs = lib.mkDefault true;
     exfat = lib.mkDefault true;
     btrfs = lib.mkDefault true;
+  };
+
+  # udisks, which opens and closes drives for Files, takes an open bcachefs
+  # drive for one that is closed (as it did with Btrfs once), so it could not
+  # be ejected.
+  #
+  # And a Windows drive (NTFS) that Windows did not close (a stick pulled out,
+  # Fast Startup) is refused by the kernel's first driver, ntfs3, and udisks
+  # gave up there: "wrong fs type, bad option, bad superblock" (December 29,
+  # 2026). It goes on to the second driver now, which opens it; the options
+  # below keep that read only. sona-desktop says so (closed_badly).
+  #
+  # If the words change upstream, it is built unchanged, and
+  # checks/file-systems-test.py fails.
+  services.udisks2.package = lib.mkDefault (pkgs.udisks.overrideAttrs (old: {
+    postPatch = (old.postPatch or "") + ''
+      substituteInPlace src/udisksmountmonitor.c --replace-warn \
+        'if (g_strcmp0 (fstype, "btrfs") != 0)' \
+        'if (g_strcmp0 (fstype, "btrfs") != 0 && g_strcmp0 (fstype, "bcachefs") != 0)'
+      substituteInPlace src/udiskslinuxfilesystem.c --replace-warn \
+        'if (g_error_matches (error, BD_FS_ERROR, BD_FS_ERROR_UNKNOWN_FS) && *(mount_options_i + 1))' \
+        'if (*(mount_options_i + 1))'
+    '';
+  }));
+  services.udisks2.settings."mount_options.conf".defaults = {
+    "ntfs:ntfs_defaults" = "uid=$UID,gid=$GID,ro";
   };
 
   # ===== Graphics =====
@@ -1112,8 +1142,8 @@ in
   programs.evolution.enable = have "evolution";
 
   # The GnuPG agent, with a password window that the screen reader reads
-  # (GNOME's prompt, GTK 3), so that pass and Storm Dragon's Password
-  # Manager (i38-tools.nix) can unlock a GnuPG key outside a terminal.
+  # (GNOME's prompt, GTK 3), so that a GnuPG key can be
+  # unlocked outside a terminal.
   programs.gnupg.agent = {
     enable = true;
     pinentryPackage = pkgs.pinentry-gnome3;
@@ -1202,9 +1232,6 @@ in
     sona-studio-app
     steam-audio
     sona-mud-app
-    # (Carol's programs are left out until she has given them a license;
-    # see carol/LICENSE-PENDING.txt. They are quick to make on each
-    # computer.)
     open-world-game
     space-battles-game
     tuxtype-accessible
@@ -1212,7 +1239,6 @@ in
     sona-reader
     sona-assist
     codex-acp.bare
-    pkgs.sona-station
     pkgs.sona-sonobus
     sonaXkb
   ];
@@ -1255,6 +1281,9 @@ in
   # Sona Virtual Machines: QEMU and KVM machines in a window made for
   # screen readers (offered, not installed by default).
   ++ lib.optional (have "sona-virtual-machines") sona-virtual-machines
+  # Sona Broadcast Center: a radio show with the keyboard (offered, not
+  # installed by default).
+  ++ lib.optional (have "sona-broadcast-center") sona-broadcast-center
   # iPhone and iPad tools: idevicepair (pairing) and ifuse (the phone's
   # files).
   ++ lib.optionals (have "iphone") [ pkgs.libimobiledevice pkgs.ifuse ]
@@ -1294,10 +1323,6 @@ in
   ++ lib.optional (have "open-world") open-world-game
   # Chase's audio space combat game, Space Battles.
   ++ lib.optional (have "space-battles") space-battles-game
-  # Carol's programs (the carol folder): Purple Desserts
-  # in Games, Story Shelf in Office (removable).
-  ++ lib.optional (have "storyshelf") storyshelf-app
-  ++ lib.optional (have "purple-desserts") purple-desserts-game
   # Opening a Windows program in the file manager runs it with Wine.
   ++ lib.optional (have "wine") wine-open
   # Cloud storage (Google Drive, OneDrive, Dropbox...) for Sona Manager's
@@ -1370,19 +1395,8 @@ in
     yt-dlp
     sox
     magic-wormhole
-    # Storm Dragon's Magic Wormhole window, from I38.
+    # Storm Dragon's Magic Wormhole window.
     (callPackage ./magic-wormhole-window.nix { })
-    # More of Storm Dragon's I38 programs: Notes, Password Manager,
-    # Reminders, AI Assistant, Create Desktop Shortcut and Record Sound as
-    # Video (i38-tools.nix).
-    (callPackage ./i38-tools.nix { })
-    # Storm Dragon's Clipboard History (Super+V) and Game Controller
-    # Battery, from I38; both off at login until switched on
-    # (i38-background.nix).
-    (callPackage ./i38-background.nix { })
-    # Storm Dragon's Read Screen Text (OCR), from I38: Super+O and
-    # Super+Shift+O (i38-ocr.nix).
-    (callPackage ./i38-ocr.nix { })
     translate-shell
     xdotool
     python3
@@ -1405,6 +1419,8 @@ in
   # (coderabbit/package.nix).
   ++ lib.optionals (have "developer-tools") [ pkgs.gh ]
   ++ lib.optional (have "claude-code") pkgs.claude-code
+  # Claude Desktop, Anthropic's own app for Claude, for those who add it.
+  ++ lib.optional (have "claude-desktop") (pkgs.callPackage ./claude-desktop.nix { })
   # (bubblewrap: Codex keeps the commands it runs in a sandbox with it, and
   # complains at each start when it isn't there.)
   ++ lib.optionals (have "codex") [ codex pkgs.bubblewrap ]
@@ -1469,10 +1485,11 @@ in
       "L+ /usr/share/wine/mono - - - - ${wine-addons}/mono"
       "L+ /usr/share/wine/gecko - - - - ${wine-addons}/gecko"
     ])
-    # The Claude desktop app is no longer part of Sona (December 2026: it
-    # was unstable). While it was, Sona made /opt/claude-desktop with two
+    # Every Sona computer had the Claude desktop app for two days in December
+    # 2026 (it was unstable). Sona made /opt/claude-desktop then, with two
     # links into the app, because the app wrote that location into its
-    # "open at login" entry. Left behind, the links would go on starting
+    # "open at login" entry. The one that can be added now needs no such
+    # folder (claude-desktop.nix). Left behind, the links would go on starting
     # the old app at login for a while, until its files were cleaned away,
     # and then lead nowhere. These take away what Sona put there: the two
     # links, and the folder if nothing else is in it. Anything of yours is

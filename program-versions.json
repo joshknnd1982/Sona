@@ -1,16 +1,9 @@
 {
   "antigravity-cli": {
     "from": "antigravity",
-    "version": "1.6.5",
-    "build": "4697710159331328",
-    "hash": "sha256-l+LFVoxQh4QnPagPGRm6yKfXlMm421FELnBmOmk05Ng="
-  },
-  "arrow-shooter": {
-    "from": "releases",
-    "repo": "sona-groop/arrow-shooter",
-    "tag": "v@VERSION@",
-    "version": "1.9.0",
-    "hash": "sha256-U2NAHtaSmLufmGr/pvouojb4llbBt/JAxvlhMa1PBGQ="
+    "version": "1.6.8",
+    "build": "5104490874011648",
+    "hash": "sha256-9pmuZw2DrlUF52b/p9ykKpVQq+GwGprJF71DfWsw0a4="
   },
   "brailleblaster": {
     "from": "releases",
@@ -23,6 +16,11 @@
     "from": "brave",
     "version": "1.101.68",
     "hash": "sha256-tCzUSlAAXEuul3nOY3YFEzZyLaPeBnL7UmDZxHKgyyU="
+  },
+  "claude-desktop": {
+    "from": "claude-desktop",
+    "version": "20.12914.0",
+    "hash": "sha256-66I/HywV6Ts1gVin9qdFB7hl93x6q91W2NeuyrAfBro="
   },
   "codex": {
     "from": "releases",
@@ -55,9 +53,9 @@
     "repo": "sona-linux/dtpc1",
     "tag": "v@VERSION@",
     "part": "core",
-    "version": "0.8.2",
-    "rev": "f4c5eb3185030a314b445d42e34c968d9563feff",
-    "hash": "sha256-vTGl371LxjttlS1etBc2YQ478ld6QL3w7HJWvjvOkwE="
+    "version": "0.8.3",
+    "rev": "fadcdf0573b5684a755c02c5252293a83286d39a",
+    "hash": "sha256-ir1Rbj9pxadKfPcN8JUQ/vqb7JQwdl0avsgrGP/abgY="
   },
   "fenrir": {
     "from": "commits",
@@ -75,15 +73,6 @@
     "tag": "v@VERSION@",
     "version": "1.9.9",
     "hash": "sha256-rxrufftEWlbwTwuB0rA7BkEci2k0QVo+kVEF0dRC0QM="
-  },
-  "i38": {
-    "from": "commits",
-    "repo": "sona-linux/I38",
-    "branch": "master",
-    "part": "core",
-    "version": "1.4-unstable-2026-12-08",
-    "rev": "cea346f920e35c5a0e7ff4caec15aa060b684cf9",
-    "hash": "sha256-eumIZ6fiUqGl1i19nmf3fbqMQ0w/lLzyCvDupMCOw0U="
   },
   "lindeck-classic": {
     "from": "commits",

@@ -193,6 +193,19 @@
     "with": "The Grok Window goes, and OpenCode with it."
   },
   {
+    "about": "Anthropic's own app for its AI: help with programming in Claude Code, and Chat, in one window. It is a beta. Claude Chat and the Claude Code Window, which come with Sona, are made for screen readers",
+    "by": "",
+    "commands": [
+      "claude-desktop"
+    ],
+    "id": "claude-desktop",
+    "mb": 700,
+    "minimal": false,
+    "name": "Claude Desktop",
+    "optional": true,
+    "with": "Its settings stay in .config/Claude in your home folder. Claude Code, Claude Chat and the Claude Code Window stay."
+  },
+  {
     "about": "the email program made for screen readers",
     "by": "Chase",
     "commands": [
@@ -521,30 +534,6 @@
     "with": "Bluetooth still pairs, through Blueman's own pairing questions, which a screen reader may not always reach. Your Phone on This Computer goes with it."
   },
   {
-    "about": "three games in one window, Memory Match among them",
-    "by": "Carol Weeks",
-    "commands": [
-      "purple-desserts"
-    ],
-    "id": "purple-desserts",
-    "mb": 1,
-    "minimal": false,
-    "name": "Purple Desserts",
-    "with": "While a Sona Kids account shows Memory Match, it stays installed for that."
-  },
-  {
-    "about": "write, read aloud and publish stories",
-    "by": "Carol Weeks",
-    "commands": [
-      "storyshelf"
-    ],
-    "id": "storyshelf",
-    "mb": 1,
-    "minimal": false,
-    "name": "Story Shelf",
-    "with": "Your stories stay in your home folder."
-  },
-  {
     "about": "Super+B lists the programs that keep running in the background after Alt+F4, such as Zoom Workplace, with each one's menu and an Exit button, then Wi-Fi, the volume, the battery, Bluetooth and the time",
     "by": "Kevin",
     "commands": [
@@ -673,5 +662,18 @@
     "name": "Sona Virtual Machines",
     "optional": true,
     "with": "Your machines and their disks stay in ~/.local/share/sona-virtual-machines, ready for when you put it back."
+  },
+  {
+    "about": "run a radio show with the keyboard and a screen reader: a running order of songs, jingles on the function keys, your microphone and whole talk breaks on one key, listening ahead in the headphones, beeps before a song ends, and going on air with an Icecast station",
+    "by": "Chase",
+    "commands": [
+      "sona-broadcast"
+    ],
+    "id": "sona-broadcast-center",
+    "mb": 20,
+    "minimal": false,
+    "name": "Sona Broadcast Center",
+    "optional": true,
+    "with": "Your running order, jingles and station settings stay in your home folder, ready for when you put it back."
   }
 ]

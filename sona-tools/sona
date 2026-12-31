@@ -38,7 +38,7 @@ Terminal:
                          straight from its developers; sona linda-updates
                          direct (or with-sona) changes it
     sona desktop         say which desktops are installed and which starts
-                         when you log in; sona desktop mate (or sona, i3
+                         when you log in; sona desktop mate (or sona
                          or kde) changes it; sona desktop add kde (or remove
                          mate, and so on) rebuilds with only the desktops
                          you keep
@@ -120,6 +120,9 @@ PREVIOUS_FILE = "/etc/nixos/.sona-apps-previous.json"
 # that says which ones this computer's person removed.
 PROGRAMS_STATE = "/etc/sona/programs.json"
 PROGRAMS_FILE = "/etc/nixos/sona-programs.json"
+# The programs that this computer installs in a newer version than its own
+# NixOS has, made with the system (newest-programs.nix, sona-tools.nix).
+NEWEST_FILE = "/etc/sona/newest-programs.json"
 MANUAL = "/etc/sona/manual/index.html"
 README = "/etc/sona/README.txt"
 WHATS_NEW_FILE = "/etc/sona/WHATS-NEW.txt"
@@ -294,7 +297,7 @@ MANAGER_TOPICS = [
     ("menu", "Main Menu",
      "main menu start menu applications menu hide show rename"),
     ("desktops", "Desktops",
-     "desktops desktop environment mate kde plasma i3 i38 sona desktop switch desktop session install remove"),
+     "desktops desktop environment mate kde plasma lindeck sona desktop switch desktop session install remove"),
     ("all", "Services",
      "services task manager background services daemon systemd running services ssh syncthing flatpak"),
     ("update", "Updates",
@@ -462,9 +465,24 @@ def load_added(path=None):
     return [a for a in added if isinstance(a, str)] if isinstance(added, list) else []
 
 
+def moved_programs():
+    """Programs that left Sona for Sona Community, where they have the same
+    name: {id: {"name": ..., "data": its folder in ~/.local/share, for one
+    that came with every Sona}}."""
+    moved = state_info().get("moved")
+    return {i: p for i, p in moved.items() if isinstance(p, dict)} if isinstance(moved, dict) else {}
+
+
+def moved_program(name):
+    """The id of such a program, by its id or its name, or None."""
+    want = name.strip().lower()
+    return next((i for i, p in moved_programs().items()
+                 if want in (i, p.get("name", "").lower())), None)
+
+
 def extra_removed(path=None):
     """Removed non-catalog raw package names."""
-    known = {n for p in removable_programs() for n in program_names(p)}
+    known = {n for p in removable_programs() for n in program_names(p)} | set(moved_programs())
     file_rem = load_removed() if path is None else load_removed(path)
     state_rem = state_info().get("removed", [])
     raw = (set(file_rem) | {r for r in state_rem if isinstance(r, str)}) - known
@@ -546,7 +564,7 @@ def search(words):
 # by: the command it runs}. They are not in NixOS's package list; sona.nix
 # adds them to this computer's (its overlay), so adding one works like
 # adding any other program.
-SONA_PROGRAMS = {"sona-station": "station", "sona-sonobus": "sona-sonobus",
+SONA_PROGRAMS = {"sona-sonobus": "sona-sonobus",
                  "sona-studio-windows-plugins": "sona-studio-windows-plugins"}
 # Players' Linux ports of four iOS audio games (audio-game-ports.nix).
 SONA_PROGRAMS.update({name: name for name in
@@ -571,6 +589,27 @@ def sona_extras():
     return [(name, said.get(name, "part of Sona")) for name in sorted(SONA_PROGRAMS)]
 
 
+def newest_programs():
+    """{name: (version, where)} of the programs that come in a newer version
+    than this computer's own NixOS has. where: the release of NixOS each comes
+    from, as Nix takes it."""
+    import urllib.parse
+    found = {}
+    try:
+        for rev, release in load_json(NEWEST_FILE, {})["releases"].items():
+            where = (f"github:NixOS/nixpkgs/{rev}?narHash="
+                     + urllib.parse.quote(release["narHash"], safe=""))
+            found.update((name, (version, where)) for name, version in release["programs"].items())
+    except (KeyError, TypeError, AttributeError):
+        pass
+    return found
+
+
+def program_ref(name):
+    """Where Nix finds the version of a program that this computer installs."""
+    return newest_programs().get(name, ("", nixpkgs_ref()))[1] + "#" + name
+
+
 def exists(name):
     if name in SONA_PROGRAMS:
         return True
@@ -582,7 +621,7 @@ def exists(name):
 def main_program(name):
     if name in SONA_PROGRAMS:
         return SONA_PROGRAMS[name]
-    out = subprocess.run(["nix", "eval", "--raw", f"{nixpkgs_ref()}#{name}.meta.mainProgram"],
+    out = subprocess.run(["nix", "eval", "--raw", f"{program_ref(name)}.meta.mainProgram"],
                          capture_output=True, text=True)
     if out.returncode == 0 and out.stdout.strip():
         return out.stdout.strip()
@@ -1188,6 +1227,11 @@ def do_add(names, log):
             log(left_out_words([n]))
         elif n in apps:
             log(f"{n} is already installed.")
+        elif moved_program(n):
+            i = moved_program(n)
+            raise RuntimeError(f"{moved_programs()[i].get('name', i)} is a community program now. "
+                               "Install it in Sona Manager, Community Programs (or in a "
+                               f"terminal: sona community install {i}).")
         elif not exists(n):
             raise RuntimeError(f"There is no program called {n}. Look for it in Sona Manager, "
                                "Find New Software (or in a terminal: sona find).")
@@ -1318,7 +1362,7 @@ def change(old, new, log, done, programs=None):
 PART_NAMES = {"sona": "Sona", "nixpkgs": "NixOS and programs",
               "nixpkgs_2": "NixOS and programs", "linda": "Linda",
               "openevv": "Linda's openevv voice",
-              "postroom": "Postroom (email)", "station": "Station (radio)",
+              "postroom": "Postroom (email)",
               "home-manager": "desktop settings (Home Manager)"}
 
 
@@ -1492,14 +1536,55 @@ class DownloadFailed(RuntimeError):
     """Nix couldn't get the newest versions; nothing was built."""
 
 
-def do_update(log):
+def nightly_must_wait():
+    """Why the nightly update does nothing just now, in a sentence, or None.
+    Nobody asked for it, so it never takes someone away from an older
+    version that they chose in the boot menu, and costs nobody money."""
+    if not running_newest():
+        return NOT_NEWEST + " Until then Sona is not updated by itself."
+    if paid_connection():
+        return ("This connection is paid for by the amount, so Sona is not updated by itself "
+                "now. To update anyway: Sona Manager, Updates, Check for updates.")
+    return None
+
+
+def core_versions(nodes):
+    """Which Sona and which Linda a flake.lock's nodes name: what Undo of an
+    update takes back. None without a Sona."""
+    key = sona_key(nodes)
+    if not key:
+        return None
+    return [nodes.get(name, {}).get("locked", {}).get("rev") for name in (key, "linda")]
+
+
+def note_core_back(back=None, again=None, waits=None):
+    """Keep which versions of Sona the person took back (update_now): back is
+    one more of them, again one that the computer has by their choice. waits:
+    whether the nightly update left one out, so that nobody is told that it
+    comes by itself (check_once)."""
+    state = load_app_state()
+    pairs = [pair for pair in state.get("coreBack") or [] if pair not in (back, again)]
+    state["coreBack"] = (pairs + ([back] if back else []))[-20:]
+    state["coreWaits"] = bool(waits)
+    save_app_state(state)
+
+
+CORE_TAKEN_BACK = ("You took this version of Sona back, so it does not come again by itself. "
+                   "The next newer one does.")
+
+
+def do_update(log, scheduled=False):
+    """Update everything. scheduled: started by the nightly timer."""
     need_flake()
+    why = nightly_must_wait() if scheduled else None
+    if why:
+        return why
     directory = flake().split("#")[0]
     # A plain install that never chose moves to weekly updates first, and
     # one on the old testing track to daily (due_track_move).
     was, moved = move_track_if_due(log)
     try:
-        result = update_now(directory, log)
+        result = update_now(directory, log, scheduled=scheduled)
     except DownloadFailed:
         if was is None:
             raise
@@ -1508,22 +1593,27 @@ def do_update(log):
         write_file(flake_nix(), was)
         log("Couldn't get that version of Sona just now, so this update stays as "
             "before, and the change is tried again at the next update.")
-        return update_now(directory, log)
+        return update_now(directory, log, scheduled=scheduled)
     except RuntimeError:
         if was is not None:
             # Stay on the version that works.
             write_file(flake_nix(), was)
         raise
+    if result == CORE_TAKEN_BACK:
+        return result       # flake.nix is as it was, too
     return (moved + " " + result) if moved else result
 
 
 NOTHING_NEW = "Everything was already up to date, so nothing changed."
 
 
-def update_now(directory, log, stay=None):
+def update_now(directory, log, stay=None, scheduled=False):
     """The update itself. stay: for sona update early, the flake.nix
     (weekly) to put back once the newest versions are downloaded from
-    main, so the computer is built, and stays, on weekly updates."""
+    main, so the computer is built, and stays, on weekly updates.
+    scheduled: nobody asked for it, so a version that the person took back
+    is left out, and what came is news for a notice."""
+    global BEFORE
     old_lock = load_json(os.path.join(directory, "flake.lock"), {})
     old_nodes = old_lock.get("nodes", {})
     old_system = os.path.realpath("/run/current-system")
@@ -1550,6 +1640,12 @@ def update_now(directory, log, stay=None):
     if old_answer("\n".join(said)) \
             and load_json(os.path.join(directory, "flake.lock"), {}).get("nodes", {}) == old_nodes:
         raise not_downloaded()
+    now = core_versions(lock_nodes(directory))
+    if scheduled and now in (load_app_state().get("coreBack") or []):
+        put_back(BEFORE)
+        note_core_back(waits=True)
+        write_file(LAST_UPDATE, "")     # it did its work: it looked
+        return CORE_TAKEN_BACK
     if not rebuild(log):
         # Put the old version list back too, or the next change (adding a
         # program, a service) would try the failed versions again.
@@ -1563,6 +1659,15 @@ def update_now(directory, log, stay=None):
     report = update_report(old_nodes, lock_nodes(directory), old_system,
                            os.path.realpath(SYSTEM_PROFILE), log)
     start = "The update is done. " + report if report else NOTHING_NEW
+    if not report and BEFORE == snapshot():
+        # No change, so not one for Recent Changes. With one for each night,
+        # Undo would take back nothing at all.
+        BEFORE = None
+    note_core_back(again=now)
+    if scheduled and report:
+        state = load_app_state()
+        note_news(state, core=True)
+        save_app_state(state)
     if held:
         start = HELD_BACK + " " + start
     if WAITS_FOR_RESTART:
@@ -2009,22 +2114,23 @@ APPS = {
     "coderabbit": ("CodeRabbit", ("coderabbit",)),
     "sound-packs": ("Sona's sound packs", ()),
     "sona-media-center": ("Sona Media Center", ("sona-media-center",)),
-    "purple-desserts": ("Purple Desserts", ("purple-desserts",)),
-    "storyshelf": ("StoryShelf", ("storyshelf",)),
     "sona-magnifier": ("Sona Magnifier", ("sona-magnifier",)),
     "sona-fan": ("Sona Fan", ("sona-fan",)),
     "sona-virtual-machines": ("Sona Virtual Machines", ("sona-virtual-machines",)),
+    # The engine too: a show goes on without the window.
+    "sona-broadcast-center": ("Sona Broadcast Center", ("sona-broadcast-center", "sona-broadcast", "sona-broadcast-engine")),
     "postroom": ("Postroom", ("postroom",)),
-    "station": ("Station", ("station",)),
     "space-battles": ("Space Battles", ("space-battles",)),
     # Programs with a recipe in Sona (program-versions.nix). The team's
-    # among them are named in Sona's list of programs. Claude Code, Codex,
-    # Antigravity and Brave are never waited for: people leave them running
-    # all day, and one that runs keeps its version until it is started again.
+    # among them are named in Sona's list of programs. Claude Code, Claude
+    # Desktop, Codex, Antigravity and Brave are never waited for: people leave
+    # them running all day, and one that runs keeps its version until it is
+    # started again.
     "antigravity-cli": ("Antigravity", ()),
     "brailleblaster": ("BrailleBlaster", ("brailleblaster",)),
     "brave": ("Brave", ()),
     "claude-code": ("Claude Code", ()),
+    "claude-desktop": ("Claude Desktop", ()),
     "codex": ("Codex", ()),
     "mega-city": ("Mega City", ("sona-mega-city",)),
     "open-world": ("Open World", ("open-world",)),
@@ -2045,7 +2151,7 @@ APP_LIBRARIES = {
 # can't: nobody waits for the AI helpers and Brave, and Codex Access comes
 # with Codex.
 APP_COMMANDS = {"antigravity-cli": ("agy",), "brave": ("brave",), "claude-code": ("claude",),
-                "codex": ("codex",), "codex-access": ("codex",)}
+                "claude-desktop": ("claude-desktop",), "codex": ("codex",), "codex-access": ("codex",)}
 # The kinds of apps in the list: flake inputs, the team's catalog, and
 # programs with a recipe in Sona.
 APP_KINDS = ("inputs", "catalog", "programs")
@@ -2054,7 +2160,8 @@ APPS_ALWAYS = ("sound-packs",)
 APP_UPDATES_ON = (
     "Apps update by themselves every day: Sona's own programs, the team's, others such "
     "as Brave and TeamTalk, and those from Flathub, quietly, and never while one is open. "
-    "(Brave, Claude Code, Codex, Antigravity and those from Flathub are updated while they are open too: "
+    "(Brave, Claude Code, Claude Desktop, Codex, Antigravity and those from Flathub are updated while they are "
+    "open too: "
     "the one that runs keeps its version until you start it again.) Sona itself (NixOS, "
     "Linda and the desktop) still updates as you chose")
 # How long an app whose update did not build here is left alone.
@@ -2714,12 +2821,23 @@ APP_NEWS_FRESH = 24 * 3600
 
 def note_app_news(state, done):
     """After a scheduled app update: what it updated, for the notice."""
-    import time
     if done:
-        last = state.get("news") if isinstance(state.get("news"), dict) else {}
-        number = last.get("number") if isinstance(last.get("number"), int) else 0
-        state["news"] = {"number": number + 1, "time": int(time.time()),
-                         "apps": app_names(done)}
+        note_news(state, app_names(done))
+
+
+def note_news(state, apps=(), core=False):
+    """core: Sona itself was updated. That stays in the news with its own
+    number and time when apps are updated after it, or who was not logged in
+    between the two would never hear of it."""
+    import time
+    last = state.get("news") if isinstance(state.get("news"), dict) else {}
+    number = (last.get("number") if isinstance(last.get("number"), int) else 0) + 1
+    now = int(time.time())
+    state["news"] = {"number": number, "time": now, "apps": list(apps)}
+    if core:
+        state["news"]["core"] = {"number": number, "time": now}
+    elif isinstance(last.get("core"), dict):
+        state["news"]["core"] = last["core"]
 
 
 def app_notices_on():
@@ -2757,6 +2875,26 @@ def app_news_text(state=None, told=0, now=None, flathub=()):
     return said_list(apps) + (" was" if len(apps) == 1 else " were") + " updated."
 
 
+def core_news_text(state, told, now=None):
+    """The notice that Sona itself was updated by itself, with what is still
+    to do for it, or None."""
+    news = state.get("news")
+    core = news.get("core") if isinstance(news, dict) else None
+    if not isinstance(core, dict) or not isinstance(core.get("number"), int) \
+            or core["number"] <= told or not fresh_news(dict(core, names=["Sona"]), "names", now):
+        return None
+    later = restart_needed()
+    return " ".join(filter(None, [
+        "Sona was updated.",
+        f"Restart the computer when it suits you: {later} changed." if later else "",
+        finish_advice()[1]]))
+
+
+# The nightly update is done long before most people are up. Until this hour
+# its notice waits: at night it would talk in a quiet room, and be given.
+MORNING = 8
+
+
 def fresh_news(news, key, now=None):
     """The names under key in news of an update, unless it is too old."""
     import time
@@ -2778,12 +2916,17 @@ def flathub_news():
 
 
 def app_update_notice():
-    """In the person's session: the notice, once for each app update."""
+    """In the person's session: the notice, once for each app update, and one
+    for each update of Sona itself."""
+    import time
     state = load_app_state()
     try:
         told = int(read(APP_NOTICES_TOLD) or 0)
     except (OSError, ValueError):
         told = 0
+    core = core_news_text(state, told)
+    if core and time.localtime().tm_hour < MORNING:
+        return
     text = app_news_text(state, told, flathub=flathub_news())
     news = state.get("news") if isinstance(state.get("news"), dict) else {}
     if isinstance(news.get("number"), int) and news["number"] != told:
@@ -2791,6 +2934,8 @@ def app_update_notice():
         write_file(APP_NOTICES_TOLD, str(news["number"]))
     if text and app_notices_on():
         toast("Apps updated", text)
+    if core:
+        toast("Sona updated", core)
 
 
 # ----- newer versions that wait for the person's word -----
@@ -2815,13 +2960,39 @@ def what_waits():
         return ""
 
 
+# A program that left Sona for Sona Community is gone after an update. Its
+# person hears once where it is now, and not again.
+MOVED_TOLD = os.path.expanduser("~/.local/state/sona/moved-told.json")
+
+
+def tell_what_moved():
+    """That notice. Gives back whether all is said."""
+    told = load_json(MOVED_TOLD, [])
+    told = {i for i in told if isinstance(i, str)} if isinstance(told, list) else set()
+    new = {i: name for i, name in answering(backend.what_moved).items() if i not in told}
+    if not new:
+        return True
+    names = sorted(new.values())
+    one = len(names) == 1
+    names = names[0] if one else ", ".join(names[:-1]) + " and " + names[-1]
+    if not toast("Programs that moved to Sona Community",
+                 f"{names} {'does' if one else 'do'} not come with Sona any more. To go on using "
+                 f"{'it' if one else 'them'}, install {'it' if one else 'them'} in Sona Manager, "
+                 "Community Programs. What you saved is still there."):
+        return False
+    os.makedirs(os.path.dirname(MOVED_TOLD), exist_ok=True)
+    save_json(MOVED_TOLD, sorted(told.union(new)))
+    return True
+
+
 def tell_what_waits():
     """The notice, in the person's session. A warning doesn't wait a week.
     Gives back whether all is said: if not, it is to be tried again."""
     import time
+    moved = tell_what_moved()
     found = answering(backend.waits_for_you)
     if not found:
-        return True
+        return moved
     told = load_json(WAITS_TOLD, {})
     told = told if isinstance(told, dict) else {}
     known = {what for what in told.get("told") or [] if isinstance(what, str)}
@@ -2830,7 +3001,7 @@ def tell_what_waits():
     new = [(about, words, warning) for about, words, warning in found
            if not known.issuperset(about) and (warning or week)]
     if not new:
-        return True
+        return moved
     if not toast("Sona: a warning" if any(warning for *_, warning in new) else
                  "Newer versions that wait for you", " ".join(words for _, words, _ in new)):
         return False
@@ -2839,7 +3010,7 @@ def tell_what_waits():
     os.makedirs(os.path.dirname(WAITS_TOLD), exist_ok=True)
     save_json(WAITS_TOLD, {"time": int(time.time()) if week else last,
                            "told": sorted(known.union(*(about for about, *_ in new)))})
-    return True
+    return moved
 
 
 def app_updates_status():
@@ -2971,7 +3142,7 @@ def do_try(name, log, wait=True):
     # Sona lets programs that are not free software be installed (sona.nix),
     # so they can be tried too. Nix wants both of these said for that.
     env = dict(os.environ, NIXPKGS_ALLOW_UNFREE="1")
-    ref = f"{nixpkgs_ref()}#{name}"
+    ref = program_ref(name)
     # The program is fetched first, and waited for, so that one that can't
     # be had (no internet, a broken package) is said. Started straight away
     # in the background, it failed without a word. Of what Nix prints, only
@@ -3034,7 +3205,8 @@ SERVICES = [
     ("docker", "Docker", "containers"),
     ("filesharing", "File sharing", "the Shared folder in your home folder can be read "
                                     "by Windows and Mac computers on your network"),
-    ("autoupdate", "Automatic updates", "update every night at 3:30 by itself"),
+    ("autoupdate", "Automatic updates", "update Sona, NixOS and Linda every night at 3:30 "
+                                        "by itself"),
     ("airplay", "iPhone screen mirroring", "an iPhone can show its screen and play its "
                                            "sound here (AirPlay), from Your phone on this "
                                            "computer in the Bluetooth category"),
@@ -3396,11 +3568,6 @@ DESKTOP_CHOICES = [
     ("mate", "MATE",
      "MATE's desktop, with its panel, menu and Desktop icons, and Sona's "
      "keys as MATE keyboard shortcuts"),
-    ("i3", "i3 with I38",
-     "the i3 window manager with I38, Stormux's accessible setup for it: "
-     "programs fill the screen, and everything is done with keys. I38's "
-     "guide opens at your first log in, and again with Alt+Shift+F1; Alt+F1 "
-     "opens its menu"),
     ("kde", "KDE Plasma",
      "KDE's desktop, on Wayland, with its own menu, panel, keys and "
      "programs. Linda reads it through its key service. Sona's own keys, "
@@ -3433,16 +3600,15 @@ def desktops_state():
     try:
         with open(DESKTOPS_STATE) as f:
             data = json.load(f)
-        installed = [d for d in data.get("installed", []) if d in ("sona", "mate", "i3", "kde", "lindeck")]
+        installed = [d for d in data.get("installed", []) if d in ("sona", "mate", "kde", "lindeck")]
         start = "kde" if data.get("start") == "kde" else "x"
         if installed:
             return installed, start
     except (OSError, ValueError, AttributeError):
         pass
-    # A system from before desktops.nix: the Sona desktop, and MATE and i3 with I38 where
-    # they are installed.
+    # A system from before desktops.nix: the Sona desktop, and MATE where
+    # it is installed.
     return (["sona"] + (["mate"] if mate_installed() else [])
-            + (["i3"] if shutil.which("sona-i3-session") else [])
             + (["lindeck"] if shutil.which("lindeck-session") else [])), "x"
 
 
@@ -3451,7 +3617,7 @@ def desktops_installed():
 
 
 def desktop_choice():
-    """"sona", "mate", "i3", "kde" or "lindeck": what starts at the next log in."""
+    """"sona", "mate", "kde" or "lindeck": what starts at the next log in."""
     installed, start = desktops_state()
     if start == "kde":
         return "kde"
@@ -3460,26 +3626,26 @@ def desktop_choice():
             word = f.readline().strip()
     except OSError:
         word = ""
-    if word in ("mate", "i3", "lindeck") and word in installed:
+    if word in ("mate", "lindeck") and word in installed:
         return word
     if "sona" in installed:
         return "sona"
     # The Sona desktop was removed: what the session's start picks then.
-    return "mate" if "mate" in installed else "i3" if "i3" in installed else "lindeck"
+    return "mate" if "mate" in installed else "lindeck"
 
 
 def desktop_running():
-    """"mate", "sona", "i3", "kde", or "" for another desktop."""
+    """"mate", "sona", "kde", "lindeck", or "" for another desktop."""
     names = os.environ.get("XDG_CURRENT_DESKTOP", "").split(":")
     return ("sona" if "Sona" in names else "mate" if "MATE" in names
-            else "i3" if "i3" in names else "kde" if "KDE" in names
+            else "kde" if "KDE" in names
             else "lindeck" if "LinDeck" in names else "")
 
 
 def set_desktop_choice(which):
-    """The Sona desktop, MATE or i3 for this person, from the next log in.
+    """The Sona desktop, MATE or LinDeck Classic for this person, from the next log in.
     KDE, or leaving KDE, is for the whole computer: sona desktop start."""
-    if which not in ("sona", "mate", "i3", "lindeck"):
+    if which not in ("sona", "mate", "lindeck"):
         raise ValueError(which)
     installed, start = desktops_state()
     if which not in installed:
@@ -3511,7 +3677,7 @@ def do_desktops(installed, start, log):
         raise RuntimeError("At least one desktop must stay installed.")
     if start == "kde" and "kde" not in installed:
         start = "x"
-    if start != "kde" and not any(d in installed for d in ("sona", "mate", "i3", "lindeck")):
+    if start != "kde" and not any(d in installed for d in ("sona", "mate", "lindeck")):
         start = "kde"
     if (installed, start) == desktops_state():
         return "Nothing to change: this computer already has those desktops."
@@ -8425,7 +8591,11 @@ def inside_drives(tree=None):
         own = [c for c in children if c.get("type") == "part"]
         # A drive that is wholly one file system, or wholly part of a RAID, LVM or
         # encryption (its children are then an md, dm or crypt device), is its own part.
-        for p in own if own and not disk.get("fstype") else (
+        # An installer once written to a drive leaves its mark (iso9660) on it, also after
+        # the drive got new parts: the parts count, not the mark.
+        whole = disk.get("fstype") and not (
+            own and disk["fstype"] == "iso9660" and not any(disk.get("mountpoints") or []))
+        for p in own if own and not whole else (
                 [disk] if disk.get("fstype") or children else []):
             if not p.get("path"):
                 continue
@@ -9089,81 +9259,6 @@ def drive_erase(dev, kind, label, identity, log):
     return (f"Erased {said} and formatted it as {OPEN_KINDS[kind]}"
             f"{', named ' + label if label else ''}, in one part, {new['name']}. Everything "
             "that was on it is gone.")
-
-
-# ---------- Password Manager's key ----------
-
-def password_store_dir():
-    """Where pass, and so Storm Dragon's Password Manager, keeps the
-    passwords."""
-    return os.environ.get("PASSWORD_STORE_DIR") or os.path.expanduser("~/.password-store")
-
-
-def password_store_key():
-    """The key Password Manager's store is locked with, as its .gpg-id
-    names it, or "" while it has none."""
-    try:
-        with open(os.path.join(password_store_dir(), ".gpg-id")) as f:
-            return " ".join(line.strip() for line in f if line.strip())
-    except OSError:
-        return ""
-
-
-def gpg_key_words(key):
-    """A key's name and email address, as GnuPG has them, or the key."""
-    gpg = shutil.which("gpg")
-    if not gpg or not key:
-        return key
-    try:
-        got = subprocess.run([gpg, "--batch", "--with-colons", "--list-keys", "--", key.split()[0]],
-                             capture_output=True, text=True, timeout=20)
-    except (OSError, subprocess.SubprocessError):
-        return key
-    for line in got.stdout.splitlines():
-        fields = line.split(":")
-        if fields[0] == "uid" and len(fields) > 9 and fields[9]:
-            return fields[9].replace("\\x3a", ":")
-    return key
-
-
-def make_password_key(name, email, passphrase):
-    """Make a GnuPG key for "name <email>", locked with passphrase, and lock
-    Password Manager's store (pass) with it, as "pass init" does for an
-    empty store. It used to be "gpg --quick-generate-key" in a terminal.
-    The passphrase goes to gpg on its input, never on a command line.
-    Returns the key's fingerprint."""
-    gpg = shutil.which("gpg")
-    if not gpg:
-        raise RuntimeError("GnuPG (gpg) is not on this computer, so no key can be made. "
-                           "Install gnupg in All Software first.")
-    if password_store_key():
-        raise RuntimeError("Password Manager has a key already, so nothing was made.")
-    store = password_store_dir()
-    for _root, _dirs, files in os.walk(store):
-        if any(f.endswith(".gpg") for f in files):
-            raise RuntimeError("Password Manager's folder has passwords in it but no key named "
-                               "for them, so nothing was made. Get Support can help.")
-    try:
-        got = subprocess.run(
-            [gpg, "--batch", "--pinentry-mode", "loopback", "--passphrase-fd", "0",
-             "--status-fd", "1", "--quick-generate-key", f"{name} <{email}>",
-             "default", "default", "never"],
-            input=passphrase + "\n", capture_output=True, text=True, timeout=300)
-    except (OSError, subprocess.SubprocessError) as e:
-        raise RuntimeError(f"GnuPG couldn't make the key: {e}") from None
-    fingerprint = next((line.split()[-1] for line in got.stdout.splitlines()
-                        if line.startswith("[GNUPG:] KEY_CREATED ")), "")
-    if got.returncode != 0 or not re.fullmatch(r"[0-9A-F]{40,64}", fingerprint):
-        said = [ln for ln in got.stderr.splitlines() if ln.strip()]
-        raise RuntimeError("GnuPG couldn't make the key"
-                           + (f": {said[-1].removeprefix('gpg: ')}" if said else "."))
-    os.makedirs(store, mode=0o700, exist_ok=True)
-    tmp = os.path.join(store, ".gpg-id.new")
-    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-    with os.fdopen(fd, "w") as f:
-        f.write(fingerprint + "\n")
-    os.replace(tmp, os.path.join(store, ".gpg-id"))
-    return fingerprint
 
 
 def startup_add(path):
@@ -10865,7 +10960,31 @@ def go_back(entry, history, log):
     if not rebuild(log):
         put_back(BEFORE)
         raise RuntimeError("Going back didn't work, so nothing was changed. The log says why.")
+    note_core_taken_back(entry["before"], BEFORE)
     return note_taken_back(gone)
+
+
+def note_core_taken_back(then, now):
+    """After going back from the files now to the files then: if that brought
+    an older Sona or Linda, remember the one the computer had, so that the
+    nightly update doesn't bring it again (update_now). A version that going
+    back brought again may stay."""
+    path = os.path.join((flake() or "/etc/nixos#").split("#")[0], "flake.lock")
+
+    def nodes(files):
+        try:
+            return json.loads(files.get(path) or "{}").get("nodes", {})
+        except (ValueError, AttributeError):
+            return {}
+    was, had = nodes(then), nodes(now)
+
+    def age(found):
+        """When its Sona was made, and its Linda."""
+        return [found.get(name, {}).get("locked", {}).get("lastModified") or 0
+                for name in (sona_key(found), "linda")]
+    if core_versions(was) != core_versions(had):
+        older = age(was) < age(had)
+        note_core_back(back=core_versions(had) if older else None, again=core_versions(was), waits=older)
 
 
 def pinned_apps(text):
@@ -13375,9 +13494,27 @@ def guest_tools_offer():
                           "--fix", guest["id"]], start_new_session=True)
 
 
+def updates_come_by_themselves():
+    """Whether the nightly update is on and does its work, or is at work now
+    (at the start of a computer that was off at night). When none has
+    worked for three days (no room on the disk, a connection paid for by the
+    amount), the person is asked as before."""
+    import time
+    if service_states().get("autoupdate") is not True:
+        return False
+    try:
+        if time.time() - os.path.getmtime(LAST_UPDATE) < 3 * 86400:
+            return True
+    except OSError:
+        pass
+    return subprocess.run(["systemctl", "show", "-p", "ActiveState", "--value", "sona-auto-update.service"],
+                          capture_output=True, text=True).stdout.strip() in ("activating", "active")
+
+
 def check_once(at_login=False):
     """Check for updates once, and offer them if there are any. At login,
-    also say when there are none."""
+    also say when there are none. Where they come by themselves, nobody is
+    asked."""
     import time
     try:
         changed = answering(backend.updates)
@@ -13397,6 +13534,14 @@ def check_once(at_login=False):
                 toast("Sona is up to date", "There are no updates to install.")
         return 0
     words = ", ".join(changed)
+    if updates_come_by_themselves():
+        set_pending_updates("")
+        if at_login:
+            toast("Updates are available for Sona",
+                  nightly_must_wait()
+                  or (CORE_TAKEN_BACK if load_app_state().get("coreWaits") else
+                      "Sona installs them by itself. There is nothing you need to do."))
+        return 0
     # Not over the welcome tour. At the very first login the tour is open
     # by now, and the question would take the keyboard in the middle of
     # it, with the next Enter meant for the tour's Next button.
@@ -14753,10 +14898,10 @@ class NixOSBackend:
         if out.returncode != 0:
             raise RuntimeError(out.stderr.strip().splitlines()[-1] if out.stderr.strip()
                                else "the search failed")
-        found, grouped = [], []
+        found, grouped, newest = [], [], newest_programs()
         for key, info in json.loads(out.stdout or "{}").items():
             name = key.split(".", 2)[-1]
-            item = (name, info.get("version", ""), info.get("description", ""))
+            item = (name, newest.get(name, (info.get("version", ""),))[0], info.get("description", ""))
             if "." not in name:
                 found.append(item)
             elif name.count(".") == 1 and name.split(".")[0] in NixOSBackend.PROGRAM_GROUPS:
@@ -14800,6 +14945,23 @@ class NixOSBackend:
         community = community_module()
         have = community.installed(forget=False)
         return community.waiting(community.load_catalog(), have) if have else []
+
+    @staticmethod
+    def what_moved():
+        """{id: name} of the programs this person had from Sona that are in
+        Sona Community now, and that they don't have from there yet."""
+        moved = moved_programs()
+        data = os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share")
+        gone = set(load_removed())
+        had = set(load_added()) | {i for i, p in moved.items() if p.get("data") and i not in gone
+                                   and os.path.isdir(os.path.join(data, p["data"]))}
+        mine = {i: p.get("name", i) for i, p in moved.items() if i in had}
+        if not mine:
+            return {}
+        community = community_module()
+        have = community.installed(forget=False)
+        listed = community.load_catalog().programs
+        return {i: name for i, name in mine.items() if i in listed and i not in have}
 
     tools = staticmethod(lambda: NixSoftware)
     add = staticmethod(do_add)
@@ -14859,10 +15021,11 @@ class NixSoftware:
                 os.replace(cls.CACHE + ".new", cls.CACHE)
             except OSError:
                 pass
-        installed = {i[0] for i in installed_programs()}
+        installed, newest = {i[0] for i in installed_programs()}, newest_programs()
         rows = [{"repo": "Sona", "name": name, "version": "", "about": about,
                  "installed": name in installed} for name, about in sona_extras()]
         for name, version, about in data:
+            version = newest.get(name, (version,))[0]
             program = "." not in name or (name.count(".") == 1 and
                                           name.split(".")[0] in NixOSBackend.PROGRAM_GROUPS)
             if program or libraries:
@@ -14983,9 +15146,13 @@ class NixSoftware:
         {path: info}. Nothing is downloaded or built."""
         if not re.fullmatch(r"[A-Za-z0-9_+][A-Za-z0-9_+.\-]*", name):
             raise RuntimeError("Not a package name.")
-        out = subprocess.run(["nix", "eval", "--raw", f"{nixpkgs_ref()}#{name}.outPath"],
-                             capture_output=True, text=True, timeout=300)
-        if out.returncode != 0:
+        # Without internet, a newer version than this computer's NixOS has can't be looked at.
+        for ref in dict.fromkeys((program_ref(name), f"{nixpkgs_ref()}#{name}")):
+            out = subprocess.run(["nix", "eval", "--raw", f"{ref}.outPath"],
+                                 capture_output=True, text=True, timeout=300)
+            if out.returncode == 0:
+                break
+        else:
             raise RuntimeError(f"nixpkgs has no package called {name}.")
         path = out.stdout.strip()
         info = subprocess.run(["nix", "path-info", "-r", "--json", "--store", cls.STORE, path],
@@ -15024,7 +15191,7 @@ class NixSoftware:
             return (f"{name}, one of Sona's own packages (not in nixpkgs): {about}\n\n"
                     f"Installed with what it needs by Sona's own recipe: sona add {name}.")
         path, closure = cls._closure(name)
-        meta = subprocess.run(["nix", "eval", "--json", f"{nixpkgs_ref()}#{name}.meta", "--apply",
+        meta = subprocess.run(["nix", "eval", "--json", f"{program_ref(name)}.meta", "--apply",
                                "m: { d = m.description or \"\"; h = m.homepage or \"\"; }"],
                               capture_output=True, text=True, timeout=300)
         try:
@@ -15584,9 +15751,9 @@ def cli(argv):
                 installed, _ = desktops_state()
                 print("Installed: " + ", ".join(desktop_name(d) for d in installed) + ".")
                 print(f"{desktop_name(desktop_choice())} starts when you log in.")
-                print("sona desktop sona (or mate, i3, kde or lindeck) chooses the one that starts. "
+                print("sona desktop sona (or mate, kde or lindeck) chooses the one that starts. "
                       "sona desktop add NAME or sona desktop remove NAME installs or "
-                      "removes one (sona, mate, i3, kde or lindeck).")
+                      "removes one (sona, mate, kde or lindeck).")
                 return 0
             if args[0] in idents and len(args) == 1:
                 which = args[0]
@@ -15601,7 +15768,7 @@ def cli(argv):
                     return 0
             if len(args) != 2 or args[0] not in ("add", "remove", "start") \
                     or args[1] not in idents:
-                print("sona desktop: say sona, mate, i3, kde or lindeck, or add, remove or start "
+                print("sona desktop: say sona, mate, kde or lindeck, or add, remove or start "
                       "and one of them, for example: sona desktop add kde")
                 return 2
             try:
@@ -15767,7 +15934,8 @@ def cli(argv):
             elif cmd in ("remove", "uninstall"):
                 result_out(backend.remove(args, log))
             elif cmd in ("update", "upgrade"):
-                update_and_flathub(lambda: backend.update(log), log, "--scheduled" in args)
+                scheduled = "--scheduled" in args
+                update_and_flathub(lambda: backend.update(log, scheduled), log, scheduled)
             else:
                 result_out(backend.undo(log))
         elif cmd == "linda-updates":
@@ -16068,12 +16236,12 @@ your programs, services and Linda settings.
 Control+Q: quit.
 Set Up Fingerprint (in the Actions menu, and in Sign-in and Security): talks
 you through it here, step by step. Sign-in and Security also has Test my
-fingerprint and Remove my fingerprints, and Make a key for Password
-Manager, which makes the key Password Manager locks your passwords with.
+fingerprint and Remove my fingerprints.
 F1: this help.
 
-When you log in, Sona checks for updates once a day and asks in a window
-if there are any.
+Sona updates itself every night, Linda too (Services, Automatic updates).
+Where that is off, or has not worked for three days, Sona checks for
+updates once a day after you log in, and asks in a window if there are any.
 
 Installing, updating and undoing ask for your password, and can take a
 few minutes. A message tells you when they are done."""
@@ -22743,7 +22911,7 @@ def run_gui(update=False, tab=None, fix=None):
                       "the computer with only the desktops you keep, which takes a few "
                       "minutes. Your settings in each are kept apart, so going back "
                       "finds them as you left them. KDE is chosen for the whole "
-                      "computer; the Sona desktop, MATE or i3 for each person.")
+                      "computer; the Sona desktop, MATE or LinDeck Classic for each person.")
             self.desktops = self.make_list("Desktops", None, "No desktops.")
             page.pack_start(self.titled("Desktops", self.desktops), True, True, 0)
             self.keyed(self.desktops, {"Return": self.desktop_use,
@@ -23480,29 +23648,23 @@ def run_gui(update=False, tab=None, fix=None):
                 ("Set up face recognition", self.face_setup),
                 ("Turn face recognition off", self.face_off),
                 ("Change my password", self.change_my_password),
-                ("Make a key for Password Manager...", self.make_pass_key),
             ])
             page.on_show = self.refresh_security
             self.add_tab(page, "Sign-in and Security", [self.sec_list] + btns, "security")
 
         def refresh_security(self):
             def read_state():
-                key = password_store_key()
-                return (fingerprint_reader(), ir_camera(),
-                        face_state(),
-                        gpg_key_words(key) if key else "")
+                return fingerprint_reader(), ir_camera(), face_state()
 
             def done(result, error):
                 if error:
                     self.say("Couldn't read the sign-in settings: " + str(result))
                     return
-                finger, cam, face, key = result
+                finger, cam, face = result
                 rows = [("finger", "Fingerprint reader: " + (finger or "none found")),
                         ("camera", "IR camera for face recognition: "
                                    + (cam[0] if cam else "none found")),
-                        ("face", "Face recognition: " + ("on" if face else "off")),
-                        ("pass-key", "Password Manager's key: " + (
-                            key or "none yet. Make a key for Password Manager makes one."))]
+                        ("face", "Face recognition: " + ("on" if face else "off"))]
                 keep = self.selected(self.sec_list)
                 self.fill(self.sec_list, rows)
                 self.reselect(self.sec_list, keep)
@@ -23541,52 +23703,6 @@ def run_gui(update=False, tab=None, fix=None):
             if self.ask("Turn face recognition off?"):
                 self.work("Turning face recognition off.", self.as_root(["face", "off"]),
                           lambda r, e: (self.tell(r, e), self.refresh_security()))
-
-        def make_pass_key(self):
-            """Make the GnuPG key Storm Dragon's Password Manager locks the
-            passwords with, and set its store to use it. It used to be
-            "gpg --quick-generate-key" in a terminal."""
-            if not self.free():
-                return
-            have = password_store_key()
-            if have:
-                self.tell(f"Password Manager has a key already: {gpg_key_words(have)}. Its "
-                          "passwords are locked with it, so no other is made.")
-                return
-            me = pwd.getpwuid(os.getuid())
-            full = (me.pw_gecos or "").split(",")[0].strip()
-
-            def check(v):
-                if not v[0].strip() or any(c in v[0] for c in "<>()\n"):
-                    return "Type your name, with no < > or brackets in it."
-                if not re.fullmatch(r"[^@\s<>()]+@[^@\s<>()]+\.[^@\s<>()]+", v[1].strip()):
-                    return "Type your email address, like pat@example.com."
-                if not v[2]:
-                    return "Type a passphrase. It unlocks your passwords."
-                if v[2] != v[3]:
-                    return "The two passphrases are different. Type them again."
-                return None
-            v = self.form("Make a key for Password Manager", [
-                ("Your _name:", "text", full),
-                ("Your _email address:", "text", ""),
-                ("_Passphrase (it unlocks your passwords):", "password", ""),
-                ("Passphrase a_gain:", "password", ""),
-            ], "_Make the key", check)
-            if not v:
-                return
-            name, email, passphrase = v[0].strip(), v[1].strip(), v[2]
-
-            def done(result, error):
-                self.refresh_security()
-                if error:
-                    self.tell(result, True)
-                    return
-                self.tell(f"Made your key, for {name} <{email}>, and Password Manager locks "
-                          "your passwords with it now: it opens straight to them. Keep the "
-                          "passphrase safe. Without it nobody, you too, can read the passwords. "
-                          "A window asks for it when Password Manager needs it.")
-            self.work("Making your key. This takes a few seconds.",
-                      lambda log: make_password_key(name, email, passphrase), done)
 
         def change_my_password(self):
             if not self.free():

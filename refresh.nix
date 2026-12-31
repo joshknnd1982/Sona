@@ -17,14 +17,20 @@
 # That a program builds is not enough: Gypsy Princess Rescue 3 built with
 # three of its files missing, and would have ended at once on everybody's
 # computer. So each program is also started (program-starts.nix).
-{ lib, inputs, pkgs, libraries, packages, checks, teamPrograms, sonaApps }:
+#
+# config: the settings of a whole Sona computer, and pkgs its programs.
+# everyDesktop: the settings of one that has all of Sona's desktops too.
+{ lib, inputs, pkgs, config, everyDesktop, packages, checks, teamPrograms, sonaApps }:
 
 let
   p = packages;
   c = checks;
   recipe = file: pkgs.callPackage file { };
 
-  programStarts = import ./program-starts.nix { inherit pkgs libraries; };
+  programStarts = import ./program-starts.nix {
+    inherit pkgs;
+    inherit (config.programs.nix-ld) libraries;
+  };
   # What proves that a program works: it builds, and it starts.
   program = package: { packages = [ package ]; tests = [ (programStarts package) ]; };
   app = name: program p.${name};
@@ -70,7 +76,6 @@ let
 
   inputProofs = {
     postroom = app "postroom";
-    station = app "station";
     # Its helper is tested by the "programs" check (checks/bt-pair-test.py).
     sona-bt-pair = {
       packages = [ p.sona-bt-pair ];
@@ -105,12 +110,12 @@ let
     sound-packs = elsewhere;
     coderabbit = app "coderabbit";
     sona-media-center = app "sona-media-center";
-    purple-desserts = app "purple-desserts";
-    storyshelf = app "storyshelf";
     sona-magnifier = app "sona-magnifier";
     # Its helper and its warnings are tested as it is built (its Makefile).
     sona-fan = app "sona-fan";
     sona-virtual-machines = app "sona-virtual-machines";
+    # Its own tests run as it is built, the sound part's too.
+    sona-broadcast-center = app "sona-broadcast-center";
     # The core's own proof (a whole Sona that speaks) is always made.
     nixpkgs = elsewhere;
     linda = elsewhere;
@@ -131,17 +136,16 @@ let
   # and more to prove it with.
   recipes = {
     antigravity-cli = pkgs.antigravity-cli;
-    arrow-shooter = teamPrograms.arrow-shooter;
     brailleblaster = recipe ./brailleblaster.nix;
     brave = pkgs.brave;
     claude-code = pkgs.claude-code;
+    claude-desktop = recipe ./claude-desktop.nix;
     codex = recipe ./codex.nix;
     cthulhu = recipe ./cthulhu.nix;
     dectalk = recipe ./dectalk.nix;
     dectalk-pc = recipe ./dectalk-pc.nix;
     fenrir = recipe ./fenrir.nix;
     freight-fate = teamPrograms.freight-fate;
-    i38 = recipe ./i38.nix;
     lindeck-classic = recipe ./lindeck-classic.nix;
     mega-city = recipe ./mega-city.nix;
     open-world = p.open-world;
@@ -161,11 +165,20 @@ let
       (heard "dectalk" [ "dectalk:11025=sh -c '${recipes.dectalk}/say -fo stdout:raw -a \"${sentence}\" > {out}'" ])
     ];
     dectalk-pc = [ c.dectalk-pc ];
-    i38 = [ c.i38-tools c.i38-background c.i38-ocr p.sona-i3-test ];
     lindeck-classic = [ p.sona-lindeck-test ];
     teamtalk = [ p.sona-teamtalk-test ];
     teamtalk-sdk = [ c.teamtalk-bot ];
   };
+
+  # The programs that people add, as a Sona computer gets them
+  # (newest-programs.nix, sona-tools.nix).
+  newest = import ./newest-programs.nix {
+    inherit lib pkgs;
+    inherit (config.nixpkgs) config overlays;
+    list = lib.importJSON ./newest-programs.json;
+  };
+  added = name: (newest.pick name (newest.get name pkgs)).program;
+  readable = lib.attrNames (import ./readable-programs.nix pkgs pkgs);
 
   inputNames = lib.attrNames (removeAttrs inputs [ "self" ]);
   versionNames = lib.attrNames (import ./program-versions.nix lib);
@@ -203,6 +216,11 @@ let
         tests = [ p.sona-secure-boot-test p.sona-ubuntu-kernel-test ];
       };
     }
+    // {
+      # Its recipe here is a copy of its own one. What a new version needs
+      # besides must be in both, or reading pictures stops working.
+      sona-telegram = tested [ c.telegram-pictures ] (program teamPrograms.sona-telegram);
+    }
     // inputProofs;
 in
 {
@@ -223,6 +241,30 @@ in
   # that Sona's own tests try it too (tools/publish-app-pins.sh): its Codex
   # Window, say, is older than the one the version was tried with here.
   inherit moreTests;
+  # For tools/newest-programs.py, which makes the list of programs that people
+  # get in their newest version.
+  added = {
+    mine = {
+      # What Sona computers have, by the names of the packages. (KDE's programs
+      # are not among them: newest-programs.nix.)
+      parts = with everyDesktop; lib.unique (map (p: p.pname or (lib.getName p)) (lib.filter lib.isDerivation (
+        environment.systemPackages ++ lib.concatMap (user: user.home.packages) (lib.attrValues home-manager.users)
+        ++ systemd.packages ++ services.dbus.packages ++ services.udev.packages ++ fonts.packages
+        ++ xdg.portal.extraPortals)));
+      # The programs that Sona makes in a way of its own (its overlays), and
+      # the ones that it changes only so that they can be read.
+      changed = lib.subtractLists readable
+        (lib.concatMap (overlay: lib.attrNames (overlay pkgs pkgs)) config.nixpkgs.overlays);
+      inherit readable;
+    };
+    # One of them, started: as people would get it now, and in the version of
+    # Sona's own NixOS.
+    starts = name: programStarts (added name);
+    startsNow = name: programStarts (newest.get name pkgs);
+    # Where these are in the Nix store of a computer that adds them.
+    paths = names: lib.genAttrs names (name:
+      let p = added name; in map (output: p.${output}.outPath) (p.meta.outputsToInstall or [ "out" ]));
+  };
   # What is in Sona but has no proof here, in words; empty when all is well.
   unproven =
     map (name: "the flake input ${name} (inputProofs in refresh.nix)")

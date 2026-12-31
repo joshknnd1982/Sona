@@ -1,6 +1,6 @@
 [Desktop Entry]
 Type=Application
 Name=Sona update check
-Comment=Ask about Sona updates once a day after login
+Comment=Say what Sona updated by itself, and ask about updates where it does not
 Exec=sona notify
 NoDisplay=true

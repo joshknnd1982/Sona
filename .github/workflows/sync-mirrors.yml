@@ -16,9 +16,10 @@
 #   github.com/settings/personal-access-tokens/new
 #     - Resource owner: sona-linux
 #     - Repository access: "Only select repositories":
-#       linda, retro-tts-pack, flake-utils, nix-systems, cthulhu, fenrir, I38,
+#       linda, retro-tts-pack, flake-utils, nix-systems, cthulhu, fenrir,
 #       dectalk, dtpc1, pockettts-linda, windows-xp-theme, windows-xp-icons,
-#       cmudict, lindeck-os, berry-burst-radio, sona-fan,
+#       cmudict, lindeck-os, berry-burst-radio, sona-fan, Klattara,
+#       Reloq-C, nfl-football-4-audio-game,
 #       brailleblaster-releases, rsgames-client-releases,
 #       steam-audio-releases, codex-releases, brave-releases,
 #       freight-fate-releases (and each new mirror, added to the token later)

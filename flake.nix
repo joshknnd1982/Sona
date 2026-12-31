@@ -28,11 +28,6 @@
     postroom.url = "github:sona-linux/postroom";
     postroom.flake = false;
 
-    # Station, the optional radio broadcasting program, from its own
-    # GitHub (station.nix).
-    station.url = "github:sona-linux/station";
-    station.flake = false;
-
     # Sona Bluetooth Pairing, by Carol Weeks, from sona-groop
     # (bt-pair.nix): the pairing helper that says the code aloud and asks
     # in a window the screen reader reads, and "Your phone on this
@@ -113,17 +108,16 @@
     # installed by itself (sona.nix turns on what it needs with it).
     sona-virtual-machines.url = "github:sona-linux/sona-virtual-machines";
     sona-virtual-machines.flake = false;
+    # Sona Broadcast Center: run a radio show with the keyboard. Offered in
+    # All Software, not installed by itself.
+    sona-broadcast-center.url = "github:sona-linux/sona-broadcast-center";
+    sona-broadcast-center.flake = false;
     # Devin Prater's pack (github.com/devinprater/retro-tts-pack), from
     # Sona's copy, and so are the two small flakes it uses.
     retro-tts-pack.url = "github:sona-linux/retro-tts-pack";
     retro-tts-pack.inputs.nixpkgs.follows = "nixpkgs";
     retro-tts-pack.inputs.flake-utils.url = "github:sona-linux/flake-utils";
     retro-tts-pack.inputs.flake-utils.inputs.systems.url = "github:sona-linux/nix-systems";
-    # Carol Weeks's programs, from her repositories in sona-groop (carol.nix).
-    purple-desserts.url = "github:sona-groop/purple-desserts";
-    purple-desserts.flake = false;
-    storyshelf.url = "github:sona-groop/storyshelf";
-    storyshelf.flake = false;
 
     # The Sona Linux Installer: a Windows program that installs Sona with
     # no USB stick. Its Sona side is a NixOS module that the live disc
@@ -140,12 +134,12 @@
     home-manager.inputs.nixpkgs.follows = "nixpkgs";
   };
 
-  outputs = inputs@{ self, nixpkgs, linda, postroom, sona-bt-pair, station, sonobus, space-battles, sona-linux-installer, home-manager, ... }:
+  outputs = inputs@{ self, nixpkgs, linda, postroom, sona-bt-pair, sonobus, space-battles, sona-linux-installer, home-manager, ... }:
     let
       lib = nixpkgs.lib;
 
       # The programs above that are not a core part of Sona, by name.
-      sonaApps = lib.getAttrs [ "sona-studio" "sona-mud" "sona-jukebox" "talking-maps" "audiovault-desktop" "virtual-cables" "sonobus-window" "sona-chat" "barnard-window" "teamtalk-bot" "codex-access" "coderabbit" "sound-packs" "sona-media-center" "purple-desserts" "storyshelf" "retro-tts-pack" "sona-magnifier" "sona-fan" "sona-virtual-machines" ] inputs;
+      sonaApps = lib.getAttrs [ "sona-studio" "sona-mud" "sona-jukebox" "talking-maps" "audiovault-desktop" "virtual-cables" "sonobus-window" "sona-chat" "barnard-window" "teamtalk-bot" "codex-access" "coderabbit" "sound-packs" "sona-media-center" "retro-tts-pack" "sona-magnifier" "sona-fan" "sona-virtual-machines" "sona-broadcast-center" ] inputs;
       # The apps among the inputs: the ones a computer may update every day,
       # without waiting for the weekly release of the core (app-pins.nix,
       # "sona update apps"). Every input above that is a program of its
@@ -154,7 +148,7 @@
       # part of the desktop. NixOS, Linda, Home Manager and Sona itself are
       # the core.
       appInputNames = builtins.attrNames (removeAttrs sonaApps [ "retro-tts-pack" ])
-        ++ [ "postroom" "station" "sonobus" "space-battles" ];
+        ++ [ "postroom" "sonobus" "space-battles" ];
       # The apps of one computer, with the newer versions in its
       # /etc/nixos/sona-app-pins.json, if any (app-pins.nix).
       appPinsFor = dir: import ./app-pins.nix {
@@ -170,13 +164,11 @@
       sonaArgsFor = dir:
         let apps = (appPinsFor dir).inputs; in
         sonaArgs // {
-          inherit (apps) postroom station sonobus space-battles;
-          sonaApps = sonaApps // removeAttrs apps [ "postroom" "station" "sonobus" "space-battles" ];
+          inherit (apps) postroom sonobus space-battles;
+          sonaApps = sonaApps // removeAttrs apps [ "postroom" "sonobus" "space-battles" ];
         };
       # Sona's source with each of those programs in the folder it had
       # before it moved out, for the checks that read them from there.
-      # (Carol's are left out: no check reads them, and her repositories
-      # hold more than Sona builds, such as her Android versions.)
       sonaTestRoot = nixpkgs.legacyPackages.x86_64-linux.runCommand "sona-test-root" { } ''
         cp -r ${self} $out
         chmod -R u+w $out
@@ -194,6 +186,7 @@
         cp -r ${sonaApps.sound-packs} $out/sound-packs
         cp -r ${sonaApps.sona-media-center} $out/sona-media-center
         cp -r ${sonaApps.sona-virtual-machines} $out/sona-virtual-machines
+        cp -r ${sonaApps.sona-broadcast-center} $out/sona-broadcast-center
         chmod -R u+w $out
       '';
 
@@ -204,7 +197,7 @@
       sources = input: [ input.outPath ]
         ++ lib.concatMap sources (builtins.attrValues (input.inputs or { }));
       sonaSources = lib.unique ([ self.outPath ]
-        ++ lib.concatMap sources [ nixpkgs linda postroom sona-bt-pair station sonobus space-battles sona-linux-installer home-manager ]
+        ++ lib.concatMap sources [ nixpkgs linda postroom sona-bt-pair sonobus space-battles sona-linux-installer home-manager ]
         # Not the Retro TTS Pack's: it bundles engines that aren't free
         # software, so the disc doesn't carry it; a computer that adds Retro
         # voices fetches it itself.
@@ -230,7 +223,7 @@
       };
       # What Sona's files are handed besides the usual: where Linda and
       # Sona's own programs come from.
-      sonaArgs = { inherit linda postroom sona-bt-pair station sonobus space-battles sonaApps; };
+      sonaArgs = { inherit linda postroom sona-bt-pair sonobus space-battles sonaApps; };
       # The files a Sona computer is made of. (The test in a virtual machine
       # further down is made of the same ones.)
       sonaModules = { name ? "sona", dir, users ? [ ], modules ? [ ], homeModules ? { } }:
@@ -387,12 +380,11 @@
         sona.kids.parent = "parent";
         sona.kids.tiles = [
           # Calculator first (a light, known window) so the test can open
-          # and close it quickly; Memory Match shows a real child's game
-          # is listed too.
+          # and close it quickly; Draw shows a real child's program is
+          # listed too.
           { label = "Calculator"; command = "gnome-calculator"; icon = "accessories-calculator";
             color = "#1565c0"; }
-          { label = "Memory Match"; command = "purple-desserts"; icon = "applications-games";
-            color = "#6a1b9a"; }
+          { label = "Draw"; command = "tuxpaint"; icon = "tuxpaint"; color = "#2e7d32"; }
         ];
         system.stateVersion = "26.11";
       };
@@ -429,8 +421,11 @@
         # tools/refresh-programs.py).
         refresh = import ./refresh.nix {
           inherit lib inputs sonaApps;
-          inherit (systemWithPrograms [ ]) pkgs;
-          inherit ((systemWithPrograms [ ]).config.programs.nix-ld) libraries;
+          inherit (systemWithPrograms [ ]) pkgs config;
+          # (KDE apart: newest-programs.nix says why.)
+          everyDesktop = ((systemWithPrograms [ ]).extendModules {
+            modules = [ { sona.desktopChoice = lib.mkForce { desktops = [ "sona" "mate" "lindeck" ]; }; } ];
+          }).config;
           inherit (self.lib) teamPrograms;
           packages = self.packages.x86_64-linux;
           checks = self.checks.x86_64-linux;
@@ -441,7 +436,7 @@
       nixosConfigurations.sona-iso = lib.nixosSystem {
         system = "x86_64-linux";
         specialArgs = {
-          inherit linda postroom sona-bt-pair station sonobus space-battles sona-linux-installer sonaApps;
+          inherit linda postroom sona-bt-pair sonobus space-battles sona-linux-installer sonaApps;
           sonaInputs = sonaSources;
           sonaSelf = self;
         };
@@ -475,7 +470,7 @@
       nixosConfigurations.sona-kids-iso = lib.nixosSystem {
         system = "x86_64-linux";
         specialArgs = {
-          inherit linda postroom sona-bt-pair station sonobus space-battles sonaApps;
+          inherit linda postroom sona-bt-pair sonobus space-battles sonaApps;
           sonaInputs = sonaSources;
           sonaSelf = self;
         };
@@ -631,6 +626,67 @@
             };
             testScript = builtins.readFile ./checks/vm-test.py;
           };
+          # Every kind of file system a drive may come with, on a USB stick
+          # plugged into a whole Sona in a virtual machine nobody sees: opened
+          # as Files opens it, by the person, with no password for the computer
+          # (checks/file-systems-test.py). By hand:
+          #     nix build -L .#sona-file-systems-test
+          sona-file-systems-test = nixpkgs.lib.nixos.runTest {
+            name = "sona-file-systems";
+            hostPkgs = nixpkgs.legacyPackages.x86_64-linux;
+            node.specialArgs = sonaArgs;
+            nodes.machine = { pkgs, ... }: {
+              imports = sonaModules {
+                dir = ./.;
+                users = [ "sona" ];
+                modules = [ testMachine ];
+              };
+              virtualisation.memorySize = 4096;
+              virtualisation.cores = 4;
+              virtualisation.diskSize = 8192;
+              # The stick, removable as a real one is; the test makes its file.
+              virtualisation.qemu.options = [
+                "-device qemu-xhci,id=usb"
+                "-drive if=none,id=stick,format=raw,file=stick.img"
+                "-device usb-storage,bus=usb.0,drive=stick,removable=on"
+              ];
+              # What makes the file systems. In a folder of their own, not on
+              # the PATH: what Sona has must be enough to open them.
+              environment.etc."make-file-systems".source = pkgs.buildEnv {
+                name = "make-file-systems";
+                ignoreCollisions = true;
+                paths = with pkgs; [
+                  xfsprogs f2fs-tools jfsutils nilfs-utils udftools apfsprogs hfsprogs hfsutils
+                  bcachefs-tools squashfsTools erofs-utils cdrkit cryptsetup lvm2.bin
+                ];
+                pathsToLink = [ "/bin" ];
+              };
+              # A drive that Windows locked with BitLocker (nothing on Linux
+              # makes one): from cryptsetup's own tests.
+              environment.etc."bitlocker.img".source = pkgs.runCommand "bitlocker.img" { } ''
+                tar xf ${pkgs.cryptsetup.src} --wildcards --strip-components=2 '*/tests/bitlk-images.tar.xz'
+                tar xf bitlk-images.tar.xz bitlk-images/bitlk-aes-xts-128.img
+                cp bitlk-images/bitlk-aes-xts-128.img $out
+              '';
+              environment.systemPackages = [
+                # Run a command as the logged-in person: sona-test-as 'COMMAND'
+                # (sona-vm-test above says more).
+                (pkgs.writeShellScriptBin "sona-test-as" ''
+                  uid=$(id -u sona)
+                  file=$(${pkgs.coreutils}/bin/mktemp /tmp/sona-test-as.XXXXXX)
+                  {
+                    echo "export DISPLAY=:0 XDG_RUNTIME_DIR=/run/user/$uid"
+                    echo "export DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$uid/bus"
+                    echo "rm -f $file"
+                    printf '%s\n' "$1"
+                  } > "$file"
+                  ${pkgs.coreutils}/bin/chown sona "$file"
+                  exec su - sona -c ". $file"
+                '')
+              ];
+            };
+            testScript = builtins.readFile ./checks/file-systems-test.py;
+          };
           # The same, all of it, on Ubuntu's signed kernel, which a computer
           # with Secure Boot has: its drivers for sound, screens and USB
           # sticks are others. (sona-secure-boot-test is for how that starts.)
@@ -757,71 +813,6 @@
               ];
             };
             testScript = builtins.readFile ./checks/desktop-switch-test.py;
-          };
-          # Sona with i3 and I38 chosen by the person who logs in, in a
-          # virtual machine nobody sees: it must log in to i3 with I38's
-          # settings made, and Linda must run there and speak
-          # (checks/i3-test.py). By hand:
-          #     nix build -L .#sona-i3-test
-          sona-i3-test = nixpkgs.lib.nixos.runTest {
-            name = "sona-i3-starts-and-talks";
-            hostPkgs = nixpkgs.legacyPackages.x86_64-linux;
-            node.specialArgs = sonaArgs;
-            nodes.machine = { pkgs, ... }: {
-              imports = sonaModules {
-                dir = ./.;
-                users = [ "sona" ];
-                modules = [
-                  testMachine
-                  # i3 installed next to the Sona desktop, and chosen by the
-                  # person (Sona Manager, Desktops; desktops.nix).
-                  {
-                    sona.desktopChoice = lib.mkForce { desktops = [ "sona" "i3" ]; };
-                    systemd.tmpfiles.rules = [
-                      "d /home/sona/.config 0755 sona users -"
-                      "d /home/sona/.config/sona 0755 sona users -"
-                      "f+ /home/sona/.config/sona/desktop 0644 sona users - i3"
-                    ];
-                  }
-                ];
-              };
-              virtualisation.memorySize = 4096;
-              virtualisation.cores = 4;
-              virtualisation.diskSize = 8192;
-              # A sound card that leads nowhere, so sound is set up as on a
-              # real computer and what is played can be recorded.
-              virtualisation.qemu.options = [
-                "-audiodev none,id=nowhere"
-                "-device intel-hda"
-                "-device hda-output,audiodev=nowhere"
-                # Somewhere to plug a USB stick in, while the test runs.
-                "-device qemu-xhci,id=usb"
-              ];
-              environment.systemPackages = [
-                # Run a command as the logged-in person, inside their
-                # desktop: sona-test-as 'COMMAND'
-                # The command goes through a file, so that quotes in it
-                # stay as they are, and "su -" gives it the person's own
-                # surroundings and nothing of the administrator's.
-                (pkgs.writeShellScriptBin "sona-test-as" ''
-                  uid=$(id -u sona)
-                  file=$(${pkgs.coreutils}/bin/mktemp /tmp/sona-test-as.XXXXXX)
-                  {
-                    echo "export DISPLAY=:0 XDG_RUNTIME_DIR=/run/user/$uid"
-                    echo "export DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$uid/bus"
-                    echo "rm -f $file"
-                    printf '%s\n' "$1"
-                  } > "$file"
-                  ${pkgs.coreutils}/bin/chown sona "$file"
-                  exec su - sona -c ". $file"
-                '')
-                # How loud a recording is, as one number: 0 is silence.
-                (pkgs.writeShellScriptBin "sona-test-loudness" ''
-                  ${pkgs.sox}/bin/sox "$1" -n stat 2>&1 | ${pkgs.gawk}/bin/awk '/RMS +amplitude/ { print $3 }'
-                '')
-              ];
-            };
-            testScript = builtins.readFile ./checks/i3-test.py;
           };
           # Sona with LinDeck Classic chosen by the person who logs in, in a
           # virtual machine nobody sees: it must log in to LinDeck, start
@@ -1117,6 +1108,13 @@
               system.switch.enable = true;
               specialisation.newer.configuration.systemd.services = nixpkgs.lib.genAttrs
                 [ "sona-app-updates" "sona-app-updates-waiting" "sona-auto-update" "sona-clean" ]
+                (_: { environment.SONA_TEST = "newer"; });
+              # Sound and the accessibility bus are newer there, too. The third
+              # service has no protection: it shows that the switch does start
+              # a person's changed services again.
+              systemd.user.services.unprotected.serviceConfig.ExecStart = "${pkgs.coreutils}/bin/sleep infinity";
+              specialisation.newer.configuration.systemd.user.services = nixpkgs.lib.genAttrs
+                [ "pipewire" "at-spi-dbus-bus" "unprotected" ]
                 (_: { environment.SONA_TEST = "newer"; });
               virtualisation.memorySize = 4096;
               virtualisation.cores = 4;
@@ -1776,6 +1774,49 @@
               };
               testScript = builtins.readFile ./checks/telegram-keys-test.py;
             };
+          # Claude Desktop, for those who add it, by keyboard while Linda runs,
+          # in a virtual machine nobody sees (checks/claude-desktop-test.py):
+          # Linda reads its window and its menu, and neither of the two
+          # crashes. A build has no internet, so it sees nothing of Chat and
+          # Claude Code. Not run by GitHub.
+          sona-claude-desktop-test = nixpkgs.lib.nixos.runTest {
+            name = "sona-claude-desktop-with-linda";
+            hostPkgs = nixpkgs.legacyPackages.x86_64-linux;
+            node.specialArgs = sonaArgs;
+            nodes.machine = { pkgs, ... }: {
+              imports = sonaModules {
+                dir = ./.;
+                users = [ "sona" ];
+                modules = [ testMachine ];
+              };
+              sona.programChoice = { base = "full"; removed = [ ]; added = [ "claude-desktop" ]; };
+              virtualisation.memorySize = 3072;
+              virtualisation.cores = 4;
+              virtualisation.diskSize = 8192;
+              # A sound card that leads nowhere.
+              virtualisation.qemu.options = [
+                "-audiodev none,id=nowhere"
+                "-device intel-hda"
+                "-device hda-duplex,audiodev=nowhere"
+              ];
+              environment.systemPackages = [
+                (pkgs.writeShellScriptBin "sona-test-as" ''
+                  uid=$(id -u sona)
+                  file=$(${pkgs.coreutils}/bin/mktemp /tmp/sona-test-as.XXXXXX)
+                  {
+                    echo "export DISPLAY=:0 XDG_RUNTIME_DIR=/run/user/$uid"
+                    echo "export DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$uid/bus"
+                    echo "export XDG_CURRENT_DESKTOP=Sona DESKTOP_SESSION=sona"
+                    echo "rm -f $file"
+                    printf '%s\n' "$1"
+                  } > "$file"
+                  ${pkgs.coreutils}/bin/chown sona "$file"
+                  exec su - sona -c ". $file"
+                '')
+              ];
+            };
+            testScript = builtins.readFile ./checks/claude-desktop-test.py;
+          };
           # Sona MUD's keys, typed on the keyboard of a virtual machine nobody
           # sees while Linda runs (checks/mud-keys-test.py): Control+Left and
           # Right move by word in the command box and Linda reads the word,
@@ -1928,7 +1969,7 @@
                 # As on a Sona (sona.nix: held on 7.3 for now).
                 boot.kernelPackages = pkgs.linuxPackages_7_3;
                 boot.supportedFilesystems = { ntfs = true; exfat = true; btrfs = true; };
-                environment.systemPackages = [ pkgs.python3 standin ];
+                environment.systemPackages = [ pkgs.python3 pkgs.xorriso standin ];
                 environment.etc."sona-tools".source = ./sona-tools;
                 environment.etc."sona-test/expected".source = ./checks/inside-drives;
                 users.users.sona = { isNormalUser = true; uid = 1000; };
@@ -2017,6 +2058,7 @@
           sona-magnifier = pkgs.callPackage "${sonaApps.sona-magnifier}/package.nix" { };
           sona-fan = pkgs.callPackage "${sonaApps.sona-fan}/package.nix" { };
           sona-virtual-machines = pkgs.callPackage "${sonaApps.sona-virtual-machines}/package.nix" { };
+          sona-broadcast-center = pkgs.callPackage "${sonaApps.sona-broadcast-center}/package.nix" { };
           # CodeRabbit's command line (not free software, like Claude Code).
           coderabbit = (import nixpkgs { system = "x86_64-linux"; config.allowUnfree = true; }).callPackage "${sonaApps.coderabbit}/package.nix" { };
           barnard = pkgs.callPackage ./barnard.nix { src = sonaApps.sona-chat; };
@@ -2035,13 +2077,14 @@
           codex = pkgs.callPackage ./codex.nix { };
           codex-acp = pkgs.callPackage ./codex-acp.nix { };
           antigravity-cli = pkgs.antigravity-cli;
+          # Claude Desktop (optional; program-versions.json).
+          claude-desktop = pkgs.callPackage ./claude-desktop.nix { };
           # Sona's web browser (program-versions.json, in sona.nix).
           brave = pkgs.brave;
           virtual-cables = pkgs.callPackage "${sonaApps.virtual-cables}/package.nix" { };
           xp-theme = pkgs.callPackage ./xp-theme.nix { };
           postroom = pkgs.callPackage ./postroom.nix { src = postroom; };
           sona-bt-pair = pkgs.callPackage ./bt-pair.nix { src = sona-bt-pair; };
-          station = pkgs.sona-station;
           sonobus = pkgs.sona-sonobus;
           # Windows plugins for Sona Studio (optional; sona-studio/windows-plugins.nix).
           sona-studio-windows-plugins = pkgs.sona-studio-windows-plugins;
@@ -2087,8 +2130,6 @@
           sona-studio = pkgs.callPackage "${sonaApps.sona-studio}/package.nix" { };
           steam-audio = pkgs.callPackage ./steam-audio.nix { };
           sona-mud = pkgs.callPackage "${sonaApps.sona-mud}/package.nix" { steam-audio = self.packages.x86_64-linux.steam-audio; };
-          storyshelf = (pkgs.callPackage ./carol.nix { inherit sonaApps; }).storyshelf;
-          purple-desserts = (pkgs.callPackage ./carol.nix { inherit sonaApps; }).purple-desserts;
           # Linda and OpenEVV, so GitHub can check new versions build.
           # (As Sona installs it: linda-package.nix.)
           linda = (import ./linda-package.nix { inherit linda; }).package;
@@ -2106,11 +2147,10 @@
           # Programs that come with Sona and can be removed
           # (sona-programs.nix). A computer whose person removed nothing
           # has every one of them, and one that removed them all (the made-up
-          # /etc/nixos in checks/removed-all) has none, except Purple
-          # Desserts while a Sona Kids account uses it.
+          # /etc/nixos in checks/removed-all) has none.
           removableNames = [ "sona-media-center" "sona-teamtalk-bot" "talking-maps"
             "sona-jukebox" "open-world" "sona-clock-sounds" "sona-bt-pair"
-            "storyshelf" "purple-desserts" "tuxtype" ];
+            "tuxtype" ];
           namesIn = config: map (p: lib.getName p) config.environment.systemPackages;
           made = dir: extra: (sonaSystem {
             inherit dir;
@@ -2122,7 +2162,6 @@
           }).config;
           everything = namesIn (made ./. { });
           noneLeft = namesIn (made ./checks/removed-all { });
-          kidsLeft = namesIn (made ./checks/removed-all { sona.kids.users = [ "sona" ]; });
           minimalLeft = namesIn (made ./. {
             sona.programChoice = { base = "minimal"; removed = [ ]; added = [ ]; };
           });
@@ -2133,14 +2172,14 @@
             sona.programChoice = {
               base = "full";
               removed = [ "teamtalk5" "sona-teamtalk-bot" ];
-              added = [ "sona-arcade" ];
+              added = [ "fun-with-language" ];
             };
           });
           popularReinstalled = namesIn (made ./. {
             sona.programChoice = {
               base = "minimal";
               removed = [ ];
-              added = [ "teamtalk" "sona-teamtalk-bot" "sona-arcade" "orca-bridge" ];
+              added = [ "teamtalk" "sona-teamtalk-bot" "fun-with-language" "orca-bridge" ];
             };
           });
           vmApps = base: added: removed: made ./. {
@@ -2166,9 +2205,6 @@
               "A computer that removed nothing is missing one of: ${toString removableNames}";
             assert lib.assertMsg (!lib.any (n: builtins.elem n noneLeft) removableNames)
               "A computer that removed everything still has one of: ${toString removableNames}";
-            assert lib.assertMsg (builtins.elem "purple-desserts" kidsLeft
-                && !builtins.elem "talking-maps" kidsLeft)
-              "Sona Kids does not keep Purple Desserts, or keeps too much";
             assert lib.assertMsg (builtins.elem "brave" minimalLeft
                 && builtins.elem "sona-dictate" minimalLeft
                 && builtins.elem "linda" minimalLeft)
@@ -2181,13 +2217,13 @@
                 && !builtins.elem "audiovault-desktop" rawRemovedLeft)
               "Removing raw or core packages left one in systemPackages";
             assert lib.assertMsg (builtins.elem "teamtalk" everything
-                && !builtins.elem "sona-arcade" everything
-                && builtins.elem "sona-arcade" popularChanged
+                && !builtins.elem "fun-with-language" everything
+                && builtins.elem "fun-with-language" popularChanged
                 && builtins.elem "sona-media-center" popularChanged
                 && !builtins.elem "sona-teamtalk-bot" popularChanged
                 && !builtins.elem "teamtalk" popularChanged
                 && lib.all (n: builtins.elem n popularReinstalled)
-                  [ "teamtalk" "sona-arcade" "sona-teamtalk-bot" "orca" "orca-bridge" ]
+                  [ "teamtalk" "fun-with-language" "sona-teamtalk-bot" "orca" "orca-bridge" ]
                 && !builtins.elem "sona-media-center" popularReinstalled)
               "Popular Software does not add or remove TeamTalk and optional apps independently";
             assert lib.assertMsg (vmAppsOff vmAppsFull && vmAppsOff vmAppsRemoved
@@ -2200,6 +2236,9 @@
                 && vmAppsOn.systemd.timers ? vmctl-snapshots
                 && lib.all (n: builtins.elem n (namesIn vmAppsOn)) [ "accessible-waydroid" "vmctl" ])
               "Installing or removing the optional Android and virtual machine apps did not switch their services";
+            assert lib.assertMsg (!builtins.elem "sona-broadcast-center" (namesIn vmAppsFull)
+                && builtins.elem "sona-broadcast-center" (namesIn (vmApps "minimal" [ "sona-broadcast-center" ] [ ])))
+              "Sona Broadcast Center is installed without being chosen, or is not there when it is";
             assert lib.assertMsg (vmsOff vmAppsFull && vmsOff vmsRemoved
                 && builtins.elem "sona-virtual-machines" (namesIn vmsOn)
                 && vmsOn.virtualisation.spiceUSBRedirection.enable
@@ -2214,7 +2253,8 @@
           deskSona = desk { desktops = [ "sona" ]; };
           deskMate = desk { desktops = [ "mate" ]; };
           deskKde = desk { desktops = [ "kde" ]; };
-          deskI3 = desk { desktops = [ "i3" ]; };
+          # (i3 with I38 is no longer there: the Sona desktop takes its place.)
+          deskI3 = desk { desktops = [ "i3" "kde" ]; };
           deskLindeck = desk { desktops = [ "lindeck" ]; };
           lindeckEtc = deskLindeck.environment.etc;
           deskKidsCfg = made ./. { sona.desktopChoice = { desktops = [ "kde" ]; start = "kde"; }; sona.kids.users = [ "sona" ]; };
@@ -2247,13 +2287,14 @@
                 && !builtins.elem "marco" (namesIn deskKde)
                 && builtins.elem "linda" (namesIn deskKde))
               "KDE alone does not start KDE with Linda's key service, or still has MATE";
-            assert lib.assertMsg (builtins.elem "i3" (namesIn deskI3)
-                && builtins.elem "i38" (namesIn deskI3)
-                && builtins.elem "caja-with-extensions" (namesIn deskI3)
-                && !deskI3.services.xserver.desktopManager.mate.enable
-                && !builtins.elem "sxhkd" (namesIn deskI3)
+            assert lib.assertMsg (lib.all (name: !deskKde.systemd.user.services.${name}.restartIfChanged)
+                  [ "at-spi-dbus-bus" "speech-dispatcher" "pipewire" "pipewire-pulse" "wireplumber" ]
+                && !deskKde.systemd.services.linda-keyd.restartIfChanged
+                && !deskKde.systemd.services."brltty@".restartIfChanged)
+              "Speech, sound, braille or Linda's keys: not started again by an update, that is gone (sona.nix)";
+            assert lib.assertMsg (deskI3.sona.desktops.installed == [ "sona" "kde" ]
                 && deskI3.services.displayManager.defaultSession == "sona")
-              "i3 alone is missing i3, I38 or the MATE programs, or has the others' sessions";
+              "Someone who had chosen i3 does not get the Sona desktop in its place";
             assert lib.assertMsg (builtins.elem "lindeck-classic" (namesIn deskLindeck)
                 && !builtins.elem "lindeck-classic" (namesIn deskNone)
                 && !deskLindeck.services.xserver.desktopManager.mate.enable
@@ -2310,6 +2351,14 @@
             assert lib.assertMsg (wrong == [ ])
               "app-pins.nix reads a list of app versions wrongly: ${lib.concatStringsSep "; " wrong}";
             "app versions: only what this Sona knows, whole, harmless and newer";
+          # Which programs a computer takes from NixOS's newest branch
+          # (newest-programs.nix), on a made-up computer
+          # (checks/newest-programs-check.nix).
+          newestChecked =
+            let wrong = import ./checks/newest-programs-check.nix { inherit lib; }; in
+            assert lib.assertMsg (wrong == [ ])
+              "newest-programs.nix picks a program wrongly: ${lib.concatStringsSep "; " wrong}";
+            "programs that people add: the newest that is ready, and nothing else";
         in
         {
           # Every Python program parses and uses no name that isn't there,
@@ -2370,6 +2419,11 @@
               echo "${refreshChecked}"
               python3 ${./checks/refresh-programs-test.py} ${sonaTestRoot}
               bash ${./checks/publish-refresh-test.sh} ${sonaTestRoot}
+              # Programs that people add come in their newest version: what a
+              # computer makes of the list (newest-programs.nix), and what gets
+              # on it every day (tools/newest-programs.py).
+              echo "${newestChecked}"
+              python3 ${./checks/newest-programs-test.py} ${sonaTestRoot}
               # What may go into Sona's store of ready-built parts
               # (checks/ready-built-test.py).
               python3 ${./checks/ready-built-test.py} ${sonaTestRoot}
@@ -2702,9 +2756,6 @@
                 python3 ${./checks/shell-completion-test.py} ${sonaTestRoot}
               # Talking text-console repair menu (checks/repair-menu-test.py).
               python3 ${./checks/repair-menu-test.py} ${sonaTestRoot}
-              # The start of i3 with I38: I38's settings at the first log in, without
-              # the Orca entry I38's setup writes (checks/i3-session-test.py).
-              python3 ${./checks/i3-session-test.py} ${sonaTestRoot}
               # Sound helpers in Sona Manager (checks/sound-helpers-test.py).
               python3 ${./checks/sound-helpers-test.py} ${sonaTestRoot}
               # Microphone effects in a private PipeWire with made-up
@@ -3072,8 +3123,6 @@
               cp -rL /etc/. $t/etc/ || true
               printf 'ID=nixos\nNAME=NixOS\n' > $t/etc/os-release
               export HOME=$t/home
-              # Real programs that only change the test's own home folder.
-              export SONA_TEST_EXTRA_PATH=${pkgs.gnupg}/bin
               ${pkgs.bubblewrap}/bin/bwrap --dev-bind / / --bind $t/etc /etc -- \
                 ${pkgs.dbus}/bin/dbus-run-session --config-file=${pkgs.dbus}/share/dbus-1/session.conf -- \
                 ${python}/bin/python3 ${./checks/manager-no-terminal-test.py} $t/tree \
@@ -3098,6 +3147,26 @@
               dbus-run-session --config-file=${pkgs.dbus}/share/dbus-1/session.conf -- \
                 ${python}/bin/python3 ${./checks/menu-nvidia-test.py} ${./.} \
                 ${pkgs.xvfb}/bin/Xvfb ${pkgs.xdotool}/bin/xdotool $TMPDIR/t
+              touch $out
+            '';
+          # Shift+F10 and the Applications key in the Main Menu (sona-menu),
+          # typed on a hidden display with Sona's own keyboard map
+          # (checks/menu-keys-test.py).
+          #     nix build -L .#checks.x86_64-linux.menu-keys
+          menu-keys =
+            let python = pkgs.python3.withPackages (ps: [ ps.pygobject3 ]);
+            in pkgs.runCommand "sona-menu-keys-check" {
+              nativeBuildInputs = [ pkgs.dbus ];
+              GI_TYPELIB_PATH = lib.concatMapStringsSep ":" (x: "${x}/lib/girepository-1.0")
+                [ pkgs.gtk3 pkgs.pango.out pkgs.gdk-pixbuf pkgs.atk pkgs.harfbuzz pkgs.glib.out pkgs.gobject-introspection ];
+              XDG_DATA_DIRS = "${pkgs.adwaita-icon-theme}/share:${pkgs.hicolor-icon-theme}/share:${pkgs.gtk3}/share/gsettings-schemas/${pkgs.gtk3.name}:${pkgs.gsettings-desktop-schemas}/share/gsettings-schemas/${pkgs.gsettings-desktop-schemas.name}";
+            } ''
+              mkdir -p $TMPDIR/t
+              export HOME=$TMPDIR/t/home
+              dbus-run-session --config-file=${pkgs.dbus}/share/dbus-1/session.conf -- \
+                ${python}/bin/python3 ${./checks/menu-keys-test.py} ${./.} \
+                ${pkgs.xvfb}/bin/Xvfb ${pkgs.xdotool}/bin/xdotool ${pkgs.xkbcomp}/bin/xkbcomp \
+                ${self.nixosConfigurations.sona-iso.config.services.xserver.xkb.dir} $TMPDIR/t
               touch $out
             '';
           # The graphical first-start setup's window (sona-first-start-graphical
@@ -3142,81 +3211,33 @@
               ${pkgs.xdotool}/bin/xdotool $TMPDIR/t wm=${pkgs.marco}/bin/marco
             touch $out
           '';
-          # Storm Dragon's Clipboard History (Super+V, i38-background.nix)
-          # starts what keeps the clipboard and shows its list, under Marco
-          # (the list hides when it loses the keyboard), on a hidden display
-          # with a session bus of its own, no accessibility bus and
-          # no speech (checks/i38-tools-test.py); and Game Controller
-          # Battery says there is none, to a stand-in spd-say.
-          i38-background =
-            let tools = pkgs.callPackage ./i38-background.nix { };
-            in pkgs.runCommand "sona-i38-background-check" {
+          # Sona Telegram, as Sona builds it, reads the words in pictures:
+          # Tesseract and the WebP loader are in its recipe here too
+          # (checks/telegram-pictures-test.py).
+          telegram-pictures = pkgs.runCommand "sona-telegram-pictures-check" { } ''
+            mkdir -p $TMPDIR/t
+            ${pkgs.python3.withPackages (ps: [ ps.pillow ])}/bin/python3 \
+              ${./checks/telegram-pictures-test.py} ${self.lib.teamPrograms.sona-telegram} \
+              ${pkgs.dejavu_fonts}/share/fonts/truetype/DejaVuSans.ttf $TMPDIR/t
+            touch $out
+          '';
+          # The Magic Wormhole window opens, and sends and receives through
+          # a stand-in wormhole, on a hidden display, with no network and no
+          # accessibility bus (checks/magic-wormhole-window-test.py).
+          magic-wormhole-window =
+            let window = pkgs.callPackage ./magic-wormhole-window.nix { };
+            in pkgs.runCommand "sona-magic-wormhole-window-check" {
               nativeBuildInputs = [ pkgs.dbus ];
-              XDG_DATA_DIRS = "${pkgs.adwaita-icon-theme}/share:${pkgs.hicolor-icon-theme}/share:${pkgs.gtk3}/share/gsettings-schemas/${pkgs.gtk3.name}:${pkgs.marco}/share/gsettings-schemas/${pkgs.marco.name}:${pkgs.gsettings-desktop-schemas}/share/gsettings-schemas/${pkgs.gsettings-desktop-schemas.name}:${pkgs.mate-desktop}/share/gsettings-schemas/${pkgs.mate-desktop.name}";
-            } ''
-              mkdir -p $TMPDIR/t $TMPDIR/c/bin
-              dbus-run-session --config-file=${pkgs.dbus}/share/dbus-1/session.conf -- \
-                ${pkgs.python3.withPackages (ps: [ ps.xlib ])}/bin/python3 \
-                ${./checks/i38-tools-test.py} ${pkgs.xvfb}/bin/Xvfb $TMPDIR/t \
-                wm=${pkgs.marco}/bin/marco ${tools}/bin/i38-clipboard-history="Clipboard History"
-              printf '#!%s\necho "$*" >> %s\n' ${pkgs.runtimeShell} $TMPDIR/c/said > $TMPDIR/c/bin/spd-say
-              chmod 755 $TMPDIR/c/bin/spd-say
-              PATH=$TMPDIR/c/bin:$PATH ${tools}/bin/i38-controller-battery
-              grep -q "Battery not found" $TMPDIR/c/said
-              for f in ${tools}/etc/xdg/autostart/*.desktop; do
-                grep -q '^X-Sona-Autostart-enabled=false$' $f
-              done
-              touch $out
-            '';
-          # Storm Dragon's I38 programs that everyone gets (i38-tools.nix):
-          # each starts, opens its window and stays open (Password Manager
-          # its first question, which has no title), on a hidden display
-          # with a session bus of its own, no accessibility bus, no sound
-          # server and no speech (checks/i38-tools-test.py). And Reminders'
-          # remind starts in the background once, and only with reminders.
-          i38-tools =
-            let tools = pkgs.callPackage ./i38-tools.nix { };
-            in pkgs.runCommand "sona-i38-tools-check" {
-              nativeBuildInputs = [ pkgs.dbus ];
+              GI_TYPELIB_PATH = lib.concatMapStringsSep ":" (x: "${x}/lib/girepository-1.0")
+                [ pkgs.gtk3 pkgs.pango.out pkgs.gdk-pixbuf pkgs.at-spi2-core pkgs.harfbuzz pkgs.glib.out pkgs.gobject-introspection ];
               XDG_DATA_DIRS = "${pkgs.adwaita-icon-theme}/share:${pkgs.hicolor-icon-theme}/share:${pkgs.gtk3}/share/gsettings-schemas/${pkgs.gtk3.name}:${pkgs.gsettings-desktop-schemas}/share/gsettings-schemas/${pkgs.gsettings-desktop-schemas.name}";
             } ''
               mkdir -p $TMPDIR/t
               dbus-run-session --config-file=${pkgs.dbus}/share/dbus-1/session.conf -- \
-                ${pkgs.python3.withPackages (ps: [ ps.xlib ])}/bin/python3 \
-                ${./checks/i38-tools-test.py} ${pkgs.xvfb}/bin/Xvfb $TMPDIR/t \
-                ${tools}/bin/i38-notes="I38 Notes" \
-                ${tools}/bin/i38-passwords="(no title)" \
-                ${tools}/bin/i38-reminders="Reminders" \
-                ${tools}/bin/i38-ai-assistant="AI Assistant" \
-                ${tools}/bin/i38-desktop-shortcut="Create Desktop Shortcut" \
-                ${tools}/bin/i38-record-video="I38"
-              # What says your reminders: nothing without ~/.reminders; with
-              # it, remind waits in the background, and only once.
-              export HOME=$TMPDIR/r; mkdir -p $HOME
-              ${tools}/bin/i38-reminders-daemon
-              echo 'REM Jan 1 2099 AT 9:00 MSG A test reminder' > $HOME/.reminders
-              ${tools}/bin/i38-reminders-daemon & first=$!
-              sleep 3
-              kill -0 $first
-              timeout 10 ${tools}/bin/i38-reminders-daemon
-              kill $first
-              touch $out
-            '';
-          # Storm Dragon's Read Screen Text (Super+O, i38-ocr.nix) says the
-          # words of a window on a hidden display, to a stand-in spd-say,
-          # and puts them on the clipboard (checks/i38-ocr-test.py).
-          i38-ocr =
-            let ocr = pkgs.callPackage ./i38-ocr.nix { };
-            in pkgs.runCommand "sona-i38-ocr-check" {
-              nativeBuildInputs = [ pkgs.dbus pkgs.xclip ];
-              GI_TYPELIB_PATH = lib.concatMapStringsSep ":" (x: "${x}/lib/girepository-1.0")
-                [ pkgs.gtk3 pkgs.pango.out pkgs.gdk-pixbuf pkgs.atk pkgs.harfbuzz pkgs.glib.out pkgs.gobject-introspection ];
-              FONTCONFIG_FILE = pkgs.makeFontsConf { fontDirectories = [ pkgs.dejavu_fonts ]; };
-            } ''
-              mkdir -p $TMPDIR/t
-              dbus-run-session --config-file=${pkgs.dbus}/share/dbus-1/session.conf -- \
                 ${pkgs.python3.withPackages (ps: [ ps.pygobject3 ])}/bin/python3 \
-                ${./checks/i38-ocr-test.py} ${pkgs.xvfb}/bin/Xvfb ${ocr}/bin/i38-ocr $TMPDIR/t
+                ${./checks/magic-wormhole-window-test.py} ${pkgs.xvfb}/bin/Xvfb \
+                ${./magic-wormhole-window/wormhole.py} ${window}/bin/magic-wormhole-window \
+                ${pkgs.xdotool}/bin/xdotool $TMPDIR/t
               touch $out
             '';
           # Sona's TeamTalk bot (the teamtalk-bot folder: StreamerBot, run by
@@ -3247,10 +3268,12 @@
           # speech-dispatcher drives it: each of its sixteen releases must
           # load, list its voices in its own language and say a sentence,
           # with real sound streamed to the server as it is made, and a stop
-          # must be heard at once (checks/dectalk-pc-test.py). Its ROMs and
-          # software aren't free: this fetches them from its repository, as
-          # a Sona computer that adds it does, and they go nowhere else.
-          # And the download itself must name no Nix store path.
+          # must be heard at once (checks/dectalk-pc-test.py). None of its
+          # voices may squeal, and text the way Orca sends it must not fall
+          # apart into single words. Its ROMs and software aren't free: this
+          # fetches them from its repository, as a Sona computer that adds it
+          # does, and they go nowhere else. And the download itself must name
+          # no Nix store path.
           dectalk-pc =
             let
               unfree = import nixpkgs { system = "x86_64-linux"; config.allowUnfree = true; };

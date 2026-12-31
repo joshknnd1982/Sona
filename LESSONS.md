@@ -61,6 +61,20 @@ means a free hidden display number such as :91 or :93, never :0.
   Compare what is heard: how many seconds each program takes for the same
   sentence. OpenEVV's libeci.so with a callback that only counts the
   samples tells it without any sound.
+- A voice can pass its test and be no good to listen to. All sixteen
+  releases of DECtalk PC 0.8.2 loaded, spoke and stopped in time, and yet
+  people reported voices that squealed, and with Orca one word at a time
+  (December 28, 2026). The test had listened to the first of nine voices
+  only, and had sent plain text. So:
+  - Try every voice, and measure more than how loud it is. shrillness() and
+    overloaded() in checks/dectalk-pc-test.py find a squeal and a broken
+    voice in plain Python, without a person who listens.
+  - Send a Speech Dispatcher module what the screen readers send. Orca puts
+    a mark in front of every word (<mark name="0:5"/>Hello), so a module
+    that makes sound up to the next mark says single words. The text with
+    marks must take as long as the text without.
+  - Cthulhu sends short pieces without marks, each one when the one before
+    has ended. Silence at the end of a message is then a gap in the reading.
 - One voice at a time. On the text consoles Fenrir reads the screen. A
   console program must only print plain sentences and let Fenrir read
   them. If it also calls spd-say, the two voices talk at once (Fenrir
@@ -114,6 +128,30 @@ means a free hidden display number such as :91 or :93, never :0.
   an entry's "select" signal passes all the same; let it listen to
   "selection-changed" of menu.get_accessible(), which is what a screen
   reader gets (menus.py in Sona Telegram's repository does both).
+- A list that is filled in the same moment as a choice makes Linda silent
+  about the choice. She takes only the newest ten changes of a program at
+  one time, apart from those of what has the focus. For a GTK 3 combo box
+  the focus she knows is the button inside it, while the change comes from
+  the box, so the list pushes it out. "Sort your books by" in Sona Media
+  Center was silent in 50 of 50 tries (December 30, 2026). What to do:
+  - Let the list follow a second after the choice. Half a second was too
+    short with 300 lines on a busy computer.
+  - Keys typed fast come before that second is over. After Down, Tab, Tab
+    the keyboard was on a line that then became another book, and Orca did
+    not always say so. So do what is still waiting before the keyboard
+    goes into the list (settle, in Sona Media Center's cycle_focus).
+  - A reader says nothing else until it has taken in every line that went,
+    came or changed. 300 lines made anew kept Linda silent for seven to
+    nine seconds, also each time somebody only came back to the page. Keep
+    the lines, and change the text of those that say something else: then
+    it is two seconds, and one for coming back. Orca needs about three for
+    300 changed lines, Cthulhu about ten.
+  - Once is not enough to know. Press such a key thirty times or more in a
+    hidden machine, also a busy one, and count how often nothing is said.
+    Count the version before beside it, under the same load: with one
+    hidden machine too many on the computer, Linda missed 2 of 10 choices,
+    which looked like a fault of the change. Side by side, with less going
+    on, neither version missed one.
 - Linda accepts only one Linda Remote session at a time. A helper session
   started while the person is already in one fails silently. Check for an
   existing connection first and say so in words.
@@ -708,8 +746,15 @@ The rule is in ai-rules/on-a-sona-computer.md. This is how to do it.
   person("xdotool search --name NAME"). And to hear the screen reader
   read something just after a login, open a window with keys (Alt+F2).
   A calculator started from outside, just after a login, was twice met
-  with silence while Orca read the Run window at once (December 19, 2026;
-  the likely cause is that the window did not get the keyboard).
+  with silence while Orca read the Run window at once (December 19, 2026).
+  It is the first time the calculator opens since the computer started
+  (December 29, 2026; on slow machines every time, with Linda as with Orca,
+  and also when it is opened from the Run window with keys): the window has
+  the keyboard, and nothing is said until a key such as Tab is pressed in
+  it. Opened again it is read, also by a screen reader that just started.
+  The likely cause is that the calculator (GTK 4), slow to load that first
+  time, joins the accessibility bus only after its window came to the front.
+  So a test that must hear it opens and closes it once before.
 - xdotool "key Super_L" inside the machine may press a second, made-up
   Super key that the desktop does not treat as the real one. For Super and
   Caps Lock use the machine's own keyboard: machine.send_key("meta_l").
@@ -731,6 +776,14 @@ The rule is in ai-rules/on-a-sona-computer.md. This is how to do it.
   lost). Each "Speaking [...]" in ~/.local/state/linda/nvda.log is one
   utterance, each "Input:" one key. It says what she meant to say. That
   it is heard, and that only one voice talks, still takes a recording.
+- The same with Orca or Cthulhu: let a small program of the test listen on
+  a socket of its own, write down what comes (SPEAK and its text, STOP,
+  CANCEL) with the time, and pass everything on to the real one,
+  /run/user/NUMBER/speech-dispatcher/speechd.sock, and the answers back.
+  Then, as the person: SPEECHD_ADDRESS=unix_socket:/tmp/NAME/tap.sock
+  sona-reader use orca. LogLevel 5 in speechd.conf is no way to do it here:
+  it wrote so much that the speech server came to a crawl and nothing was
+  heard in time.
 - Rare faults need many runs. The keyring program crashed once in about
   sixteen runs of the big test. A loop of sixty first logins, before and
   after a change, was the only way to say anything about it. When a fault
@@ -758,6 +811,29 @@ The rule is in ai-rules/on-a-sona-computer.md. This is how to do it.
   conversation it was closing, was ended before it was done, and the next
   one believed it. That failed only on a busy computer; running the test
   sixty times at once showed it.
+- The daily refresh failed on December 28 and 29, 2026, and not because
+  of the new versions: each time in some step of sona-vm-test or
+  sona-login-test that a slow computer upsets. What was behind it (and see
+  above, in this section, about Orca and a calculator opened from outside):
+  - Both ran at once on GitHub's small computer. That made them slow, and
+    when one failed Nix ended the other, which then had lost a try too.
+    They run one after the other now, each with two tries of its own.
+  - "pkill -x" and "pgrep -x" know only the first 15 letters of a name.
+    "pkill -x gnome-calculator" (16) closes nothing, and "pgrep -x" of it
+    then says that it is gone. Use -f '^([^ ]*/)?[.]?NAME': a program
+    started from a shell may have no folder before its name.
+  - Control+Alt+F2 does nothing until systemd-logind has made the text
+    consoles. Press until fgconsole says 2, not for a number of seconds.
+  - The kernel writes on a text console too. What is typed there may not
+    stand right after "login:".
+  - parecord keeps two seconds back, and loses them when it is stopped: a
+    short sound just before the end is not in the recording. Ask for
+    --latency-msec=100.
+  To see such a fault here, make the machine as slow as GitHub's: run the
+  test's driver (nix build .#sona-login-test.driver) with a short
+  --test-script, in folders of its own, under
+  systemd-run --user --scope -p CPUQuota=45%. The old test failed at once,
+  the mended one passed.
 - A busy disk makes a program slower than a busy processor does. Codex
   writes through to the disk 45 times before its first answer, and while an
   install disc was packed on the same computer, a minute was not enough:
@@ -1178,6 +1254,26 @@ a virtual machine.
     for the fault of another. Try the ones that were put back once more
     at the end, and prove the version Sona has before the new one is
     blamed.
+- A program from a newer NixOS works on an older one, because it brings
+  all its own parts. A part does not work inside a program made for
+  another system: sound plugins, themes and input methods must come from
+  the same NixOS as the program that loads them. So a program with such
+  folders (PLUGINS in tools/newest-programs.py) stays on Sona's own.
+- What is in a ready-built program can be asked without fetching it:
+  https://cache.nixos.org/HASH.ls lists its files, in an instant. That a
+  recipe exists does not mean that NixOS could build it: of 3,321 newer
+  programs, 137 were not there.
+- Programs of one release share their parts; each further release costs a
+  computer 45 MB, more time at every change, and 1 to 2 GB. So everything
+  on the list moves to the newest release together, and only what has a
+  fault there stays behind.
+- "nix build --dry-run" ends with 0 also when Nix has no recipe for what it
+  was asked: it only says "don't know how to build these paths". Asked in
+  an empty store (--store local?root=FOLDER), it never has one until
+  "nix copy --derivation" put it there. So a check that counted what a
+  computer would have to build found 0 every time, and its test, with a
+  stand-in for the count, was content. Try such a check once for real, on
+  something where the answer must not be 0.
 - "nix build -f FILE" of a set with lists in it, or with store paths as
   names, builds nothing and still ends with 0. Look for the results, or
   build the .drv files by name ("nix build /nix/store/X.drv^*").
@@ -1450,6 +1546,13 @@ a virtual machine.
   test had a real switch, so nobody saw it. checks/app-updates-vm-test.py
   has one now: a specialisation is a second system version that is there
   from the start, and its switch-to-configuration is the real one.
+- A switch to a new system also stops and starts the changed services of
+  everyone who is logged in (user units), not only the system's. A new
+  PipeWire, accessibility bus or speech-dispatcher would so go away under
+  the screen reader. They say restartIfChanged = false (sona.nix), and so
+  must every new service that someone hears or reads with. "Linda is a
+  program of the session, so an update doesn't touch her" was wrong: look
+  at what she needs, too.
 - A program that has shown a window is known to the accessibility bus from
   then on. If it then only sleeps, it no longer answers there, and a
   screen reader that asks it something waits. "Disabling unresponsive app"
@@ -1867,12 +1970,6 @@ a virtual machine.
   desktop it opens folders without covering sona-desktop's list. The
   menu's Places and the folder handler pass --no-desktop as well. The
   vm-test and the desktop keys test check that no desktop_window appears.
-- I38's setup (i38.sh), at a first log in to i3, finds the first screen
-  reader on the computer (Cthulhu or Orca) and writes a startup entry for
-  it into ~/.config/autostart with dex -c. Every desktop reads that
-  folder, so Orca then started beside Linda everywhere. sona-i3-session
-  takes that entry away again (checks/i3-session-test.py); the screen
-  reader is sona-reader's to start.
 - MATE, when it is chosen: its media-keys "power" key is Control+Alt+Delete
   and opens a shut down question that powers off by itself after 60
   seconds (Sona sets it to nothing); MATE ignores Logout while it is
@@ -2029,6 +2126,44 @@ a virtual machine.
 - Of all water coolings that Linux knows, only the Leakshield by Aqua
   Computer tells how full its tank is. Its driver shows that among the fans,
   beside the pressure and the flow ("Reservoir Filled [ml]").
+- Programs made with Electron or Chromium choose where to keep their secrets
+  by the name of the desktop. Claude Desktop does not know "Sona", so it kept
+  them unlocked although the keyring was there, and said so only in its own
+  log ("session will not persist; app secrets fall back to plaintext"). With
+  --password-store=gnome-libsecret it uses the keyring (claude-desktop.nix).
+  Look into the log of such a program before you offer it. Only Claude Desktop
+  was tried.
+- Such a program puts what is in its window on the accessibility bus once
+  somebody asks for more than names. A small test program that never did found
+  only the title of Claude Desktop's window, and its text was already written
+  down as "not readable". Linda read all of it. Judge a window with the real
+  screen reader, in a hidden virtual machine.
+- A program that needs the internet often shows a page of its own without it
+  ("Couldn't connect to Claude"). Then a build, which has no internet, can
+  still test its window, its menu and its keyring with Linda
+  (checks/claude-desktop-test.py).
+- Links that open a program (claude://, and what a web browser hands over
+  after signing in) go through "gio open" on the Sona desktop, because
+  sona-session answers to the name org.gnome.SessionManager. GIO knows only
+  what is in a mimeinfo.cache. "xdg-mime query default" also reads the menu
+  entries themselves, so it said yes while every link was refused ("The
+  specified location is not supported", in the journal). Programs of the
+  system are in the list. One that is installed another way, such as with
+  "nix profile", needs update-desktop-database for the folder of its menu
+  entry, and the whole path of its program in the Exec line. GIO leaves out
+  an entry whose program is not on the PATH of the one who asks, and Claude
+  Desktop gives the web browser it opens a short PATH: the folders of the
+  system, not the person's own profile. From the menu all was well. Ask with
+  the PATH of that browser: "gio mime x-scheme-handler/NAME".
+- Test such a way back from its real beginning: press the button in the app,
+  let the app open the browser, and follow the link from there. Two shorter
+  tests passed (a link on a bare hidden display, and a browser that was
+  started on its own), and the person was told it should work when it did not.
+- A page in Brave may open another program once. After that it waits for a
+  real key or click in the page. Linda's Enter in reading mode presses a
+  button without one, so the second time nothing happens, and nothing is
+  said. Tab and Shift+Tab first, or typing mode, and the question comes
+  again.
 
 ## 12. Working with other AI helpers
 

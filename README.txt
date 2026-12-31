@@ -109,7 +109,10 @@ What you get
   Claude Code Window; each needs a paid key or account of its own; not
   installed unless added: Sona Manager, All Software, Made by the Sona
   team, or sona add gemini-cli, sona add gpt-window, sona add
-  grok-window; see below), Retro voices (Devin Prater's
+  grok-window; see below), Claude Desktop (Anthropic's own app for
+  Claude, a beta; not installed unless added: Sona Manager, All Software,
+  Programming, or sona add claude-desktop; see "Claude Desktop" below),
+  Retro voices (Devin Prater's
   Retro TTS Pack: SAM, Atari ST, BeSTspeech, TruVoice, Microsoft Sam,
   Mike, Mary, David, Zira and Mark, and Apple's Tiger, Leopard and Lion
   voices, for Linda's Speech Dispatcher choice, Orca and Fenrir; about
@@ -167,29 +170,20 @@ What you get
   inside Sona MUD for its keyboard shortcuts), an audio game by
   Josh (Open World, also under Games), Space Battles
   (an audio space combat game in 3D sound, played with a controller or
-  the keyboard, under Games; F1 in the game says its keys), two
-  programs by Carol (Purple Desserts, three games for all ages, under Games; Story Shelf,
-  to write, read aloud and publish stories, poems and novels, under
-  Office; see
-  Carol's repositories at https://github.com/sona-groop), VLC, Wine (Windows
+  the keyboard, under Games; F1 in the game says its keys), VLC, Wine (Windows
   programs talk with Linda), Steam, Syncthing, MATE Terminal and Terminator, the Onboard on-screen
   keyboard, the AI coding helpers Claude Code and Codex for the terminal,
   which read their replies aloud, CodeRabbit's code reviewer, and many command line tools (git,
-  yt-dlp, sox, wormhole and more), and Magic Wormhole, Storm Dragon's window for
-  sending a file to someone with a short code (from his I38 project).
-- More of Storm Dragon's programs from I38: Notes, Password Manager,
-  Reminders, AI Assistant, Create Desktop Shortcut and Record Sound as
-  Video (see "Storm Dragon's programs from I38" below).
-- From Storm Dragon's I38 too: Clipboard History (Super+V) and Game
-  Controller Battery (see "Storm Dragon's programs from I38" below).
-- From Storm Dragon's I38 too: Read Screen Text, on Super+O (see "Storm
-  Dragon's programs from I38" below).
+  yt-dlp, sox, wormhole and more), and Magic Wormhole, Storm Dragon's window
+  for sending a file to someone with a short code (see "Magic Wormhole"
+  below).
 - Programs made by members of the Sona team, which come with Sona and can
   be removed if you don't want them (see "Programs made by the Sona
   team" under Sona Manager): by Josh, Sona Media Center, Talking Maps,
   Sona Jukebox, Open World and the Talking Clock's sound
-  packs; by Carol Weeks, Sona Bluetooth Pairing, Story
-  Shelf and Purple Desserts; by Jessy M, Sona Fan.
+  packs; by Carol Weeks, Sona Bluetooth Pairing; by Jessy M, Sona Fan.
+  Carol and Josh's other programs, such as Story Shelf, Purple Desserts
+  and Sona Arcade, are in Sona Community (see "Community programs").
 - Automatic login, so Linda can start talking straight away. If you turn
   it off, a login screen that talks by itself asks for your password (see
   "Logging in").
@@ -214,7 +208,7 @@ and the child cannot quit to the normal desktop. It is made for the
 touchpad and touchscreen.
 
 The tiles Sona ships with are Learn and Play (GCompris), Draw (Tux Paint),
-Stickers (KTuberling), Memory Match (Carol's Purple Desserts) and Music (a
+Stickers (KTuberling) and Music (a
 simple offline player for songs in the child's Music folder).
 
 To choose a child's tiles: Sona Manager, Family, select the child, then
@@ -262,54 +256,19 @@ folder: nix build .#sona-kids-iso); a Family account in Sona Manager
 does the same on any Sona computer.
 
 
-Storm Dragon's programs from I38
---------------------------------
+Magic Wormhole
+--------------
 
-Storm Dragon makes I38, the accessible setup of the i3 desktop for
-Stormux (https://git.stormux.org/storm/I38, GPL 3; Sona builds it from its
-copy, github.com/sona-linux/I38). Sona has some of its
-programs for everyone, whatever the desktop, in the Main Menu. They are
-his, as they are in I38, and get newer with it.
+Magic Wormhole, in the Main Menu, sends a file or a folder to someone, or
+receives one, with a short code. Send asks for the file and then shows the
+code to give the other person; Copy Code puts it on the clipboard. Receive
+asks for their code and saves the file in your Downloads folder, or the
+folder you choose in the Settings tab. The other person needs a program for
+magic-wormhole too, on any system. In a terminal: wormhole send and the
+file's name, or wormhole receive.
 
-- Magic Wormhole: send a file to someone, or receive one, with a short
-  code.
-- Notes: short notes, kept in .config/stormux/I38 in your home folder.
-- Password Manager: your passwords in pass, the standard Unix password
-  store (.password-store in your home folder), locked with your own
-  GnuPG key. If you have no key yet: Sona Manager, Sign-in and Security,
-  "Make a key for Password Manager". Type your name, your email address
-  and a passphrase twice; it makes the key and sets Password Manager to
-  use it, so Password Manager opens straight to your passwords. (With a
-  key of your own already, Password Manager asks for it the first time:
-  its email address or ID.) Copy password puts it on the clipboard for 45
-  seconds. A window asks for the key's passphrase when it is needed. Keep
-  the passphrase safe: without it the passwords can't be read.
-- Reminders: reminders for one day and time, or every day, week or
-  month, kept in the file .reminders in your home folder (for the remind
-  program). When one is due it comes as a notification, which Sona says
-  aloud. What tells you starts at login when you have reminders; Sona
-  Manager, Startup, "Reminders" switches it off.
-- AI Assistant: ask Claude Code, Codex or Ollama (a local AI on your own
-  computer) a question, or about the screen, a picture or a file. It
-  uses your own sign-in to Claude Code or Codex (sign in once with the
-  Sign in button of the Claude Code Window or the Codex Window); Sona has
-  no account of its own for it.
-  Choose which in its Settings tab.
-- Create Desktop Shortcut: a shortcut on the Desktop (Super+D) to a web
-  page, a file, a folder, a program or a Windows program in Wine.
-- Record Sound as Video: start it from the menu and, after a count of
-  three, it records what the computer plays together with your
-  microphone. Start it again to stop: it makes a video of the sound,
-  with Stormux pictures, in your Videos folder, for sites such as
-  YouTube.
-- Clipboard History: Super+V (see "Keys worth knowing").
-- Game Controller Battery: says the battery of a PlayStation controller
-  (DualShock 4 or DualSense), over USB or Bluetooth. To hear it by
-  itself every ten minutes when it has changed, and when it is low or
-  full, switch on "Game Controller Battery" in Sona Manager, Startup; it
-  is off until then, and says nothing while no controller is connected.
-- Read Screen Text: Super+O and Super+Shift+O (see "Keys worth
-  knowing").
+The window is Storm Dragon's, from I38, the accessible setup of the i3
+desktop for Stormux (https://git.stormux.org/storm/I38, GPL 3 or later).
 
 Keys worth knowing
 ------------------
@@ -356,23 +315,6 @@ These work anywhere on the desktop.
   it on when you log in. On MATE, Super+Alt+M starts it, and its other
   keys work from then on; on KDE (Wayland) it does not work. It can be
   removed in Sona Manager, Installed Programs; its keys go with it.
-- Super+V: Clipboard History, as on Windows: the last 50 things you
-  copied. Up and Down go through them, Enter puts the one you are on
-  back on the clipboard, to paste with Control+V (1 to 9 and 0 do it
-  for the first ten), and typing searches.
-  It keeps what you copy only once it has started: Super+V starts it,
-  and Sona Manager, Startup, "Clipboard History" starts it at every log
-  in. It is off until then, because what you copy (a password too) is
-  kept in .local/share/i38-clipboard in your home folder. It is Storm
-  Dragon's, from his I38 project (see "Storm Dragon's programs from
-  I38").
-- Super+O: Read Screen Text. It takes a picture of the window you are
-  in, finds the words in it (OCR, English) and says them; Super+Shift+O
-  does the whole screen. The words go on the clipboard too, to paste
-  into a text editor. It is for what the screen reader can't read: a
-  picture, a game, a program that tells Linda nothing. It is Storm
-  Dragon's, from his I38 project (see "Storm Dragon's programs from
-  I38"), and in the Main Menu as Read Screen Text (the whole screen).
 - Super+B: the System Tray, once it is installed (Sona Manager, All
   Software, Made by the Sona team, System Tray, or "sona add system-tray"). The programs that keep running in the
   background after their window is closed (Zoom Workplace, Discord,
@@ -800,14 +742,31 @@ from Sona's boot menu: save the key first, or turn BitLocker off.
 Sona opens Windows' drives (NTFS) and exFAT USB sticks, in Files and in
 the terminal. To check, repair or format one: Sona Manager, Disk Space,
 "Drives: use, check, repair or format". The same window opens a drive
-inside the computer at every start ("Use this drive as it is"). If Windows' drive opens read only, or can't be opened,
-Windows didn't fully shut down (Fast Startup or hibernation). Start
+inside the computer at every start ("Use this drive as it is"). If Windows' drive or an NTFS stick
+can be read but not changed, Windows did not close it: a stick was pulled
+out, or Windows didn't fully shut down (Fast Startup or hibernation). Sona
+says so when you plug it in. For a stick, Repair in the same window. For
+Windows' own drive: start
 Windows and shut it down while holding Shift, or turn Fast Startup off
 for good: Control Panel, Power Options, "Choose what the power buttons
 do", "Change settings that are currently unavailable", then clear "Turn
 on fast startup". Never force such a drive open for writing: Windows
 can lose files. Opening Windows' own drive inside the computer asks for
 your password; that is normal.
+
+Files opens drives of other systems too:
+- From Macs: APFS (Macs since 2017) can be read, not written. So can Mac
+  OS Extended (HFS+) as a Mac makes it; without its journal it can be
+  written too. An APFS drive that the Mac locked with a password (FileVault)
+  can't be opened.
+- From Linux: ext2, ext3, ext4, Btrfs, XFS, F2FS, bcachefs, JFS and NILFS2.
+- From cameras, discs and others: FAT32, UDF, ISO 9660, SquashFS, EROFS and
+  Minix.
+- Locked with a password: BitLocker (Windows) and LUKS (Linux). A window
+  asks for the password. For BitLocker the recovery key works there too.
+- LVM storage opens after your password, as drives inside the computer do.
+ZFS drives and RAID storage from a server or a NAS do not open by
+themselves. With Secure Boot on, APFS and bcachefs do not open.
 
 
 Secure Boot
@@ -1148,33 +1107,22 @@ Sona has a desktop of its own. It used to run inside the MATE desktop;
 what you chose there (the look, the sounds, keyboard, mouse and power
 settings, keys you made) was carried over.
 
-MATE is still installed, as a second choice, and i3 with I38 (Stormux's
-accessible setup for the i3 window manager), KDE Plasma and LinDeck
+MATE is still installed, as a second choice, and KDE Plasma and LinDeck
 Classic can be installed too. Sona Manager's Desktops category (in the
-System group) lists the five, says which are installed, and chooses which one starts
+System group) lists the four, says which are installed, and chooses which one starts
 when you log in. Install the selected desktop and Remove the selected
 desktop rebuild Sona with only the desktops you keep (any one can go,
 even the Sona desktop, as long as one stays; Sona Kids accounts keep the
-Sona desktop). The Sona desktop, MATE or i3 is your own account's
-choice, from your next log in. In i3, Alt+F1 opens I38's menu and
-Alt+Escape its launcher keys; its guide opens at your first log in and
-with Alt+Shift+F1, and its settings are made for you then and are yours
-from then on (in .config/i3 in your home folder). KDE is chosen for the whole computer, because it
+Sona desktop). The Sona desktop, MATE or LinDeck Classic is your own account's
+choice, from your next log in. KDE is chosen for the whole computer, because it
 runs on Wayland and the login screen starts it in another way. In KDE,
 Linda reads through its key service, and KDE's own keys and menu take
 the place of Sona's. In a terminal: sona desktop, sona desktop mate,
-sona desktop sona, sona desktop i3, sona desktop kde, sona desktop add
+sona desktop sona, sona desktop kde, sona desktop add
 kde, sona desktop remove mate. In MATE, Sona's keys are MATE keyboard shortcuts, a tap of the
 Super key opens MATE's menu, and USB drives are said aloud. Your
 settings in each desktop are kept apart. The login screen's list of
 sessions has "Sona desktop" and "MATE" too.
-
-I38's setup, at your first log in to i3, writes a
-startup entry for the first screen reader it finds (Orca, if it is
-installed) into .config/autostart in your home folder, which every
-desktop reads, so Orca would talk over Linda. Sona takes that entry away
-again at once: the screen reader is the one you chose
-(Control+Alt+Shift+S switches).
 
 - The Desktop (Super+D) is one plain list of what is in your Desktop
   folder, with your home folder and the trash at the top. Enter opens
@@ -1202,7 +1150,7 @@ again at once: the screen reader is the one you chose
   longer opens a window by itself. Before you unplug it, press the Menu
   key on it on the Desktop and choose Safely remove; Sona says when it
   can be unplugged. Sticks and drives formatted on Windows (NTFS, exFAT,
-  FAT32) work too.
+  FAT32) or on a Mac (to read) work too.
 - There is no panel. The time: Control+Alt+K. Sound, network, Bluetooth
   and the battery: Sona Manager. Open windows: Alt+Tab (hold Alt, and
   each Tab reads the next window).
@@ -1423,6 +1371,44 @@ pages. It uses Claude Code's sign-in, so it comes with your Claude plan
 and costs nothing more; the first time, Sign in (Alt+I) opens Claude's
 sign-in page in your web browser, as in the Claude Code Window. Its chats are kept apart from the Claude Code Window's
 conversations. F1 in the window reads its keys.
+
+
+Claude Desktop
+--------------
+
+Claude Desktop is Anthropic's own app for Claude, with Chat and Claude
+Code in one window. Sona has Claude Chat and the Claude Code Window
+already, and those two are made for screen readers. Claude Desktop is not,
+and it is a beta. So it is only there if you add it: Sona Manager, All
+Software, Programming, Claude Desktop, or type sona add claude-desktop. It
+is then in the menu under Programming as Claude, or type claude-desktop.
+
+- Signing in: Get started, then Continue with email or Continue with
+  Google. Google's page opens in your web browser. When you are done there,
+  the browser asks "Open Claude?". That question starts on Cancel, so press
+  Tab for Open Claude, and then Enter. The app comes to the front by itself.
+  If the button Open Claude in the page does nothing, press Tab, Shift+Tab
+  and then Enter on it: after the first time, the browser waits for a real
+  key in the page. If you still don't get back to the app, use Continue with
+  email.
+- Its window reads like a web page: Linda+Space switches between reading
+  and typing, and H, B and F go to the next heading, button and field.
+- F10 opens its menu, Control+comma its settings (once you are signed in).
+- Closing the window doesn't end the app. It stays ready in the
+  background, and Claude in the menu brings it back. Control+Q ends it.
+- Cowork, the part that runs long tasks in a virtual machine, doesn't work
+  in it on Sona.
+- It doesn't update itself. Newer versions come with Sona's app updates.
+  A new one runs once you quit the app with Control+Q and open it again.
+- To take it off: Sona Manager, Installed Programs, or sona remove
+  claude-desktop. Its settings stay in the folder .config/Claude in your
+  home folder.
+
+In December 2026 every Sona computer had this app for two days. It was
+taken out, because it was unstable with a screen reader. What can be added
+now is a newer version. It was tried with Linda up to the sign-in page.
+If something in it does not work for you, please tell us: Sona Manager,
+Feedback.
 
 The Codex Window
 ----------------
@@ -1715,6 +1701,9 @@ Menu under Sound and Video. F1 in it lists every key; the main ones:
 - Crossfade (Media menu, or the Show Queue page): off, or 2 to 10
   seconds of each song fading into the next, for music only. Books,
   podcasts, films, CDs and the radio never overlap.
+- Audiobooks (Alt+A) lists the books in the Audiobooks folder in your home
+  folder, and each one carries on from where you stopped. "Sort your books
+  by", the last thing on the page, puts them in order of title or author.
 - SiriusXM needs your own subscription; type your SiriusXM email address
   and password on its page. It uses the same way in as SiriusXM's own
   web player, so it may stop working for a while when SiriusXM changes
@@ -2942,6 +2931,43 @@ Several tracks at once, punch, loop recording and takes
 - Shift+W says what is armed and how the next recording goes.
 
 
+Sona Broadcast Center: run a radio show
+---------------------------------------
+
+Sona Broadcast Center runs a live radio show with the keyboard. It is a
+first version: try it before you count on it for a real show. Optional:
+Sona Manager, All Software, Made by the Sona team, Sona Broadcast Center
+(or sona add sona-broadcast-center). Then open it from the Main Menu,
+Sound and Video, or with sona-broadcast.
+
+- Control+N adds songs to the running order. You can also copy songs,
+  folders and playlists in Files and paste them there with Control+V.
+- Space starts the first song, and the others follow by themselves.
+- Control+M opens and closes your microphone. The music is lower while
+  it is open. A rising tone means open, a falling one closed.
+- Control+K puts a talk break after the selected song. The show stops
+  there and waits; Space starts the next song.
+- Control+Shift+T is a whole talk break on one key: the music goes and
+  your microphone opens. The same key closes it and starts the next song.
+- F1 to F12, and the same with Control, play jingles.
+- Two short beeps, which only you hear, come 10 seconds before a song
+  ends. Settings (Control+Comma) change that, from never to 2 minutes.
+- Control+B goes on air, and off again. The first time it asks for the
+  address and password of your station, an Icecast server. If the
+  connection drops, it connects again by itself and says so.
+- Control+Shift+B opens the list of your stations. Control+N adds one,
+  Enter changes it, Delete removes it, and Space says whether it is
+  used. The show goes to all that are used, at the same time. The
+  passwords are kept in a file only you can read; "Show the password",
+  where you change a station, shows one.
+- Control+H lists every key.
+
+The show goes on when the window is closed. Listeners never hear your
+screen reader, but with speakers your open microphone would pick it up:
+wear headphones. Shoutcast servers, recording a show and callers are not
+in it yet.
+
+
 Radio shows with Virtual Cables
 -------------------------------
 
@@ -2976,25 +3002,6 @@ Callers together; send this one to Icecast. TeamTalk hears Show Output,
 so callers never hear themselves come back. If TeamTalk is running, it
 is moved there for you; you can also choose a program to play into Show.
 Use headphones: speakers would let your microphone pick up the callers.
-
-
-Station: radio broadcasting
----------------------------
-
-Station is an optional program for people who broadcast: live radio
-shows from the terminal, made for screen readers. It has a playlist, a
-music library, carts (jingles on the function keys), a link that puts
-TeamTalk callers on the air without them hearing themselves back,
-recording in several formats, and streaming to an AzuraCast or Icecast
-server with song titles.
-
-It is not installed by default. To add it: Sona Manager, All
-Software, Made by the Sona team, Station. Or in a terminal: sona add
-sona-station. It then appears in the menu under Sound and Video. It is a
-text-screen program, so the menu opens it in a text window of its own;
-nothing has to be typed to start it. Press h inside it for every key,
-one per line, and capital Q to quit. Its guide is
-/run/current-system/sw/share/doc/station/README.txt.
 
 
 SonoBus: playing music and talking together
@@ -3458,7 +3465,7 @@ shortcuts for those same buttons.
   saved network (or Delete) forgets one. Also turns Wi-Fi on or off.
 - Main Menu: the Sona Main Menu's style, and how its Programs are shown.
 - Desktops: which desktops this computer has (the Sona desktop, MATE,
-  i3 with I38, KDE Plasma, LinDeck Classic), and which starts when you log in. Enter (or Use the
+  KDE Plasma, LinDeck Classic), and which starts when you log in. Enter (or Use the
   selected desktop) chooses one; it starts the next time you log in.
   Install the selected desktop and Remove the selected desktop (or
   Delete) rebuild Sona with only the desktops you keep. In a terminal:
@@ -3617,13 +3624,13 @@ shortcuts for those same buttons.
   weekly versions that follow keep this newer Sona until one is newer
   than it. In a terminal: sona update early.
   "Update apps now" updates only the apps: Sona's own programs, the
-  team's (Sona Studio, Sona Media Center, Postroom, Carol's and Josh's
-  programs and the rest), and Brave, Claude Code, Codex, Antigravity,
-  TeamTalk, BrailleBlaster, RS Games and the online games, to the newest
-  versions that passed Sona's checks, without the rest of Sona. An app
-  that is open is left alone and updated after you close it. (Brave and
-  the AI helpers Claude Code, Codex and Antigravity are not waited for:
-  the new one runs the next time you start it.) One that can't be
+  team's (Sona Studio, Sona Media Center, Postroom, Open World
+  and the rest), and Brave, Claude Code, Claude Desktop, Codex,
+  Antigravity, TeamTalk, BrailleBlaster, RS Games and the online games, to
+  the newest versions that passed Sona's checks, without the rest of Sona.
+  An app that is open is left alone and updated after you close it. (Brave
+  and the AI helpers Claude Code, Claude Desktop, Codex and Antigravity are
+  not waited for: the new one runs the next time you start it.) One that can't be
   updated on this computer keeps the version it has, and is tried again
   two days later.
   Your programs from Flathub are updated with them, and with every
@@ -3658,8 +3665,29 @@ shortcuts for those same buttons.
 Installing, updating and undoing ask for your password and can take a
 few minutes. A message tells you when they are done.
 
-When you log in, Sona checks for updates once a day. If there are any, a
-window asks whether to update now. Choose Update now, or Not now to be
+Automatic updates
+-----------------
+
+Sona updates itself every night at 3:30: NixOS, Linda, the desktop and Sona
+Manager. If the computer is off then, it does so the next time it is on. On
+weekly updates there is something new once a week, on daily updates most
+nights. You need not do anything, and it asks for no password.
+
+It never stops the Linda you are listening to, nor your sound, your braille
+display or what reads the windows. A new Linda starts the next time you log
+in, and a notification says so, not before 8 in the morning.
+
+It leaves the computer alone while the connection is paid for by the amount
+(such as a phone's), and while the computer runs an older version that you
+chose in the boot menu. If you undo an update, that version does not come
+again by itself; the next newer one does.
+
+To turn it off or on: Sona Manager, Services, Automatic updates. If you
+turned it off before December 30, 2026, it stays off.
+
+When you log in, Sona checks for updates once a day. While automatic
+updates are on and work, a notification only says that there are some. If
+they are off, or none has worked for three days, a window asks whether to update now. Choose Update now, or Not now to be
 asked again tomorrow. To check yourself: Check for Updates in Sona
 Manager's Actions menu, or sona check in a terminal.
 
@@ -3793,9 +3821,6 @@ Installed Programs, such as linda or yaru):
   questions again, and a screen reader may not always reach them. Your
   Phone on This Computer goes with it; in Sona Manager's Bluetooth page,
   its button offers to put it back.
-- storyshelf and purple-desserts:
-  Carol's programs. While a Sona Kids account shows Memory Match, Purple
-  Desserts stays installed for it, even if it was removed.
 - sona-fan: Sona Fan, by Jessy M. While it is removed, the computer alone
   decides how fast its fan turns, and nobody warns when the water of a
   water cooling gets low.
@@ -3894,6 +3919,9 @@ own page on GitHub says how to get it there.
   copies, Control+S saves, Control+Space chooses several, F2 says it
   again, Control+F searches the chat. The menu has reactions, quotes,
   translation, voice messages as text, pinning and more.
+- Alt+R reads the words in a picture: a photo, a picture sent as a file
+  or a still sticker. They open in a window. It reads English, on this
+  computer, and sends the picture nowhere.
 - In the message box: Enter sends, Shift+Enter starts a new line,
   Control+R records a voice message and sends it, Control+O sends files,
   Alt+Shift+A has everything you can send. After @, a colon or a slash
@@ -4053,8 +4081,9 @@ press Enter or Space; it asks before changing anything.
 - Docker: containers. Off.
 - File sharing: the Shared folder in your home folder can be read by
   Windows and Mac computers on your network, without a password. Off.
-- Automatic updates: update every night at 3:30 by itself. If the computer
-  is off then, or has no internet, it updates as soon as it can. Off.
+- Automatic updates: update Sona, NixOS and Linda every night at 3:30 by
+  itself. If the computer is off then, or has no internet, it updates as
+  soon as it can. On. More about it under "Automatic updates" above.
 - iPhone screen mirroring: an iPhone can show its screen and play its
   sound here (AirPlay), from Your phone on this computer. It announces
   this computer on your home network and opens the ports AirPlay uses
@@ -4423,8 +4452,9 @@ Apps update every day, apart from the rest. The apps are Sona's own
 programs and the team's, each in a repository of its own (Sona Studio,
 Sona Media Center, Postroom, Virtual Cables and the others, and the team
 programs in Sona Manager's catalog), and the programs from others whose
-versions Sona keeps itself (Brave, Claude Code, Codex, Antigravity,
-TeamTalk, BrailleBlaster, RS Games, Freight Fate and the online games).
+versions Sona keeps itself (Brave, Claude Code, Claude Desktop, Codex,
+Antigravity, TeamTalk, BrailleBlaster, RS Games, Freight Fate and the
+online games).
 Everything else is the core: NixOS, Linda, the desktop and Sona Manager
 itself, which comes weekly or daily as chosen above. Every day, after
 main passed Sona's checks, a job on GitHub builds and starts each new
@@ -4440,6 +4470,25 @@ Each app update is a change in Recent Changes, so Undo, sona revert and
 the boot menu's older versions take it back like any other. While the
 computer runs an older version from the boot menu, the apps stay as they
 are too.
+
+The programs you add yourself (All Software, or sona add NAME) come in
+their newest version. The core stands on a release of NixOS, and a release
+gets few new versions of programs until the next one, half a year later.
+So when NixOS's newest branch has a newer version of a program you added,
+your computer takes that one, and everything else stays on the release.
+Sona has a list of these programs, made new every day. On it are only
+programs that NixOS has ready-built, so your computer never has to build
+one, and nothing that Sona itself is made of. On a computer with the KDE
+desktop, KDE's programs stay with the release, as the desktop does. Of the
+programs that Sona Manager recommends, each new version is started once
+before it goes on the list. New versions come with Sona's updates, weekly
+or daily, as chosen above. This costs some room: the first of these
+programs brings newer parts of the system for itself, 300 to 550 MB more
+to download and 1 to 2 GB on the disk, and the others share them. To have
+the release's versions instead: Sona Manager, Settings, search for newest,
+or sona.newestPrograms = false; in configuration.nix. A program may then
+go back to an older version. Programs that you write into
+configuration.nix by hand always come from the release.
 
 The programs from Flathub are not in the system at all. Each person's are
 in their own home folder (~/.local/share/flatpak), where Flatpak installs
@@ -4629,9 +4678,9 @@ copy, a mirror, that is brought up to date from the original
 own licence, and the original is where it is made:
 - Linda, the screen reader, by its developers: github.com/getlinda/linda
   (Sona's copy: github.com/sona-linux/linda).
-- Cthulhu, Fenrir and I38, by Storm Dragon: git.stormux.org/storm/cthulhu,
-  git.stormux.org/storm/fenrir and git.stormux.org/storm/I38 (copies:
-  sona-linux/cthulhu, sona-linux/fenrir and sona-linux/I38).
+- Cthulhu and Fenrir, by Storm Dragon: git.stormux.org/storm/cthulhu and
+  git.stormux.org/storm/fenrir (copies: sona-linux/cthulhu and
+  sona-linux/fenrir).
 - DECtalk: github.com/dectalk/dectalk (copy: sona-linux/dectalk).
 - DECtalk PC card emulation, by Brandon Hennis: github.com/kc0usm-collab/dtpc1
   (copy: sona-linux/dtpc1). Its DECtalk ROMs and software are DIGITAL's,

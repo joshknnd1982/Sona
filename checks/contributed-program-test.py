@@ -221,7 +221,7 @@ cases = [
     ("a missing version", but(version=None), '"version" is missing'),
     ("a repo that is a link", but(repo="https://github.com/someone/x"), '"repo" must be'),
     ("an unknown field", but(postInstall="rm -rf /"), '"postInstall" is not a field'),
-    ("a command of another program", but(commands=["sona-arcade"]), "already belongs to"),
+    ("a command of another program", but(commands=["fun-with-language"]), "already belongs to"),
     ("commands that are not a list", but(commands="talking-dice"), '"commands" must be a list'),
 ]
 for what, entry, words in cases:
@@ -245,7 +245,7 @@ check("a new program with fromCommunity goes to a maintainer, not back to its au
       code == 1 and "a maintainer must review this" in text.splitlines()[0]
       and "is not a field" not in text)
 
-code, text = scenario(add(pid="spell-buddy"), offline=True)
+code, text = scenario(add(pid="fun-with-language"), offline=True)
 check("caught: changing an existing program to another repository needs a maintainer",
       code == 1 and "Moving a program to another repository needs a maintainer" in text
       and "a maintainer must review this" in text.splitlines()[0])
@@ -280,13 +280,13 @@ for line, ok in ((f'hash = "{SRI}";', False), (f'sha256 = "{NIX32}";', False), (
           (code == 0) == ok and ("downloads something besides" in text) != ok)
 
 def update(cat):
-    cat["spell-buddy"]["rev"] = "f" * 40
-    cat["spell-buddy"]["hash"] = "sha256-" + "B" * 43 + "="
+    cat["fun-with-language"]["rev"] = "f" * 40
+    cat["fun-with-language"]["hash"] = "sha256-" + "B" * 43 + "="
 code, text = scenario(update, offline=True)
 check("an update with a new rev and hash passes the entry check", code == 0)
 
 def take_down(cat):
-    del cat["spell-buddy"]
+    del cat["fun-with-language"]
 code, text = scenario(take_down, offline=True)
 check("taking a program down is allowed, and said", code == 0 and "is taken out of Sona" in text)
 

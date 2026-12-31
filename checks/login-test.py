@@ -307,17 +307,31 @@ with subtest("At the start of the computer, someone who goes to a text console s
                     "loginctl enable-linger sona")
     machine.shutdown()
     machine.start()
-    # Pressed again and again from the start of the boot, as a person might.
+    # Pressed again and again from the start of the boot, as a person might,
+    # until the console is there. The keys do nothing before systemd-logind
+    # has made the text consoles, and on a slow computer (GitHub's, December
+    # 28, 2026) that took longer than the 20 seconds this once pressed for.
+    # Never once the login screen starts: that must not be what helps.
     for _ in range(40):
         machine.send_key("ctrl-alt-f2")
         time.sleep(0.5)
+    for _ in range(240):
+        console, login = machine.succeed(
+            "fgconsole; systemctl show -P ActiveState display-manager.service").split()
+        if console == "2" or login != "inactive":
+            break
+        machine.send_key("ctrl-alt-f2")
+        time.sleep(0.5)
+    print(f"text console {console} is in front; the login screen's service is {login}")
     machine.wait_for_unit("display-manager.service", timeout=300)
     machine.sleep(10)
     assert machine.succeed("fgconsole").strip() == "2", "The login screen took the screen at the start."
     machine.fail("pgrep -u lightdm -f 'sona-login(-wrapped)? greeter'")
     machine.wait_until_tty_matches("2", "login:", timeout=60)
     machine.send_chars("early")
-    machine.wait_until_tty_matches("2", "login: *early", timeout=10)
+    # (The kernel writes there too while the computer starts, such as
+    # "input: fenrir forwarding event0", and that may come after "login:".)
+    machine.wait_until_tty_matches("2", r"login:[\s\S]*early\s*$", timeout=10)
     print(machine.succeed("journalctl -b -t sona-login --no-pager -o cat"))
     boot = capture("8-after-start.wav")
     machine.send_key("ctrl-alt-f1")

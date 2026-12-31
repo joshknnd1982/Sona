@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 # tools/publish-refresh.sh: puts one part of the daily version refresh into
 # main, and says on GitHub what was held back. Run by
-# .github/workflows/refresh-versions.yml after tools/refresh-programs.py.
+# .github/workflows/refresh-versions.yml after tools/refresh-programs.py,
+# and for the programs that people add after tools/newest-programs.py.
 #
-#     tools/publish-refresh.sh programs|core REPORT
+#     tools/publish-refresh.sh programs|core|added REPORT
 #     tools/publish-refresh.sh programs|core --noted
 #
-# REPORT is the folder tools/refresh-programs.py --report wrote.
+# REPORT is the folder that --report of those two wrote.
 #
 #   - If something moved: a pull request with it, merged at once. The new
 #     versions were proven before this runs. If GitHub will not merge it,
@@ -17,6 +18,11 @@
 #     what is held back is not the same as before. It is closed when nothing
 #     is held back any more. (Without it, a version could stay old for
 #     weeks and nobody would know.)
+#   - REPORT/alarm says "yes" when an email is due today (the workflow then
+#     fails, and GitHub sends one): what is held back is not the same as
+#     before, or it is Sona itself, NixOS, Linda or Home Manager, which
+#     bring everyone's security fixes and speech. A smaller program that
+#     waits for a person is told once, not every day; the issue stays open.
 #
 # --noted prints the programs that the open issue says don't pass their own
 # tests: tools/refresh-programs.py asks every day whether they do again.
@@ -27,7 +33,8 @@ part=${1:-} report=${2:-}
 case $part in
   programs) branch=refresh-programs title="Refresh programs" issue="Held back: newer versions of Sona's programs" ;;
   core) branch=refresh-system title="Refresh the system" issue="Held back: newer versions of Sona's core" ;;
-  *) echo "Use: tools/publish-refresh.sh programs|core REPORT|--noted" >&2; exit 2 ;;
+  added) branch=refresh-added title="Refresh the programs people add" issue="Held back: newer versions of programs people add" ;;
+  *) echo "Use: tools/publish-refresh.sh programs|core|added REPORT|--noted" >&2; exit 2 ;;
 esac
 label="versions held back"
 
@@ -60,7 +67,7 @@ if [ "$(cat "$report/changed")" = yes ]; then
   git config user.email "noreply@github.com"
   git checkout -q -B "$branch"
   git add flake.lock team-software/catalog.json program-versions.json claude-code.json open-world.json \
-    secure-boot/ubuntu.json
+    secure-boot/ubuntu.json newest-programs.json
   git commit -q -m "$title"
   git push -q --force origin "$branch"
   gh pr create --base main --head "$branch" --title "$title" --body-file "$report/body.md" ||
@@ -78,20 +85,25 @@ if [ "$(cat "$report/changed")" = yes ]; then
 fi
 
 open=$(issue_has number)
+alarm=no
 if [ -s "$report/held.md" ]; then
+  if grep -qE '^\*\*(Sona itself |(nixpkgs|linda|home-manager)\*\*)' "$report/held.md"; then alarm=yes; fi
   names() { grep -oE '^\*\*[^*]+\*\*' "$1" | sort -u || true; }
   if [ -n "$open" ]; then
     issue_has body > "$report/before.md"
     again gh issue edit "$open" --body-file "$report/held.md"
     if [ "$(names "$report/before.md")" != "$(names "$report/held.md")" ]; then
+      alarm=yes
       gh issue comment "$open" --body "What is held back has changed. The text above is today's."
     fi
   else
     gh label create "$label" --color FBCA04 \
       --description "A newer version did not work, so the older one stays" 2>/dev/null || true
+    alarm=yes
     gh issue create --title "$issue" --label "$label" --body-file "$report/held.md"
   fi
 elif [ -n "$open" ]; then
   again gh issue close "$open" --comment "Everything is at its newest version again."
 fi
+echo "$alarm" > "$report/alarm"
 [ "$merged" = yes ]

@@ -7,9 +7,157 @@ If you don't want something, it can be turned off or changed as each entry
 says.
 
 
+December 31, 2026
+-----------------
+
+- Fixed: Shift+F10 works in the Main Menu again. On a program, a setting or
+  a group it opens the menu of things you can do with it (Open, Rename,
+  Move, Hide and so on), as the Applications key does. It did nothing
+  before, in the menu and in its search list.
+- Sona Telegram reads the words in a picture. Go to a photo, a picture sent
+  as a file or a still sticker, and press Alt+R. The words open in a window,
+  where you can read them with the arrow keys. It reads English, on your own
+  computer: the picture is not sent anywhere. If you don't want it, don't
+  press the key: no picture is read by itself.
+- Sona Telegram also finds more: the tags in your Saved Messages, channels
+  like the one you are in, posts in public channels, and the messages that
+  people write to your channel.
+- Sona Broadcast Center, a new program to run a live radio show with the
+  keyboard, can now be installed. It has a running order of songs with
+  talk breaks between them, jingles on the function keys, and your
+  microphone on Control+M. Control+Shift+T is a whole talk break on one
+  key. Two beeps that only you hear come before a song ends. Control+B
+  goes on air with an Icecast station, or with several at the same time.
+  It is a first version, and more is coming. To install it: Sona Manager, All Software, Made by the Sona
+  team, Sona Broadcast Center, Install, or in a terminal: sona add
+  sona-broadcast-center. It is not installed unless you choose it. To
+  remove it: Sona Manager, Installed Programs, or sona remove
+  sona-broadcast-center. Every key is in its Help, Control+H, and in the
+  Sona Manual under "Sona Broadcast Center".
+
+
+December 30, 2026
+-----------------
+
+- Sona Media Center can sort your audiobooks by author. In Audiobooks
+  (Alt+A), the last thing on the page is a new choice, "Sort your books by":
+  Title, as before, or Author. From the list of categories, Shift+Tab goes
+  straight to it. By author, the books are in the order of the authors' last
+  names, and each line says who the book is by. The names come from the
+  books' own files. Books whose files name nobody are at the end of the list,
+  as "author unknown". Your choice is remembered, and the list stays as it
+  was until you make it. To go back: choose Title. Coming back to Audiobooks
+  is quicker too: with hundreds of books, Linda went silent for several
+  seconds each time.
+- Station, the old radio broadcasting program for the terminal, no longer
+  comes with Sona. If you had added it, this update takes it off your
+  computer. Its settings and recordings stay in your home folder. To do a
+  radio show: search the Sona Manual for "Radio shows with Virtual
+  Cables".
+- Sona now updates itself, and so everyone gets the newest Linda without
+  doing anything. It happens at night, at 3:30, or the next time the
+  computer is on. Weekly updates still come once a week, and daily ones
+  every day, as you chose. The Linda you are listening to is never stopped:
+  the new one starts the next time you log in, and a notification says so.
+  Nothing is downloaded by itself while your connection is paid for by the
+  amount, such as a phone's. If you undo an update, that version does not
+  come back by itself. To turn this off: Sona Manager, Services, Automatic
+  updates. If you had turned it off yourself, it stays off.
+- A night with nothing new is no longer listed in Recent Changes. With
+  Automatic updates on, Undo could take back such an empty night instead of
+  the last real change.
+
+
+December 29, 2026
+-----------------
+
+- Windows drives and sticks (NTFS) that Windows did not close properly now
+  open. Before, Files only said "wrong fs type, bad option, bad superblock".
+  It happens after a stick is pulled out, or when Windows' Fast Startup is
+  on. You can read such a drive, but not change it, so nothing on it can
+  get lost, and Sona says so when you plug it in. To change it again: Sona
+  Manager, Disk Space, Repair, or start Windows and shut it down while
+  holding Shift.
+- Drives from Macs since 2017 (APFS) now open in Files, to read what is on
+  them. Drives with bcachefs, from some Linux computers, open too, to read
+  and write. The others were tried one by one in a test: Windows' drives,
+  older Mac drives, the usual Linux ones, and drives locked with BitLocker
+  or LUKS, which ask for their password. ZFS and RAID storage do not open
+  by themselves. The Sona Manual lists them all: search it for "Files opens
+  drives of other systems".
+- Sona Manager, Disk Space, "Drives: use, check, repair or format" now shows
+  the real parts of a drive that once had an installer, such as Debian's,
+  written to it. Before, it only showed the old installer, and the drive
+  could not be set to open at every start.
+- Most of Carol and Josh's programs are community programs now, and no
+  longer come with Sona. They are Arrow Shooter, By Faith, Not by Sight,
+  Dice Dash Party, Gypsy Princess Rescue, Health Access, Museum Mystery,
+  Pink Rainbows Fantasy, Purple Desserts, Sona Arcade, Sona Education 1, 2
+  and 3, Sona Kids Education, Sona Kids Storybook, Sona Kids TV, Sona Quiz,
+  Spell Buddy, Story Shelf, Thunder Ridge Heroes, Time For Gold Bible,
+  Treetop Scramble, UEFI Settings and USB Utility. This update takes them
+  off your computer. To go on using one: Sona Manager, Community Programs,
+  select it and press Enter. Your stories, scores and settings stay in your
+  home folder. If you had one of them, a notice says so once. Community
+  programs are installed for your account only, and their updates are
+  offered, never made by themselves. In Sona Kids, the Memory Match tile is
+  gone, because it opened Purple Desserts.
+- i3 with I38, and nine programs from I38, are no longer in Sona. The
+  programs are Password Manager, Notes, Reminders, Clipboard History
+  (Super+V), Read Screen Text (Super+O), AI Assistant,
+  Create Desktop Shortcut, Record Sound as Video and Game
+  Controller Battery. I38 has changed so much that Sona's changes to it no
+  longer fit. If you used i3, the Sona desktop starts in its place.
+  Nothing you made is deleted: everything stays in your home folder.
+  - Your passwords are in .password-store, locked with your key as before.
+    To read them, install pass (in a terminal: sona add pass). Then
+    "pass" lists them, and "pass show NAME" shows one.
+  - Your notes are in .config/stormux/I38.
+  - Your reminders are in the file .reminders. They are no longer said
+    when they are due. If you count on one, put it somewhere else now.
+  - What Clipboard History kept is in .local/share/i38-clipboard, and
+    passwords you copied can be in it. You can delete that folder.
+  Sona Manager's button "Make a key for Password Manager" is gone too. A
+  key you made with it stays yours.
+- The Magic Wormhole window stays, in a newer version. It remembers the
+  folder you choose for the files you receive, the box with the code has a
+  name for the screen reader, and it says so when a file was not received.
+
+
 December 28, 2026
 -----------------
 
+- Claude Desktop can be added if you want it. It is Anthropic's own app for
+  Claude, with Chat and Claude Code in one window, and it is a beta. Nothing
+  changes unless you add it. Every Sona computer had it for two days early
+  in December, and it was taken out because it was unstable with a screen
+  reader. This is a newer version. In a test, Linda read its first page, the
+  sign-in page and the menu, and typing worked. What comes after signing in
+  was not tried yet, so please tell us how it goes for you. Cowork, its part
+  for long tasks, doesn't work on Sona. To add it: Sona Manager, All
+  Software, Programming, Claude Desktop. It is then in the menu as Claude.
+  To take it off: Sona Manager, Installed Programs. Claude Chat and the
+  Claude Code Window are made for screen readers, and they stay as they are.
+  The Sona Manual says more, under "Claude Desktop".
+- The programs you add yourself now come in their newest version. Before,
+  a program from All Software stayed for up to half a year at the version
+  it had when NixOS made its release: OBS Studio was at 32.2.2 while 33.0.3
+  was out, and Kdenlive at 26.08.3 while 26.12.0 was out. About 2,200
+  programs were behind like that. Now your computer takes the newer version
+  of each program you added, and of each one you add from now on, as soon as
+  NixOS has it ready. The rest of your computer stays as steady as it was.
+  The first of these programs needs some room: 300 to 550 MB more to
+  download, and 1 to 2 GB on the disk. If you have added none, nothing
+  changes. To keep NixOS's older versions: Sona Manager, Settings, search
+  for newest, and turn it off.
+- DECtalk PC no longer squeals, and reads whole sentences with Orca. Some
+  voices of its 4.6 releases squealed or sounded broken, such as Frank and
+  Wendy in US English, and most of the German ones. They sound right now. In
+  Orca, DECtalk PC said one word at a time, with a pause behind each. Now it
+  reads as the other voices do. In Cthulhu, the silence between short pieces
+  of text is gone. This is only for you if you added DECtalk PC. You hear the
+  difference after you restart the computer. Thank you to everybody who
+  reported it.
 - Sona Manager no longer beeps for progress while its password window waits.
   Until now the beeps began at once, for example when you installed updates,
   and it sounded as if the work was being done already. Now there is no

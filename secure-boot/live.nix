@@ -27,6 +27,7 @@ let
     # Nothing here may bring a module that isn't signed. Broadcom's wl isn't
     # (broadcom-wifi.nix), so the free drivers keep the Wi-Fi cards.
     boot.extraModulePackages = lib.mkForce [ ];
+    boot.supportedFilesystems = { apfs = lib.mkForce false; bcachefs = lib.mkForce false; };
     systemd.services.sona-broadcom-wifi.enable = lib.mkForce false;
   };
 

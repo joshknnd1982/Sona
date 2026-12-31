@@ -92,11 +92,11 @@ let
     choice=$(${pkgs.coreutils}/bin/head -n 1 "''${XDG_CONFIG_HOME:-$HOME/.config}/sona/desktop" 2>/dev/null \
       | ${pkgs.coreutils}/bin/tr -d ' \t\r')
     ${lib.optionalString (!config.sona.desktops.sona) ''
-      # The Sona desktop was removed (Sona Manager, Desktops): MATE, i3 or
+      # The Sona desktop was removed (Sona Manager, Desktops): MATE or
       # LinDeck Classic.
       case "$choice" in
-        mate|i3|lindeck) ;;
-        *) choice=${if config.sona.desktops.mate then "mate" else if config.sona.desktops.i3 then "i3" else "lindeck"} ;;
+        mate|lindeck) ;;
+        *) choice=${if config.sona.desktops.mate then "mate" else "lindeck"} ;;
       esac
     ''}
     other=""
@@ -105,12 +105,6 @@ let
       export XDG_CURRENT_DESKTOP=MATE
       export XDG_SESSION_DESKTOP=mate
       export DESKTOP_SESSION=mate
-    elif [ "$choice" = i3 ] && [ -x /run/current-system/sw/bin/sona-i3-session ]; then
-      # i3 with I38 (i38.nix).
-      other=sona-i3-session
-      export XDG_CURRENT_DESKTOP=i3
-      export XDG_SESSION_DESKTOP=i3
-      export DESKTOP_SESSION=i3
     elif [ "$choice" = lindeck ] && [ -x /run/current-system/sw/bin/lindeck-session ]; then
       # LinDeck Classic (lindeck-classic.nix). Its session starts no screen
       # reader itself: Sona's linda.desktop does, as in the other desktops.
@@ -179,7 +173,7 @@ let
   desks = config.sona.desktops;
   # The Sona desktop or MATE: what the "sona" login session starts, and
   # what needs MATE's programs (Caja, Pluma, Marco and the rest).
-  xDesktop = desks.sona || desks.mate || desks.i3 || desks.lindeck;
+  xDesktop = desks.sona || desks.mate || desks.lindeck;
 
   # MATE's programs the Sona desktop uses when MATE itself was not chosen:
   # the list NixOS's MATE module installs, without MATE's session, panel,
@@ -372,21 +366,6 @@ let
     super + ctrl + n
         sona-notify quiet toggle
 
-    # Super+V: Clipboard History, as on Windows: the last things you
-    # copied, to paste again (Storm Dragon's, from I38,
-    # i38-background.nix). Linda, Orca and Marco use no Super+V.
-    super + v
-        i38-clipboard-history
-
-    # Super+O: Read Screen Text (OCR) of the window you are in, said
-    # aloud and put on the clipboard; Super+Shift+O the whole screen
-    # (Storm Dragon's, from I38, i38-ocr.nix). Linda, Orca and Marco use
-    # no Super+O.
-    super + o
-        i38-ocr
-    super + shift + o
-        i38-ocr --screen
-
     # Super+B: the System Tray window, as on Windows (when the System Tray
     # is installed: Sona Manager, Made by the Sona team). The programs that
     # keep running in the background after their window is closed (Zoom
@@ -536,12 +515,6 @@ let
     { key = "<Mod4><Alt>m"; run = "sona-magnifier --toggle"; when = on "magnifier"; }
     # Control+Shift+Escape: the Task Manager, as on Windows.
     { key = "<Primary><Shift>Escape"; run = "sona-task-manager"; when = true; }
-    # Super+V: Clipboard History, as on Windows.
-    { key = "<Mod4>v"; run = "i38-clipboard-history"; when = true; }
-    # Super+O: Read Screen Text (OCR) of the window; Super+Shift+O the
-    # whole screen.
-    { key = "<Mod4>o"; run = "i38-ocr"; when = true; }
-    { key = "<Mod4><Shift>o"; run = "i38-ocr --screen"; when = true; }
   ];
   numbered = lib.imap1 (n: c: c // { inherit n; }) commands;
 
@@ -875,27 +848,6 @@ in
     '';
   })
 
-  # In i3 (I38): Sona's password window for administrator tasks, and its
-  # notifications, which are said aloud. (KDE has its own of both.)
-  (lib.mkIf desks.i3 {
-    environment.etc."xdg/autostart/sona-i3-password.desktop".text = ''
-      [Desktop Entry]
-      Type=Application
-      Name=Password window for administrator tasks
-      Exec=sona-password
-      OnlyShowIn=i3;
-      NoDisplay=true
-    '';
-    environment.etc."xdg/autostart/sona-i3-notify.desktop".text = ''
-      [Desktop Entry]
-      Type=Application
-      Name=Notifications, said aloud
-      Exec=sona-notify daemon --replace
-      OnlyShowIn=i3;
-      NoDisplay=true
-    '';
-  })
-
   # In LinDeck Classic: Sona's password window for administrator tasks
   # (LinDeck's Add or Remove Programs, Date and Time and Change Password
   # ask Sona Manager, which asks for the password there), and the guard of
@@ -920,15 +872,14 @@ in
     '';
   })
 
-  # In KDE and i3: the accessibility guard; in KDE the spoken USB drive
-  # notices too (I38 says them itself).
-  (lib.mkIf (desks.kde || desks.i3) {
+  # In KDE: the accessibility guard, and the spoken USB drive notices.
+  (lib.mkIf desks.kde {
     environment.etc."xdg/autostart/sona-kde-reader-guard.desktop".text = ''
       [Desktop Entry]
       Type=Application
       Name=Screen reader guard
       Exec=sona-reader guard
-      OnlyShowIn=KDE;i3;
+      OnlyShowIn=KDE;
       NoDisplay=true
     '';
     environment.etc."xdg/autostart/sona-kde-drives.desktop".text = ''
