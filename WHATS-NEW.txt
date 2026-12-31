@@ -10,6 +10,22 @@ says.
 December 31, 2026
 -----------------
 
+- Dropbox has a window you can use with the keyboard: Sync Desk, in the
+  Main Menu. It is for people who want to use Dropbox on Sona, works with
+  Dropbox's own sync program, and is the closest thing on Sona to the
+  Dropbox app on Windows. It comes by itself if you added Dropbox with
+  Sona Manager.
+  Dropbox's own program shows no window on Linux, so it seemed to do
+  nothing while it waited for you to sign in. Sync Desk says so, and its
+  first button opens the sign-in page in your web browser. It also starts
+  and stops syncing, opens your synced folder, lists recent files, leaves
+  folders off this computer, and sets speed limits. Ctrl+Page Down goes to
+  the next page, and Escape closes the window while syncing goes on. While
+  files sync, your screen reader says each ten percent once, and when it is
+  finished, also in other programs. It does not talk every second. It is
+  Sona's own window, not made by Dropbox. If you don't want it, don't open
+  it: Dropbox works as before. Removing Dropbox removes it too.
+  Step by step: search the Sona Manual for "Sync Desk: using Dropbox".
 - Sona Studio's drum tracks now offer the 31 drum kits of the MuseScore
   General sound set: Standard, Room, Power, Electronic, TR-808, Jazz,
   Brush and Orchestra kits. They appear in Drum kits once the sound set

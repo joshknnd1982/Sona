@@ -3229,6 +3229,21 @@
               ${pkgs.dejavu_fonts}/share/fonts/truetype/DejaVuSans.ttf $TMPDIR/t
             touch $out
           '';
+          # Sync Desk, the window for Dropbox, worked with real keys against a
+          # stand-in for Dropbox's program (checks/sync-desk-test.py).
+          sync-desk =
+            let window = pkgs.callPackage ./sync-desk/package.nix { syncProgram = "/no-dropbox"; };
+            in pkgs.runCommand "sona-sync-desk-check" {
+              nativeBuildInputs = [ pkgs.dbus ];
+              XDG_DATA_DIRS = "${pkgs.adwaita-icon-theme}/share:${pkgs.hicolor-icon-theme}/share:${pkgs.gtk3}/share/gsettings-schemas/${pkgs.gtk3.name}:${pkgs.gsettings-desktop-schemas}/share/gsettings-schemas/${pkgs.gsettings-desktop-schemas.name}";
+            } ''
+              mkdir -p $TMPDIR/t
+              dbus-run-session --config-file=${pkgs.dbus}/share/dbus-1/session.conf -- \
+                ${pkgs.python3}/bin/python3 ${./checks/sync-desk-test.py} \
+                ${pkgs.xvfb}/bin/Xvfb ${pkgs.metacity}/bin/metacity ${pkgs.xdotool}/bin/xdotool \
+                ${window}/bin/sync-desk $TMPDIR/t ${./sync-desk/sync-desk}
+              touch $out
+            '';
           # The Magic Wormhole window opens, and sends and receives through
           # a stand-in wormhole, on a hidden display, with no network and no
           # accessibility bus (checks/magic-wormhole-window-test.py).

@@ -2193,6 +2193,12 @@ a virtual machine.
   button without one, so the second time nothing happens, and nothing is
   said. Tab and Shift+Tab first, or typing mode, and the question comes
   again.
+- NixOS's start script for Dropbox runs "pkill dropbox" when it installs
+  into a home folder that has none. A test with a home folder of its own
+  stopped the person's running Dropbox that way. Read a packaged start
+  script before you run it in a test. sync-desk/package.nix changes the
+  line, so that only the Dropbox of the same home folder is stopped.
+
 
 ## 12. Working with other AI helpers
 
