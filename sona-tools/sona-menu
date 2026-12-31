@@ -1716,7 +1716,11 @@ def run_gui(argv):
             shift = Gdk.ModifierType.SHIFT_MASK
             ctrl = Gdk.ModifierType.CONTROL_MASK
             alt = Gdk.ModifierType.MOD1_MASK
-            if (key in MENU_KEYS and not state) or (key == Gdk.KEY_F10 and state == shift):
+            # Sona's keyboard map turns Shift+F10 into the Menu key (sonaXkb in
+            # sona.nix), and it comes here with Shift still held. With any
+            # other map it comes as F10.
+            if (key in MENU_KEYS and state in (0, shift)) \
+                    or (key == Gdk.KEY_F10 and state == shift):
                 self.context(info)
                 return True
             if info is None:
