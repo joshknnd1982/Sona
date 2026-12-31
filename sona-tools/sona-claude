@@ -1502,7 +1502,7 @@ class ClaudeAgent(Agent):
         # own box (sonaagent/login.py, window.py sign_in_out_of_sight).
         program = claude_program()
         if not program:
-            ui.note("Claude Code is not installed. Sona Manager, All Software, puts it back.")
+            ui.note("Claude Code is not installed. Sona Manager, Get Software, puts it back.")
             return False
         return ui.sign_in_out_of_sight([program, "auth", "login"], env=claude_env(),
                                        title="Sign in to Claude Code")

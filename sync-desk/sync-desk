@@ -1,0 +1,625 @@
+#!/usr/bin/env python3
+# Sync Desk: a window, made for the keyboard and the screen reader, for the
+# Dropbox sync program. It is for people who want to use Dropbox on Sona:
+# Dropbox's program has no main window on Linux, and this is the closest
+# thing there to its Windows app. It is Sona's own and is not made by Dropbox.
+#
+# Dropbox's sync program does the syncing. This window talks to it through
+# the socket in ~/.dropbox, with one command for each connection. Every
+# command runs in a thread, so the window never stops answering.
+
+import json
+import os
+import re
+import socket
+import subprocess
+import sys
+import threading
+import time
+
+HOME = os.path.expanduser("~")
+DATA = os.path.join(HOME, ".dropbox")
+AUTOSTART = os.path.join(
+    os.environ.get("XDG_CONFIG_HOME") or os.path.join(HOME, ".config"),
+    "autostart", "dropbox.desktop")
+PROGRAM = os.environ.get("SYNC_DESK_DROPBOX", "dropbox")
+WEBSITE = "https://www.dropbox.com/home"
+
+
+STATE = os.path.join(
+    os.environ.get("XDG_STATE_HOME") or os.path.join(HOME, ".local/state"), "sync-desk.json")
+
+
+class NotRunning(Exception):
+    pass
+
+
+class Refused(Exception):
+    pass
+
+
+def encode(text):
+    return text.replace("\\", "\\\\").replace("\t", "\\t").replace("\n", "\\n")
+
+
+def decode(text):
+    return re.sub(r"\\(.)", lambda m: {"n": "\n", "t": "\t"}.get(m[1], m[1]), text)
+
+
+def ask(name, timeout=8, **values):
+    """Send one command. Gives a dictionary of lists."""
+    lines = [name]
+    for key, value in values.items():
+        value = [value] if isinstance(value, str) else value
+        lines.append("\t".join(encode(v) for v in [key, *value]))
+    answer = []
+    with socket.socket(socket.AF_UNIX) as s:
+        s.settimeout(timeout)
+        try:
+            s.connect(os.path.join(DATA, "command_socket"))
+        except OSError:
+            raise NotRunning() from None
+        try:
+            with s.makefile("rw", encoding="utf-8", newline="\n") as f:
+                f.write("\n".join(lines) + "\ndone\n")
+                f.flush()
+                good = f.readline().strip() == "ok"
+                while True:
+                    line = f.readline()
+                    if not line:
+                        raise Refused("Dropbox stopped answering.")
+                    if line.rstrip("\n") == "done":
+                        break
+                    answer.append([decode(p) for p in line.rstrip("\n").split("\t")])
+        except OSError:
+            raise Refused("Dropbox is not answering.") from None
+    if not good:
+        raise Refused(" ".join(" ".join(a) for a in answer) or "Dropbox refused.")
+    return {a[0]: a[1:] for a in answer}
+
+
+def document(name, key):
+    """A command whose answer is JSON; None when it has nothing to say."""
+    try:
+        return json.loads(ask(name)[key][0])
+    except (Refused, KeyError, IndexError, ValueError):
+        return None
+
+
+def sync_folder():
+    """Where the synced files are, or None before the first sign-in."""
+    try:
+        with open(os.path.join(DATA, "info.json"), encoding="utf-8") as f:
+            info = json.load(f)
+        for kind in ("personal", "business"):
+            if kind in info:
+                return info[kind]["path"]
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    return None
+
+
+def size(number):
+    for unit in ("bytes", "KB", "MB", "GB"):
+        if number < 1000:
+            return f"{number:.0f} {unit}" if unit == "bytes" else f"{number:.1f} {unit}"
+        number /= 1000
+    return f"{number:.1f} TB"
+
+
+def ago(stamp):
+    seconds = max(0, int(time.time() - stamp))
+    for length, word in ((86400, "day"), (3600, "hour"), (60, "minute")):
+        if seconds >= length:
+            n = seconds // length
+            return f"{n} {word}{'' if n == 1 else 's'} ago"
+    return "just now"
+
+
+scanned = [0, None, []]    # when, which folder, what was found
+
+
+def newest_files(folder):
+    """The files changed last, for a Dropbox that keeps no such list. Looks
+    at most once a minute, and at no more than 50,000 files."""
+    if scanned[1] == folder and time.time() - scanned[0] < 60:
+        return scanned[2]
+    found, count = [], 0
+    for root, folders, files in os.walk(folder):
+        folders[:] = [f for f in folders if not f.startswith(".")]
+        for name in files:
+            count += 1
+            path = os.path.join(root, name)
+            try:
+                if not name.startswith("."):
+                    found.append((os.stat(path).st_mtime, path))
+            except OSError:
+                pass
+        if count > 50000:
+            break
+    found = [{"path": p, "action": "changed", "timestamp": t}
+             for t, p in sorted(found, reverse=True)[:30]]
+    scanned[:] = [time.time(), folder, found]
+    return found
+
+
+def snapshot():
+    """Everything the window shows."""
+    state = {"running": True, "link": None, "text": "", "quota": "", "recent": [],
+             "skipped": [], "limits": None, "folder": sync_folder()}
+    try:
+        state["text"] = " ".join(ask("get_dropbox_status").get("status", [])) or "Up to date"
+        try:
+            state["link"] = (ask("needs_link").get("link_url") or [None])[0]
+        except Refused:
+            pass
+        if state["link"]:
+            state["text"] = "Not signed in. Press the Sign in button to connect your account."
+            return state
+        quota = document("get_quota", "quota_json") or {}
+        if quota.get("used_bytes") is not None and quota.get("limit_bytes"):
+            state["quota"] = f"{size(quota['used_bytes'])} of {size(quota['limit_bytes'])} used"
+        recent = document("get_recently_changed", "recents_json")
+        if recent:
+            state["recent"] = recent.get("items", [])
+        elif state["folder"]:
+            state["recent"] = newest_files(state["folder"])
+        try:
+            state["limits"] = ask("get_bandwidth_limits")
+        except Refused:
+            pass
+        try:
+            state["skipped"] = sorted(ask("get_ignore_set").get("ignore_set", []))
+        except Refused:
+            pass
+    except NotRunning:
+        state.update(running=False, text="Dropbox is not running. Press Start syncing.")
+    except Refused as problem:
+        state["text"] = str(problem)
+    return state
+
+
+def files_left(text):
+    """How many files Dropbox says it still has to sync, or None."""
+    found = re.match(r"(?:Syncing|Updating|Indexing|Uploading|Downloading)\s+"
+                     r"(?:([\d.,]+)\s+files?\b|[\"\u201c])", text)
+    return found and int(re.sub(r"\D", "", found[1] or "1") or 1)
+
+
+class Progress:
+    """Dropbox says how many files are left, not how far it is. This works
+    out the percentage, counted in files, and says when a new ten percent is
+    reached. It never says the same one twice, or a lower one when Dropbox
+    finds more files. It is kept in a file, so that closing Sync Desk
+    halfway doesn't start the count again."""
+
+    def __init__(self, path=STATE):
+        self.path = path
+        self.clear()
+        self.quiet_until = 0
+        try:
+            with open(path, encoding="utf-8") as f:
+                kept = json.load(f)
+            if time.time() - kept["when"] < 86400:
+                self.done, self.left, self.said = (
+                    int(kept[k]) for k in ("done", "left", "said"))
+        except (OSError, ValueError, KeyError, TypeError):
+            pass
+
+    def clear(self):
+        self.done, self.left, self.said, self.calm = 0, None, 0, 0
+
+    @property
+    def active(self):
+        return self.left is not None
+
+    @property
+    def percent(self):
+        return min(99, self.done * 100 // max(1, self.done + (self.left or 0)))
+
+    def feed(self, text):
+        """The newest status. Gives what to say, or None."""
+        left = files_left(text)
+        if left is None:
+            # Finished only when it says so twice: it can say so in between.
+            self.calm = self.calm + 1 if text == "Up to date" else 0
+            if not self.active or self.calm < 2:
+                return None
+            few = self.done + self.left < 10
+            self.clear()
+            self.save()
+            # A program that saves one file again and again isn't news.
+            if few and time.time() < self.quiet_until:
+                return None
+            self.quiet_until = time.time() + 300
+            return "100%. Syncing files is finished."
+        self.calm = 0
+        if self.active:
+            self.done += max(0, self.left - left)
+        self.left = left
+        step = self.percent // 10 * 10
+        news = step > self.said
+        self.said = max(self.said, step)
+        self.save()
+        return f"{step}%" if news else None
+
+    def save(self):
+        try:
+            if not self.active:
+                if os.path.exists(self.path):
+                    os.remove(self.path)
+                return
+            os.makedirs(os.path.dirname(self.path), exist_ok=True)
+            with open(self.path + ".new", "w", encoding="utf-8") as f:
+                json.dump({"done": self.done, "left": self.left, "said": self.said,
+                           "when": time.time()}, f)
+            os.replace(self.path + ".new", self.path)
+        except OSError:
+            pass
+
+
+def set_autostart(on):
+    if on:
+        os.makedirs(os.path.dirname(AUTOSTART), exist_ok=True)
+        with open(AUTOSTART, "w", encoding="utf-8") as f:
+            f.write("[Desktop Entry]\nType=Application\nName=Dropbox\n"
+                    "Comment=Keeps your files in sync\nExec=sync-desk --start\nTerminal=false\n")
+    elif os.path.lexists(AUTOSTART):
+        os.remove(AUTOSTART)
+
+
+def main():
+    import gi
+    gi.require_version("Gtk", "3.0")
+    gi.require_version("Atk", "1.0")
+    from gi.repository import Atk, Gio, GLib, Gtk
+
+    class Desk(Gtk.ApplicationWindow):
+        def __init__(self, app):
+            super().__init__(application=app, title="Sync Desk")
+            self.set_default_size(640, 460)
+            self.set_border_width(12)
+            self.state = None
+            self.busy = False
+            self.limits_shown = False
+            self.progress = Progress()
+            box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+            self.add(box)
+            self.status = Gtk.Label(label="Checking Dropbox", xalign=0, wrap=True, selectable=True)
+            self.status.get_accessible().set_name("Status: Checking Dropbox")
+            box.pack_start(self.status, False, False, 0)
+            # For the eyes. Its name says the percentage, but to a screen reader
+            # it is not a progress bar, which would beep or speak on its own.
+            self.bar = Gtk.ProgressBar(show_text=True, no_show_all=True)
+            self.bar.get_accessible().set_role(Atk.Role.STATIC)
+            box.pack_start(self.bar, False, False, 0)
+            self.tabs = Gtk.Notebook()
+            box.pack_start(self.tabs, True, True, 0)
+
+            page = self.page("Overview")
+            self.sign_in = self.button(page, "Sign _in with your browser", self.on_sign_in)
+            self.power = self.button(page, "_Start syncing", self.on_power)
+            self.open = self.button(page, "Open my synced _folder", self.on_open)
+            self.button(page, "Open the Dropbox _website", lambda b: self.visit(WEBSITE))
+            self.space = Gtk.Label(label="", xalign=0, selectable=True)
+            page.pack_start(self.space, False, False, 0)
+
+            page = self.page("Recent files")
+            self.recent = self.list(page, "Recently changed files. Enter opens one.")
+            self.recent.connect("row-activated", self.on_recent)
+
+            page = self.page("Skipped folders")
+            self.skipped = self.list(page, "Folders not kept on this computer")
+            self.skip = self.button(page, "S_kip a folder", self.on_skip)
+            self.keep = self.button(page, "_Bring the chosen folder back", self.on_keep)
+
+            page = self.page("Settings")
+            self.login = Gtk.CheckButton(label="Start syncing when I _log in", use_underline=True)
+            self.login.set_active(os.path.exists(AUTOSTART))
+            self.login.connect("toggled", self.on_login)
+            page.pack_start(self.login, False, False, 0)
+            self.down = self.speed(page, "_Download limit in kilobytes a second, 0 for no limit")
+            self.up = self.speed(page, "_Upload limit in kilobytes a second, 0 lets Dropbox choose")
+            self.limits = self.button(page, "_Apply speed limits", self.on_limits)
+            label = Gtk.Label(label="Sync directly with computers on your own network", xalign=0)
+            page.pack_start(label, False, False, 0)
+            self.lan_on = self.button(page, "Turn local sync o_n", lambda b: self.lan(True))
+            self.lan_off = self.button(page, "Turn local sync _off", lambda b: self.lan(False))
+
+            self.connect("key-press-event", self.on_key)
+            self.connect("delete-event", self.on_close)
+            self.show_all()
+            self.power.grab_focus()
+            self.refresh()
+            GLib.timeout_add_seconds(4, self.refresh)
+
+        # Building blocks.
+        def page(self, title):
+            page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, border_width=12)
+            self.tabs.append_page(page, Gtk.Label(label=title))
+            return page
+
+        def button(self, page, label, action):
+            button = Gtk.Button(label=label, use_underline=True, halign=Gtk.Align.START)
+            button.connect("clicked", action)
+            page.pack_start(button, False, False, 0)
+            return button
+
+        def list(self, page, name):
+            box = Gtk.ListBox()
+            box.get_accessible().set_name(name)
+            scroll = Gtk.ScrolledWindow()
+            scroll.add(box)
+            page.pack_start(scroll, True, True, 0)
+            return box
+
+        def speed(self, page, text):
+            label = Gtk.Label(label=text, use_underline=True, xalign=0)
+            spin = Gtk.SpinButton.new_with_range(0, 1000000, 50)
+            spin.set_halign(Gtk.Align.START)
+            label.set_mnemonic_widget(spin)
+            spin.get_accessible().set_name(text.replace("_", ""))
+            page.pack_start(label, False, False, 0)
+            page.pack_start(spin, False, False, 0)
+            return spin
+
+        def fill(self, box, lines):
+            if getattr(box, "lines", None) == lines:
+                return    # unchanged: leave the keyboard where it is
+            chosen = box.get_selected_row()
+            index = chosen.get_index() if chosen else 0
+            focused = bool(chosen and chosen.has_focus())
+            if focused and box is self.recent:
+                return    # don't change it, and have it read again, under the person
+            box.lines = lines
+            for row in box.get_children():
+                box.remove(row)
+            for text, value in lines or [("Nothing here", None)]:
+                row = Gtk.ListBoxRow()
+                row.value = value
+                row.add(Gtk.Label(label=text, xalign=0))
+                row.get_accessible().set_name(text)
+                box.add(row)
+            box.show_all()
+            row = box.get_row_at_index(min(index, max(0, len(lines) - 1)))
+            box.select_row(row)
+            if focused:
+                row.grab_focus()
+
+        # Talking.
+        def write(self, text):
+            self.status.set_text(text)
+            self.status.get_accessible().set_name("Status: " + text)
+
+        def say(self, text):
+            self.write(text)
+            self.announce(text)
+
+        def announce(self, text):
+            for signal, values in (("notification", (text, 1)), ("announcement", (text,))):
+                try:
+                    self.get_accessible().emit(signal, *values)
+                    return
+                except TypeError:
+                    continue
+
+        def message(self, text, question=False):
+            dialog = Gtk.MessageDialog(
+                transient_for=self, modal=True, text=text,
+                message_type=Gtk.MessageType.QUESTION if question else Gtk.MessageType.INFO,
+                buttons=Gtk.ButtonsType.YES_NO if question else Gtk.ButtonsType.OK)
+            if question:
+                dialog.set_default_response(Gtk.ResponseType.NO)
+            answer = dialog.run()
+            dialog.destroy()
+            return answer == Gtk.ResponseType.YES
+
+        # Work in the background.
+        def run(self, work, done):
+            def thread():
+                try:
+                    result, problem = work(), None
+                except NotRunning:
+                    result, problem = None, "Dropbox is not running."
+                except (Refused, OSError) as error:
+                    result, problem = None, str(error)
+                GLib.idle_add(finish, result, problem)
+
+            def finish(result, problem):
+                done(result, problem)
+                return False
+            threading.Thread(target=thread, daemon=True).start()
+
+        def command(self, success, name, timeout=60, **values):
+            def done(result, problem):
+                self.message(problem or success)
+                self.refresh()
+            self.run(lambda: ask(name, timeout, **values), done)
+
+        def refresh(self):
+            if not self.busy:
+                self.busy = True
+                self.run(snapshot, self.update)
+            return True
+
+        def update(self, state, problem):
+            self.busy = False
+            if problem:
+                state = dict(self.state or {}, text=problem)
+                state = {"running": False, "link": None, "quota": "", "recent": [],
+                         "skipped": [], "folder": None, **state}
+            old, self.state = self.state, state
+            going = self.progress.active
+            news = self.progress.feed(state["text"])
+            syncing = files_left(state["text"]) is not None
+            if not old or (old["text"] != state["text"] and not (
+                    going and (syncing or state["text"] == "Up to date"))):
+                self.say(state["text"])
+            elif not self.status.has_focus():    # there, each change would be read
+                self.write(state["text"])
+            if news:
+                self.announce(news)
+            self.bar.set_visible(self.progress.active)
+            if self.progress.active and (news or not self.bar.get_text()):
+                self.bar.set_fraction(self.progress.said / 100)
+                self.bar.set_text(f"{self.progress.said}%")
+                self.bar.get_accessible().set_name(f"Sync progress: {self.progress.said}%")
+            elif not self.progress.active:
+                self.bar.set_text("")
+            if not self.get_visible() and not (self.progress.active and state["running"]):
+                # Closed, and nothing more to say. Time for the last words first.
+                GLib.timeout_add_seconds(3, self.leave)
+            ready = state["running"] and not state["link"]
+            self.power.set_label("_Stop syncing" if state["running"] else "_Start syncing")
+            focus = self.get_focus()
+            self.sign_in.set_sensitive(bool(state["link"]))
+            self.open.set_sensitive(bool(state["folder"]))
+            for button in (self.skip, self.keep, self.limits, self.lan_on, self.lan_off):
+                button.set_sensitive(ready)
+            # A button that switches off must not take the keyboard with it.
+            if focus and not focus.is_sensitive():
+                (self.power if focus in (self.sign_in, self.open) else self.tabs).grab_focus()
+            self.space.set_text(state["quota"])
+            self.space.set_visible(bool(state["quota"]))
+            if state.get("limits") and not self.limits_shown:
+                self.limits_shown = True    # once: then the numbers are the person's
+                for way, spin in (("download", self.down), ("upload", self.up)):
+                    if state["limits"].get(way + "_mode") == ["manual"]:
+                        spin.set_value(float(state["limits"][way + "_limit"][0]))
+            self.fill(self.recent, [
+                (f"{os.path.basename(i['path'])}, {i['action']}, {ago(i['timestamp'])}", i["path"])
+                for i in state["recent"]])
+            self.fill(self.skipped, [
+                (os.path.relpath(p, state["folder"]) if state["folder"] else p, p)
+                for p in state["skipped"]])
+
+        # What the controls do.
+        def visit(self, address):
+            try:
+                Gio.AppInfo.launch_default_for_uri(address, None)
+            except GLib.Error as error:
+                self.message("It could not be opened: " + error.message)
+
+        def on_sign_in(self, button):
+            if self.state and self.state["link"]:
+                self.visit(self.state["link"])
+                self.say("Your web browser is opening. Sign in there, then come back.")
+
+        def on_power(self, button):
+            if self.state and self.state["running"]:
+                self.run(lambda: ask("tray_action_hard_exit"), lambda r, p: self.refresh())
+                self.say("Stopping")
+                return
+            try:
+                subprocess.Popen([PROGRAM], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                                 stderr=subprocess.DEVNULL, start_new_session=True)
+            except OSError:
+                self.message("The Dropbox sync program is not installed.")
+                return
+            self.say("Starting. The first time, Dropbox is downloaded, "
+                     "and your web browser may open for signing in.")
+
+        def on_open(self, button):
+            if self.state and self.state["folder"]:
+                self.visit(Gio.File.new_for_path(self.state["folder"]).get_uri())
+
+        def on_recent(self, box, row):
+            if row.value and os.path.exists(row.value):
+                self.visit(Gio.File.new_for_path(row.value).get_uri())
+            elif row.value:
+                self.message("That file is no longer here.")
+
+        def on_skip(self, button):
+            root = self.state["folder"]
+            if not root:
+                return
+            chooser = Gtk.FileChooserDialog(title="Choose a folder to skip", transient_for=self,
+                                            action=Gtk.FileChooserAction.SELECT_FOLDER)
+            chooser.add_buttons("_Cancel", Gtk.ResponseType.CANCEL, "_Choose", Gtk.ResponseType.OK)
+            chooser.set_current_folder(root)
+            path = chooser.get_filename() if chooser.run() == Gtk.ResponseType.OK else None
+            chooser.destroy()
+            if not path:
+                return
+            real, base = os.path.realpath(path), os.path.realpath(root)
+            if real == base or not real.startswith(base + os.sep):
+                self.message("Choose a folder inside your synced folder.")
+            elif self.message(f"Skip {os.path.basename(path)}? It is taken off this computer "
+                              "and stays in your account online.", question=True):
+                self.command("The folder is skipped on this computer.",
+                             "ignore_set_add", 600, paths=[path])
+
+        def on_keep(self, button):
+            row = self.skipped.get_selected_row()
+            if row and row.value:
+                self.command("The folder is coming back to this computer.",
+                             "ignore_set_remove", 600, paths=[row.value])
+
+        def on_login(self, check):
+            try:
+                set_autostart(check.get_active())
+            except OSError as error:
+                self.message("That could not be saved: " + str(error))
+
+        def on_limits(self, button):
+            values = {}
+            for way, spin, none in (("download", self.down, "unlimited"), ("upload", self.up, "auto")):
+                limit = spin.get_value_as_int()
+                values[way + "_mode"] = "manual" if limit else none
+                if limit:
+                    values[way + "_limit"] = str(limit)
+            self.command("The speed limits are set.", "set_bandwidth_limits", **values)
+
+        def lan(self, on):
+            self.command("Local sync is " + ("on." if on else "off."), "set_lan_sync",
+                         lansync="enabled" if on else "disabled")
+
+        def on_close(self, *rest):
+            """Closed while files sync: go on without the window, to say how far
+            it is. Opening Sync Desk again shows it again."""
+            if self.progress.active and self.state and self.state["running"]:
+                self.hide()
+                return True
+            return False
+
+        def leave(self):
+            if not self.get_visible():
+                self.destroy()
+            return False
+
+        def on_key(self, window, event):
+            from gi.repository import Gdk
+            if event.keyval == Gdk.KEY_F5:
+                text = self.state["text"] if self.state else "Checking Dropbox"
+                if self.progress.active:
+                    text = f"{self.progress.percent}%. {text}"
+                self.say(text)
+                self.refresh()
+                return True
+            if event.keyval == Gdk.KEY_Escape:
+                self.close()    # syncing goes on
+                return True
+            step = {Gdk.KEY_Page_Down: 1, Gdk.KEY_Page_Up: -1}.get(event.keyval)
+            if step and event.state & Gdk.ModifierType.CONTROL_MASK:
+                pages = self.tabs.get_n_pages()    # from anywhere in the window
+                self.tabs.set_current_page((self.tabs.get_current_page() + step) % pages)
+                self.tabs.grab_focus()
+                return True
+            return False
+
+    class App(Gtk.Application):
+        def __init__(self):
+            super().__init__(application_id="org.sona.SyncDesk")
+
+        def do_activate(self):
+            window = (self.get_windows() or [None])[0] or Desk(self)
+            window.show()
+            window.present()
+
+    return App().run(sys.argv[:1])
+
+
+if __name__ == "__main__":
+    if sys.argv[1:] == ["--start"]:    # at login: the sync program alone
+        os.execvp(PROGRAM, [PROGRAM])
+    sys.exit(main())

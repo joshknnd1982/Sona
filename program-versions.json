@@ -110,6 +110,15 @@
     "rev": "4e2f20a1998b9a1272e1ff0298909fcad53461e0",
     "hash": "sha256-ohWGJe2mdQVxjKyNTz4PfqmTlpJDrqkutDFyf5zc8xk="
   },
+  "klattara": {
+    "from": "commits",
+    "repo": "sona-linux/Klattara",
+    "branch": "main",
+    "part": "core",
+    "version": "1.9.7",
+    "rev": "f417cfbbdafaeeb405003ea6090119df90af9bc0",
+    "hash": "sha256-iibHzCJSAtoH+OWj3a3xwPUfqW26aKvNjjXkPW6G9p8="
+  },
   "lindeck-classic": {
     "from": "commits",
     "repo": "sona-linux/lindeck-os",
@@ -133,6 +142,14 @@
     "version": "1.0.0-unstable-2026-12-31",
     "rev": "b8e31a501eed398560cc79ebad63fb035d83b74d",
     "hash": "sha256-7pRkuHNZNseucddvkSq6cnOd+u+waPmv30vDFa1eWlo="
+  },
+  "nfl-football-4": {
+    "from": "commits",
+    "repo": "sona-linux/nfl-football-4-audio-game",
+    "branch": "master",
+    "version": "1.1.0",
+    "rev": "0e1984e545a8fc4851250fbdc536975f3c5e8a9c",
+    "hash": "sha256-7iMl8IyibJG88/ovSvf+XkDou3E9OF45TnHJJqzv+/s="
   },
   "openorpheus": {
     "from": "commits",
@@ -169,6 +186,15 @@
     "version": "1.0.0-unstable-2026-12-31",
     "rev": "5aa5012b96515756a704533f72bc6a36fa73b7e0",
     "hash": "sha256-N52gzmCA8eefDtTJtPmV9J1mo6R1pFmAydfrbxLZd9U="
+  },
+  "reloq-c": {
+    "from": "commits",
+    "repo": "sona-linux/Reloq-C",
+    "branch": "main",
+    "part": "core",
+    "version": "2.6.1",
+    "rev": "99fb965b54c904d2eb253f269d07a670f66ae6d5",
+    "hash": "sha256-JZePPe7+tLIKwFOQeazY/l2b/KG281i7TqwdOLStV2s="
   },
   "rsgames": {
     "from": "releases",

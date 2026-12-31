@@ -104,12 +104,12 @@
     sona-fan.url = "github:sona-linux/sona-fan";
     sona-fan.flake = false;
     # Sona Virtual Machines: Chase's QEMU and KVM virtual machines in a
-    # window made for screen readers. Offered in All Software, not
+    # window made for screen readers. Offered in Get Software, not
     # installed by itself (sona.nix turns on what it needs with it).
     sona-virtual-machines.url = "github:sona-linux/sona-virtual-machines";
     sona-virtual-machines.flake = false;
     # Sona Broadcast Center: run a radio show with the keyboard. Offered in
-    # All Software, not installed by itself.
+    # Get Software, not installed by itself.
     sona-broadcast-center.url = "github:sona-linux/sona-broadcast-center";
     sona-broadcast-center.flake = false;
     # Devin Prater's pack (github.com/devinprater/retro-tts-pack), from
@@ -1373,11 +1373,11 @@
             };
             testScript = builtins.readFile ./checks/teamtalk-test.py;
           };
-          # Sona Manager's All Software on NixOS, read by Linda
-          # (checks/all-software-test.py). Not run by GitHub; by hand:
-          #     nix build -L .#sona-all-software-test
-          sona-all-software-test = nixpkgs.lib.nixos.runTest {
-            name = "sona-all-software";
+          # Sona Manager's Get Software on NixOS, read by Linda
+          # (checks/get-software-test.py). Not run by GitHub; by hand:
+          #     nix build -L .#sona-get-software-test
+          sona-get-software-test = nixpkgs.lib.nixos.runTest {
+            name = "sona-get-software";
             hostPkgs = nixpkgs.legacyPackages.x86_64-linux;
             node.specialArgs = sonaArgs;
             nodes.machine = { pkgs, ... }: {
@@ -1387,7 +1387,7 @@
                 modules = [ testMachine ];
               };
               # As on an installed Sona (lib.nixosSystem does this): this system's
-              # own nixpkgs in /etc/nix/registry.json, which All Software reads
+              # own nixpkgs in /etc/nix/registry.json, which Get Software reads
               # without the internet.
               nix.registry.nixpkgs.flake = nixpkgs;
               virtualisation.memorySize = 6144;
@@ -1414,7 +1414,7 @@
                 pkgs.xdotool
               ];
             };
-            testScript = builtins.readFile ./checks/all-software-test.py;
+            testScript = builtins.readFile ./checks/get-software-test.py;
           };
           # Sona Virtual Machines on a whole Sona, installed the way Sona
           # Manager installs it, in a virtual machine nobody sees: what it
@@ -2435,7 +2435,7 @@
               bash ${./checks/voice-chat-test.sh} ${sonaTestRoot}
               python3 ${./checks/desktops-manager-test.py} ${sonaTestRoot}
               python3 ${./checks/manager-backends-test.py} ${sonaTestRoot}
-              # All Software's categories: where known packages go, libraries
+              # Get Software's categories: where known packages go, libraries
               # left out but found by a search, Sona's picks first, Control+J
               # (checks/software-categories-test.py).
               python3 ${./checks/software-categories-test.py} ${sonaTestRoot}
@@ -2696,6 +2696,12 @@
               # captions for Sona's sounds and the visual bell, off unless
               # switched on (checks/sounds-you-can-see-test.py).
               python3 ${./checks/sounds-you-can-see-test.py} ${sonaTestRoot}
+              # The log in sound is heard also when it comes before the sound
+              # system is ready, as on a quick computer: with a stand-in
+              # player, and with the real one in a private PipeWire
+              # (checks/login-sound-test.py).
+              PATH=${lib.makeBinPath [ pkgs.pipewire pkgs.wireplumber pkgs.pulseaudio pkgs.dbus ]}:$PATH \
+                python3 ${./checks/login-sound-test.py} ${sonaTestRoot}
               # The Talking Clock's recorded voices and chimes from Steve's
               # Talking Clock's packs: his ten methods, adding packs from zips,
               # and what is played at the chimes, Control+Alt+K and alarms
@@ -2756,6 +2762,8 @@
                 python3 ${./checks/shell-completion-test.py} ${sonaTestRoot}
               # Talking text-console repair menu (checks/repair-menu-test.py).
               python3 ${./checks/repair-menu-test.py} ${sonaTestRoot}
+              # The person's own Linda Remote key comes back after a help session.
+              python3 ${./checks/assist-remote-test.py} ${sonaTestRoot}
               # Sound helpers in Sona Manager (checks/sound-helpers-test.py).
               python3 ${./checks/sound-helpers-test.py} ${sonaTestRoot}
               # Microphone effects in a private PipeWire with made-up
@@ -3221,6 +3229,21 @@
               ${pkgs.dejavu_fonts}/share/fonts/truetype/DejaVuSans.ttf $TMPDIR/t
             touch $out
           '';
+          # Sync Desk, the window for Dropbox, worked with real keys against a
+          # stand-in for Dropbox's program (checks/sync-desk-test.py).
+          sync-desk =
+            let window = pkgs.callPackage ./sync-desk/package.nix { syncProgram = "/no-dropbox"; };
+            in pkgs.runCommand "sona-sync-desk-check" {
+              nativeBuildInputs = [ pkgs.dbus ];
+              XDG_DATA_DIRS = "${pkgs.adwaita-icon-theme}/share:${pkgs.hicolor-icon-theme}/share:${pkgs.gtk3}/share/gsettings-schemas/${pkgs.gtk3.name}:${pkgs.gsettings-desktop-schemas}/share/gsettings-schemas/${pkgs.gsettings-desktop-schemas.name}";
+            } ''
+              mkdir -p $TMPDIR/t
+              dbus-run-session --config-file=${pkgs.dbus}/share/dbus-1/session.conf -- \
+                ${pkgs.python3}/bin/python3 ${./checks/sync-desk-test.py} \
+                ${pkgs.xvfb}/bin/Xvfb ${pkgs.metacity}/bin/metacity ${pkgs.xdotool}/bin/xdotool \
+                ${window}/bin/sync-desk $TMPDIR/t ${./sync-desk/sync-desk}
+              touch $out
+            '';
           # The Magic Wormhole window opens, and sends and receives through
           # a stand-in wormhole, on a hidden display, with no network and no
           # accessibility bus (checks/magic-wormhole-window-test.py).

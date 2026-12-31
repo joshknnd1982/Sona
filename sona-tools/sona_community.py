@@ -1,5 +1,5 @@
 """sona_community.py: Sona Community, programs made by people in Sona's
-community (github.com/sona-linux/sona-community). Sona Manager's Community Programs category and "sona community" use
+community (github.com/sona-linux/sona-community). Community in Sona Manager's Get Software and "sona community" use
 it; it is loaded from share/sona beside Sona Manager (sona-tools.nix).
 
 The catalog is a repository with one small file per program, checked by
@@ -298,7 +298,7 @@ def switches(catalog, have=None, team=None):
 def promoted_words(name, team_entry):
     return (f"{name} is now one of Sona's own programs, checked by the Sona team, called "
             f"{team_entry.get('name') or team_entry['id']}. Install that one instead, in "
-            f"All Software or with: sona add {team_entry['id']}")
+            f"Get Software or with: sona add {team_entry['id']}")
 
 
 def rows(catalog, have=None):
@@ -360,7 +360,7 @@ def waiting(catalog, have=None):
     opening the page: [(what it is about, words, a warning or not)]. Nothing
     of it is done by itself: nobody at Sona checks these programs."""
     have = installed() if have is None else have
-    where = "in Sona Manager, Community Programs."
+    where = "in Sona Manager, Get Software, Community."
     found = []
     down = taken_down(catalog, have)
     for name, why in down:

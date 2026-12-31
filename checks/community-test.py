@@ -195,7 +195,7 @@ check("a new commit is offered as an update, not made", "an update is available"
 waits = C.waiting(C.load_catalog())
 check("Sona Manager says so without its page open", waits == [(
       ["hello-talk " + "9" * 40], "Sona Community has a newer version of hello-talk. You can "
-      "update it in Sona Manager, Community Programs.", False)], waits)
+      "update it in Sona Manager, Get Software, Community.", False)], waits)
 write(os.path.join(SD, "fail-list"), "")
 check("nix can't say what is installed: nothing is forgotten",
       set(C.installed()) == {"hello-talk", "big-clock"} == set(remembered()), remembered())

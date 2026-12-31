@@ -153,6 +153,8 @@ let
   # itself (its downloads are fetched through it, for their fingerprints),
   # and more to prove it with.
   recipes = rebornVersions // {
+    klattara = recipe ./klattara.nix;
+    reloq-c = recipe ./reloq-c.nix;
     antigravity-cli = pkgs.antigravity-cli;
     brailleblaster = recipe ./brailleblaster.nix;
     brave = pkgs.brave;
@@ -166,6 +168,7 @@ let
     freight-fate = teamPrograms.freight-fate;
     lindeck-classic = recipe ./lindeck-classic.nix;
     mega-city = recipe ./mega-city.nix;
+    nfl-football-4 = recipe ./nfl-football-4.nix;
     open-world = p.open-world;
     # Its tests are in the "programs" check, which the refresh always runs.
     pockettts-linda = recipe ./pockettts-linda.nix;
@@ -179,6 +182,7 @@ let
   moreTests = lib.mapAttrs (name: engine: [
     (heard name [ "${engine}=${rebornVersions.${name}}/libexec/speech-dispatcher-modules/sd_${engine} --wav {out} ${sentence}" ])
   ]) (removeAttrs rebornNames [ "openorpheus" ]) // {
+    klattara = [ (heard "klattara" [ "klattara=${recipes.klattara}/libexec/speech-dispatcher-modules/sd_klattara --wav {out} ${sentence}" ]) ];
     codex = [ c.codex-window ];
     # Fenrir and Cthulhu speak in the core's own virtual machine test.
     fenrir = [ p.sona-console-menu-test ];

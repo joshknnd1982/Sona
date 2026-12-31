@@ -57,7 +57,8 @@ SONA = "https://sonalinux.com/sona-cache"
 NEVER = ("nvidia", "vmware", "spotify", "steam", "claude", "codex", "teamtalk",
          "rsgames", "windows-xp", "xp-theme", "unrar", "mbrola", "zoom", "discord",
          "brave", "chrome", "antigravity", "sangre", "nightjar", "audio-defence", "the-killer", "mega-city",
-         "dectalk", "dtpc1",
+         "nfl-football-4",
+         "dectalk", "dtpc1", "reloq",
          # Reborn voices (reborn-voices.nix)
          "reborn", "winspeech", "provoice", "cybertalk", "acuvoice", "sbtalker",
          "softvoice", "keynote-gold", "infovox", "prose2000", "mitalk", "openorpheus")

@@ -1,0 +1,23 @@
+[Unit]
+Description=Make the web page of Sona's audio tutorials
+
+[Service]
+Type=oneshot
+User=sona-tutorials-page
+Group=sona-tutorials-page
+UMask=0022
+ExecStart=/usr/local/lib/sona-tutorials/sona-tutorials-page /srv/sona-tutorials/tutorials /var/www/sona-tutorials/index.html
+TimeoutStartSec=50
+Nice=5
+NoNewPrivileges=true
+CapabilityBoundingSet=
+ProtectSystem=strict
+ReadWritePaths=/var/www/sona-tutorials
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+PrivateNetwork=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_UNIX
