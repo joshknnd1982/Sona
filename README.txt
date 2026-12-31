@@ -472,6 +472,8 @@ the screen reader is not talking. It speaks by itself.
    anything on it. If it suits the problem better, the helper can also
    switch on Linda Remote for you, and then hears and controls your
    desktop the way you do. Linda restarts when that happens.
+   If you had Linda Remote set up with a key of your own, Sona keeps it,
+   and puts it back as it was when the help session ends.
 6. Press End the help session to end it. After that nobody can connect.
 
 Nothing is left behind afterwards: no account, no password, no setting.

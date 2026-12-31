@@ -2756,6 +2756,8 @@
                 python3 ${./checks/shell-completion-test.py} ${sonaTestRoot}
               # Talking text-console repair menu (checks/repair-menu-test.py).
               python3 ${./checks/repair-menu-test.py} ${sonaTestRoot}
+              # The person's own Linda Remote key comes back after a help session.
+              python3 ${./checks/assist-remote-test.py} ${sonaTestRoot}
               # Sound helpers in Sona Manager (checks/sound-helpers-test.py).
               python3 ${./checks/sound-helpers-test.py} ${sonaTestRoot}
               # Microphone effects in a private PipeWire with made-up
