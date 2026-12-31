@@ -44,6 +44,10 @@ How a session works
    Remote on for the person, with a key made for that one time, and asks
    the helper's own Linda to connect, so the helper hears and controls
    the desktop and needs no command line. It goes off with the session.
+   If the person had a Linda Remote key or server of their own, it is
+   kept first and put back as it was when the session ends, or at the
+   next login if the power went (get_help in sona-tools/sona, and
+   checks/assist-remote-test.py).
    Through the same tunnel the helper can also copy files with scp or
    sftp, which give nothing the command line doesn't already have.
 5. When the person presses Enter, or four hours pass, or the computer is

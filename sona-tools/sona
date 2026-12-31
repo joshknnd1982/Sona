@@ -12022,6 +12022,25 @@ def set_autoconnect(value, key=None, path=None):
     Remote at another server, made this computer the one that controls, or
     reset Linda's settings; Get Help then said Linda was connecting to the
     help server while it connected somewhere else, or nowhere."""
+    remote, server = ["remote"], ["remote", "controlServer"]
+    if not value:
+        with open(path or LINDA_INI) as f:
+            lines = f.read().splitlines()
+        if not any(header and sec == server for sec, header in ini_sections(lines)):
+            return  # no connection is written here at all, so none to switch off
+    wanted = [(remote, "enabled", "True"), (server, "selfHosted", "False"),
+              (server, "connectionMode", "0"), (server, "host", HELP_SERVER),
+              (server, "port", "6837"),
+              (["remote", "trustedCertificates"], HELP_SERVER, HELP_CERT)] if value else []
+    wanted.append((server, "autoconnect", "True" if value else "False"))
+    if key is not None:
+        wanted.append((server, "key", key))
+    write_remote(wanted, path)
+
+
+def write_remote(wanted, path=None):
+    """Write [(section, name, value)] into Linda's settings, in one step. A
+    value of None takes the line out, so that Linda's own default counts."""
     import re
     # Written where a link points, as ini_set does: Linda's settings file
     # may be a link (to a saved setup), and replacing the link with a plain
@@ -12033,23 +12052,17 @@ def set_autoconnect(value, key=None, path=None):
     lines = re.split(r"\r?\n", text)
     if lines[-1] == "":
         lines.pop()
-    remote, server = ["remote"], ["remote", "controlServer"]
-    if not value and not any(header and sec == server for sec, header in ini_sections(lines)):
-        return  # no connection is written here at all, so none to switch off
-    wanted = [(remote, "enabled", "True"), (server, "selfHosted", "False"),
-              (server, "connectionMode", "0"), (server, "host", HELP_SERVER),
-              (server, "port", "6837"),
-              (["remote", "trustedCertificates"], HELP_SERVER, HELP_CERT)] if value else []
-    wanted.append((server, "autoconnect", "True" if value else "False"))
-    if key is not None:
-        wanted.append((server, "key", key))
+    remote = ["remote"]
     for section, name, word in wanted:
         where = ini_sections(lines)
         entry = "\t" * len(section) + f"{name} = {word}"
         same = [i for i, (sec, header) in enumerate(where) if sec == section
                 and not header and lines[i].strip().partition("=")[0].strip() == name]
         heads = [i for i, (sec, header) in enumerate(where) if header and sec == section]
-        if same:
+        if word is None:
+            for i in reversed(same):
+                del lines[i]
+        elif same:
             lines[same[0]] = entry
             # A second line for the same thing makes Linda refuse the whole
             # file and start with nothing set.
@@ -12077,6 +12090,72 @@ def set_autoconnect(value, key=None, path=None):
         f.flush()
         os.fsync(f.fileno())
     os.replace(tmp, path)
+
+
+# The person's own Linda Remote settings, kept here while a help session
+# uses Linda Remote with a key of its own, and put back when help stops. The
+# person's key is in it, so only they may read it.
+REMOTE_BEFORE = os.path.expanduser("~/.config/sona/assist-remote-before")
+
+# Everything set_autoconnect(True) writes.
+REMOTE_PARTS = ((("remote",), "enabled"),
+                *((("remote", "controlServer"), name) for name in (
+                    "autoconnect", "selfHosted", "connectionMode", "host", "port", "key")),
+                (("remote", "trustedCertificates"), HELP_SERVER))
+
+
+def is_help_key(key):
+    """Whether a key is one that Sona made for a help session (or the one
+    all Sona computers once shared), not one the person chose."""
+    import re
+    return bool(re.fullmatch(r"sona-(?:[0-9]{8}|support)", (key or "").strip("\"'")))
+
+
+def help_key_set():
+    """Whether Linda's settings are a help session's now. The look of the
+    key alone doesn't say it: a key left from an earlier help session may
+    have become the person's own, on a server of theirs."""
+    return is_help_key(ini_get(["remote", "controlServer"], "key")) and (
+        os.path.exists(REMOTE_BEFORE) or developer_help_on())
+
+
+def keep_remote():
+    """Keep the person's own Linda Remote settings, before a help session
+    replaces them. A help session's there now are no settings of theirs: an
+    earlier one left them, or this one asks twice, and what was there before
+    is kept already. Returns whether they had a key of their own."""
+    if help_key_set():
+        return False
+    data = [[list(section), name, ini_get(list(section), name)] for section, name in REMOTE_PARTS]
+    os.makedirs(os.path.dirname(REMOTE_BEFORE), exist_ok=True)
+    tmp = REMOTE_BEFORE + ".tmp"
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w") as f:
+        os.fchmod(fd, 0o600)
+        json.dump(data, f)
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(tmp, REMOTE_BEFORE)
+    return bool((ini_get(["remote", "controlServer"], "key") or "").strip("\"'"))
+
+
+def put_remote_back(path=None):
+    """Write the kept settings back, exactly as they were. Returns whether
+    there were any."""
+    try:
+        with open(REMOTE_BEFORE) as f:
+            kept = {(tuple(section), name): word for section, name, word in json.load(f)}
+    except (OSError, ValueError, TypeError):
+        return False
+    # Only what a help session changes, and only one line for each: nothing
+    # else can come into Linda's settings from this file.
+    if set(kept) != set(REMOTE_PARTS) or not all(
+            word is None or (isinstance(word, str) and len(word.splitlines()) < 2)
+            for word in kept.values()):
+        return False
+    write_remote([(list(section), name, kept[section, name])
+                  for section, name in REMOTE_PARTS], path)
+    return True
 
 
 def restart_linda(change, log):
@@ -12303,7 +12382,8 @@ def assist_session_active():
 def developer_help_on():
     """Whether Linda Remote is set to connect to Sona's help server by
     itself: Get help from the developer, switched on before it was taken
-    out, or left on by a help session that ended badly."""
+    out, or left on by a help session that ended badly. With a key of the
+    person's own it is their own connection, and none of Sona's business."""
     import re
     try:
         with open(LINDA_INI) as f:
@@ -12311,7 +12391,16 @@ def developer_help_on():
     except (OSError, ValueError, RuntimeError):
         return False
     return bool(re.search(r"^\s*autoconnect\s*=\s*True\s*$", part, re.M)
-                and re.search(rf"^\s*host\s*=\s*{HELP_HOSTS}\s*$", part, re.M))
+                and re.search(rf"^\s*host\s*=\s*{HELP_HOSTS}\s*$", part, re.M)
+                and has_help_key(part))
+
+
+def has_help_key(part):
+    """Whether the key in this part of Linda's settings (remote_settings)
+    is a help session's."""
+    import re
+    key = re.search(r"^[ \t]*key[ \t]*=[ \t]*(.*?)[ \t]*$", part, re.M)
+    return key is not None and is_help_key(key.group(1))
 
 
 def clear_interrupted_assist():
@@ -12344,19 +12433,27 @@ def get_help(on, log, key=None):
     # Read before Linda is quit, so that an error with the file is read out.
     with open(LINDA_INI) as f:
         f.read()
-    # A new key each time. Switching off also changes it, so the key that
+    # A new key each time. Switching off also takes it away, so the key that
     # was given out stops working.
     key = key or new_help_key()
     theirs = []
 
     def change():
-        # Looked at now, when Linda has quit and saved its settings: a
-        # server of the person's own that Linda Remote connects to.
-        host = (ini_get(["remote", "controlServer"], "host") or "").strip("\"'")
-        if on and host and host not in (HELP_SERVER, *FORMER_HELP_SERVERS):
-            theirs.append(host)
-        set_autoconnect(on, key)
-    was_running = restart_linda(change, log)
+        # Looked at now, when Linda has quit and saved its settings.
+        if on:
+            if keep_remote():
+                theirs.append(True)
+            set_autoconnect(True, key)
+        elif not help_key_set():
+            pass  # the person has set a key of their own since: it stays
+        elif put_remote_back():
+            theirs.append(True)
+        else:
+            set_autoconnect(False, key)
+    if on or help_key_set():
+        was_running = restart_linda(change, log)
+    # Else no help session's key is there: help never got as far as Linda's
+    # settings. They are the person's own, and Linda needn't restart.
     if on:
         digits = " ".join(key.removeprefix("sona-"))
         return ((f"Linda is connecting to {HELP_SERVER}. " if was_running else
@@ -12365,14 +12462,16 @@ def get_help(on, log, key=None):
                 f"then {digits}. Your Sona helper connects with it. Give it to nobody "
                 "else: whoever has it can control this computer until help stops. "
                 "When the help session ends, the key stops working."
-                # Said, because it is not put back when help stops.
-                + (f" Linda Remote was set up for another server, {theirs[0]}. That "
-                   "connection is replaced by this one, so set it up again in "
-                   "Linda's Remote settings afterwards." if theirs else ""))
-    try:
-        os.unlink(ASSIST_REMOTE_NOTE)
-    except FileNotFoundError:
-        pass
+                + (" You had a Linda Remote key of your own. It is kept, and put back "
+                   "as it was when help stops." if theirs else ""))
+    for left in (REMOTE_BEFORE, ASSIST_REMOTE_NOTE):
+        try:
+            os.unlink(left)
+        except FileNotFoundError:
+            pass
+    if theirs:
+        return ("The key you gave out no longer works. Linda Remote is set up again as it "
+                "was before the help session.")
     return ("Linda Remote won't connect by itself any more, and the key you gave out "
             "no longer works.")
 
@@ -12391,9 +12490,12 @@ def help_not_carried(path):
     except (OSError, ValueError, RuntimeError):
         return False
     if not (re.search(r"^\s*autoconnect\s*=\s*True\s*$", part, re.M)
-            and re.search(rf"^\s*host\s*=\s*{HELP_HOSTS}\s*$", part, re.M)):
+            and re.search(rf"^\s*host\s*=\s*{HELP_HOSTS}\s*$", part, re.M)
+            and has_help_key(part)):
         return False
-    set_autoconnect(False, new_help_key(), path)
+    # The person's own settings go in the copy, if a session keeps them.
+    if not put_remote_back(path):
+        set_autoconnect(False, new_help_key(), path)
     return True
 
 

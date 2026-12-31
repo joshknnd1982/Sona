@@ -10,6 +10,14 @@ says.
 December 31, 2026
 -----------------
 
+- Sona Assist puts your own Linda Remote connection back. If you had a key
+  of your own set up in Linda Remote, a helper who worked on your desktop
+  replaced it, and you had to set it up again. Now Sona keeps your key,
+  your server and whether you connect by yourself, and puts them back as
+  they were when the help session ends. If the power goes during help, that
+  happens at your next login. Sona also leaves a connection to
+  sonalinux.com alone at login when it has a key of your own. Before, it
+  was switched off. There is nothing to turn on.
 - Fixed: Shift+F10 works in the Main Menu again. On a program, a setting or
   a group it opens the menu of things you can do with it (Open, Rename,
   Move, Hide and so on), as the Applications key does. It did nothing
