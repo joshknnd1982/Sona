@@ -7,6 +7,23 @@ If you don't want something, it can be turned off or changed as each entry
 says.
 
 
+December 31, 2026
+-----------------
+
+- Sona Broadcast Center, a new program to run a live radio show with the
+  keyboard, can now be installed. It has a running order of songs with
+  talk breaks between them, jingles on the function keys, and your
+  microphone on Control+M. Control+Shift+T is a whole talk break on one
+  key. Two beeps that only you hear come before a song ends. Control+B
+  goes on air with an Icecast station, or with several at the same time.
+  It is a first version, and more is coming. To install it: Sona Manager, All Software, Made by the Sona
+  team, Sona Broadcast Center, Install, or in a terminal: sona add
+  sona-broadcast-center. It is not installed unless you choose it. To
+  remove it: Sona Manager, Installed Programs, or sona remove
+  sona-broadcast-center. Every key is in its Help, Control+H, and in the
+  Sona Manual under "Sona Broadcast Center".
+
+
 December 30, 2026
 -----------------
 

@@ -64,6 +64,9 @@ let
   # Sona Virtual Machines (github.com/sona-linux/sona-virtual-machines),
   # offered in All Software; see "Virtual machines" below.
   sona-virtual-machines = pkgs.callPackage "${sonaApps.sona-virtual-machines}/package.nix" { };
+  # Sona Broadcast Center (github.com/sona-linux/sona-broadcast-center), offered
+  # in All Software.
+  sona-broadcast-center = pkgs.callPackage "${sonaApps.sona-broadcast-center}/package.nix" { };
   coderabbit = pkgs.callPackage "${sonaApps.coderabbit}/package.nix" { };
   barnard = pkgs.callPackage ./barnard.nix { src = sonaApps.sona-chat; };
   # Sona Chat: its window (barnard-window.nix) and the engine under it, the
@@ -1278,6 +1281,9 @@ in
   # Sona Virtual Machines: QEMU and KVM machines in a window made for
   # screen readers (offered, not installed by default).
   ++ lib.optional (have "sona-virtual-machines") sona-virtual-machines
+  # Sona Broadcast Center: a radio show with the keyboard (offered, not
+  # installed by default).
+  ++ lib.optional (have "sona-broadcast-center") sona-broadcast-center
   # iPhone and iPad tools: idevicepair (pairing) and ifuse (the phone's
   # files).
   ++ lib.optionals (have "iphone") [ pkgs.libimobiledevice pkgs.ifuse ]
