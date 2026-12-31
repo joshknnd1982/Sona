@@ -77,5 +77,53 @@
     "rev": "a91ee66c8ad9d022343ef134eea7b3ac26a0d9d7",
     "hash": "sha256-h0lii2W3KS9mMOVCSJqMvfZEgN4Fn8x1gdW8wx/N/HM=",
     "fromCommunity": "berry-burst-radio"
+  },
+  "blindfb": {
+    "name": "BlindFB",
+    "about": "Facebook and Messenger in a window made for screen readers: news feed, comments, groups, Pages, notifications and chats",
+    "by": "serrebi",
+    "version": "0.7.194",
+    "repo": "serrebidev/BlindFB",
+    "rev": "de20d0356de831e85e1ea0551c703365d7354ca2",
+    "hash": "sha256-c36QV0TkyqRVs6K8euRjS9V5Ued5tdbgCKesZvt8Qcc=",
+    "commands": [
+      "blindfb"
+    ]
+  },
+  "blindrss": {
+    "name": "BlindRSS",
+    "about": "an RSS and podcast reader for screen readers, with a built-in player, full article text and sync with Miniflux and other services",
+    "by": "serrebi",
+    "version": "0.1.159",
+    "repo": "serrebidev/BlindRSS-Rust",
+    "rev": "bf3326ce887e77a2abaf3cb8636efc7c7f3da3fa",
+    "hash": "sha256-zpfGGUhHo52hOTZcZote3XE9ENsZ9PdaZKI1mTxBtAw=",
+    "commands": [
+      "blindrss"
+    ]
+  },
+  "accessible-iptv-client": {
+    "name": "Accessible IPTV Client",
+    "about": "live TV and video from your own IPTV playlists, Xtream and Stalker accounts, with a program guide and recording, made for screen readers",
+    "by": "serrebi",
+    "version": "0.4.76",
+    "repo": "serrebidev/Accessible-IPTV-Client-Rust",
+    "rev": "9b487876d8995e92f30556d58deefaea42ec5387",
+    "hash": "sha256-5wLHcs5ZrE+qvQ/xxUppLHo6PwOjbSrkTK9k9GEcqqo=",
+    "commands": [
+      "accessible-iptv-client"
+    ]
+  },
+  "serrebitorrent": {
+    "name": "SerrebiTorrent",
+    "about": "a torrent program for screen readers. It downloads by itself or controls qBittorrent, Transmission or rTorrent on another computer",
+    "by": "serrebi",
+    "version": "1.37.4",
+    "repo": "serrebidev/SerrebiTorrent",
+    "rev": "116359ea7a4fade8096d00a57543a3ca46cc4dc8",
+    "hash": "sha256-SfpN0pVB9f0P6ZLqD5oLGafWAl2pNWHm0/W3/jfAMJs=",
+    "commands": [
+      "serrebitorrent"
+    ]
   }
 }
