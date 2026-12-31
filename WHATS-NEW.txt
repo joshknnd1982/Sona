@@ -10,6 +10,10 @@ says.
 December 31, 2026
 -----------------
 
+- Fixed: Shift+F10 works in the Main Menu again. On a program, a setting or
+  a group it opens the menu of things you can do with it (Open, Rename,
+  Move, Hide and so on), as the Applications key does. It did nothing
+  before, in the menu and in its search list.
 - Reborn voices: eleven old speech synthesizers for Linda, Orca and Fenrir,
   their engines rebuilt in C, so they need no Windows and no old files:
   WinSpeech, ProVoice, CyberTalk, AcuVoice, SmoothTalker (the voice of Dr.
