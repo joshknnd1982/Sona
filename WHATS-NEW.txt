@@ -10,6 +10,19 @@ says.
 December 31, 2026
 -----------------
 
+- Reborn voices: eleven old speech synthesizers for Linda, Orca and Fenrir,
+  their engines rebuilt in C, so they need no Windows and no old files:
+  WinSpeech, ProVoice, CyberTalk, AcuVoice, SmoothTalker (the voice of Dr.
+  Sbaitso), SoftVoice, Keynote GOLD in six languages, Infovox 230 in twelve,
+  Prose 2000, MITalk and Orpheus in 26. Each engine's own settings have a
+  command: softvoice-settings, for example, lists SoftVoice's, and
+  softvoice-settings Octave 1 changes one, heard in the next words spoken.
+  They are not installed unless you choose them:
+  Sona Manager, All Software, Speech and voices, Reborn voices, Install, or
+  in a terminal: sona add reborn-voices. Your computer builds them, which
+  takes some minutes. Then choose one in Sona Manager, Speech, Speech
+  Dispatcher engine. Your voice stays as it is until you do. To remove
+  them: Sona Manager, Installed Programs, or sona remove reborn-voices.
 - Sona Telegram reads the words in a picture. Go to a photo, a picture sent
   as a file or a still sticker, and press Alt+R. The words open in a window,
   where you can read them with the arrow keys. It reads English, on your own

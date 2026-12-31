@@ -145,6 +145,16 @@ check("DECtalk PC's voices are its speakers",
 check("a voice type is called by its speaker",
       sm.speechd_voice_label("dtpc1-46-gr", "CHILD_FEMALE") == "Kit")
 
+# Reborn voices: each engine reborn-voices.nix makes has a name there too.
+with open(os.path.join(TOP, "reborn-voices.nix")) as f:
+    nix = f.read()
+block = nix[nix.index("  engines = {"):]
+reborn = re.findall(r"^    ([a-z0-9-]+) = engine ", block[:block.index("  };")], re.M)
+check("reborn-voices.nix makes eleven engines", len(reborn) == 11, str(reborn))
+check("each of the Reborn voices has a name on the Speech page",
+      {n for n, words in sm.SPEECHD_ENGINES.items() if words.endswith("(reborn)")} == set(reborn),
+      str([n for n in reborn if n not in sm.SPEECHD_ENGINES]))
+
 # A running Speech Dispatcher reads its settings again when its engines
 # changed. systemctl and spd-say are stand-ins here: no real command runs.
 unknown = []

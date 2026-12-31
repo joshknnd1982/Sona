@@ -10484,6 +10484,18 @@ SPEECHD_ENGINES = {"openevv": "OpenEVV (Eloquence, the same voice as Linda)",
                    "leopardspeech-generic": "Apple Leopard voices (retro)",
                    "lionspeech-generic": "Apple Lion voices (retro)",
                    "dectalk-generic": "DECtalk",
+                   # Reborn voices (reborn-voices.nix)
+                   "winspeech": "WinSpeech (reborn)",
+                   "provoice": "First Byte ProVoice (reborn)",
+                   "cybertalk": "Panasonic CyberTalk (reborn)",
+                   "acuvoice": "AcuVoice (reborn)",
+                   "sbtalker": "SmoothTalker, the voice of Dr. Sbaitso (reborn)",
+                   "softvoice": "SoftVoice (reborn)",
+                   "keynote-gold": "Keynote GOLD (reborn)",
+                   "infovox230": "Infovox 230 (reborn)",
+                   "prose2000": "Speech Plus Prose 2000 (reborn)",
+                   "mitalk": "MITalk (reborn)",
+                   "openorpheus": "Orpheus (reborn)",
                    # DECtalk PC (dectalk-pc-module.nix): one engine for each
                    # release of the card's software, as its settings files
                    # name them.

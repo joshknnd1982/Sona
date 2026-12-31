@@ -136,7 +136,18 @@ What you get
   unless added: in Sona Manager's All Software, under Speech and
   voices, or sona add dectalk-pc; its voices are in Speech Dispatcher at
   once, without logging out; to hear one, Sona Manager, Speech, Speech
-  Dispatcher engine; in a terminal: spd-say -o dtpc1-46-us hello), Pocket TTS (Kyutai's small neural voice, which runs on the processor,
+  Dispatcher engine; in a terminal: spd-say -o dtpc1-46-us hello),
+  Reborn voices (eleven speech synthesizers of the 1970s to 1990s, their
+  engines rebuilt in C: WinSpeech, ProVoice, CyberTalk, AcuVoice,
+  SmoothTalker, which is the voice of Dr. Sbaitso, SoftVoice, Keynote
+  GOLD in six languages, Infovox 230 in twelve, Prose 2000, MITalk and
+  Orpheus in 26 languages, each a voice of its own for Linda's Speech
+  Dispatcher choice, Orca and Fenrir; each engine's own settings have a
+  command, such as softvoice-settings, which lists them;
+  built on your computer; not free software; not installed unless
+  added: in Sona Manager's All Software, under Speech and voices, or sona
+  add reborn-voices; to hear one, Sona Manager, Speech, Speech Dispatcher
+  engine; in a terminal: mitalk-say hello), Pocket TTS (Kyutai's small neural voice, which runs on the processor,
   as a voice for Linda itself: after the pocket-tts program is added in
   Sona Manager's All Software, Pocket TTS is in Linda's Select
   Synthesizer, Linda+Control+S, the next time Linda starts; choosing it
