@@ -4180,22 +4180,130 @@ only that folder of the account. Leave it empty to start where it
 started before. "Add a cloud account" asks the same question for SFTP
 and WebDAV accounts.
 
-Sync Desk is for people who want Dropbox itself, with a folder on this
-computer that stays in sync. It works with Dropbox's own sync program,
-which has no main window on Linux, and is the closest thing on Sona to
-the Dropbox app on Windows. It is Sona's own window, with its own look,
-and is not made by Dropbox. Add Dropbox with Sona Manager, and Sync Desk
-is in the Main Menu. Alt+S starts syncing, and Alt+I opens the sign-in
-page in your web browser. It also stops syncing, opens your synced
-folder, lists recent files, leaves folders off this computer and sets
-speed limits. Ctrl+Page Down goes to its next page, F5 says how Dropbox
-is doing, and Escape closes the window while syncing goes on. There is no
-Pause: use Stop syncing. Dropbox needs a 64-bit Intel or AMD computer.
-
 The new settings are tried before they are saved. If they don't work
 (the password is refused, or the folder isn't there), the account is
 left exactly as it was, and Sona Manager says why. The start folder is
 kept in ~/.config/sona/cloud/NAME.env.
+
+
+Sync Desk: using Dropbox
+------------------------
+
+Sync Desk is for people who want to use Dropbox on Sona. Dropbox keeps a
+folder on this computer the same as your files online and on your other
+computers. Its own sync program has no main window on Linux, so it can
+seem to do nothing while it waits for you to sign in. Sync Desk is the
+window for it, made for the keyboard and the screen reader. It works
+with Dropbox's own sync program, and is the closest thing on Sona to the
+Dropbox app on Windows. It is Sona's own window, with its own look, and
+is not made by Dropbox.
+
+You need a Dropbox account, and a 64-bit Intel or AMD computer. Dropbox
+has no Linux program for ARM computers.
+
+To see Dropbox as a folder without keeping your files on this computer,
+use Sona Manager, Cloud Storage, instead.
+
+Setting it up:
+
+1. Add Dropbox.
+   In Sona Manager, All Software, under Files, cloud and sharing,
+   choose Dropbox and install it. In a terminal: sona add dropbox
+   Sync Desk comes with it.
+
+2. Open Sync Desk from the Main Menu.
+   Use Sync Desk, not the entry called Dropbox: that one only starts
+   the sync program, and shows no main window.
+   You start on the "Start syncing" button.
+
+3. Press Alt+S to start syncing.
+   The first time, Dropbox is downloaded, which can take a few minutes.
+   Your web browser may open Dropbox's sign-in page by itself.
+
+4. If the browser did not open, go back to Sync Desk and wait until it
+   says "Not signed in". Then press Alt+I, which opens the sign-in page.
+
+5. Sign in to Dropbox in the browser, and agree to connect this
+   computer if you are asked.
+
+6. Go back to Sync Desk. In a few seconds it says how Dropbox is doing.
+   Press F5 to hear it again at any time.
+
+7. Press Alt+F to open your synced folder. Dropbox makes it in your home
+   folder, with the name Dropbox. What you put there goes to your
+   account, and what changes in your account comes here. A file you
+   delete there is deleted from your account too.
+
+Moving around:
+
+- Ctrl+Page Down goes to the next page, and Ctrl+Page Up to the one
+  before. The pages are Overview, Recent files, Skipped folders and
+  Settings.
+- Tab and Shift+Tab move between the controls of a page.
+- F5 says how Dropbox is doing.
+- Escape closes the window. Syncing goes on.
+
+The Overview page:
+
+- Alt+I: Sign in with your browser. Only while you are not signed in.
+- Alt+S: Start syncing, or Stop syncing. There is no Pause: stop
+  syncing, and start it again when you want it.
+- Alt+F: Open my synced folder.
+- Alt+W: Open the Dropbox website.
+
+To open a file that changed lately:
+
+1. Go to the Recent files page.
+2. Press Tab to go to the list, and use the arrow keys. Each line says
+   the file's name, and how long ago it changed.
+3. Press Enter to open the file.
+
+To keep a folder off this computer, for example to save space:
+
+1. Go to the Skipped folders page.
+2. Press Alt+K, Skip a folder.
+3. Choose a folder inside your synced folder, and press Choose.
+4. Answer Yes. The folder is taken off this computer. It stays in your
+   account online.
+
+To bring it back:
+
+1. On the Skipped folders page, press Tab to go to the list, and choose
+   the folder with the arrow keys.
+2. Press Alt+B, Bring the chosen folder back. Dropbox downloads it
+   again.
+
+To start syncing by itself when you log in:
+
+1. Go to the Settings page.
+2. Press Alt+L to check "Start syncing when I log in". Press it again
+   to turn it off.
+
+To limit how much of your internet connection Dropbox uses:
+
+1. On the Settings page, press Alt+D and type the download limit, in
+   kilobytes a second. 0 is no limit.
+2. Press Alt+U and type the upload limit. 0 lets Dropbox choose.
+3. Press Alt+A, Apply speed limits.
+
+Local sync, on the Settings page, copies files straight between
+computers on your own network, which can be quicker. Alt+N turns it on,
+and Alt+F turns it off. Sync Desk can't show which one it is now,
+because Dropbox doesn't tell it.
+
+If something is wrong:
+
+- "Dropbox is not running": press Alt+S on the Overview page.
+- It says "Starting" for a long time: check your internet connection,
+  then stop syncing and start it again.
+- A button is unavailable: most of them work only when Dropbox is
+  running and you are signed in.
+- Nothing syncs: the synced folder must be on a disk that Dropbox
+  supports (ext4, btrfs, xfs or zfs).
+
+To take it off again, first stop syncing with Alt+S, and turn off "Start
+syncing when I log in". Then remove Dropbox in Sona Manager, Installed
+Programs. Sync Desk goes with it. The files in your synced folder stay.
 
 
 Backups and saving your setup

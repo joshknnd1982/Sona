@@ -23,6 +23,7 @@ December 30, 2026
   the next page, and Escape closes the window while syncing goes on. It is
   Sona's own window, not made by Dropbox. If you don't want it, don't open
   it: Dropbox works as before. Removing Dropbox removes it too.
+  Step by step: search the Sona Manual for "Sync Desk: using Dropbox".
 - Sona Media Center can sort your audiobooks by author. In Audiobooks
   (Alt+A), the last thing on the page is a new choice, "Sort your books by":
   Title, as before, or Author. From the list of categories, Shift+Tab goes
