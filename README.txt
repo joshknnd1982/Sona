@@ -4180,6 +4180,18 @@ only that folder of the account. Leave it empty to start where it
 started before. "Add a cloud account" asks the same question for SFTP
 and WebDAV accounts.
 
+Sync Desk is for people who want Dropbox itself, with a folder on this
+computer that stays in sync. It works with Dropbox's own sync program,
+which has no main window on Linux, and is the closest thing on Sona to
+the Dropbox app on Windows. It is Sona's own window, with its own look,
+and is not made by Dropbox. Add Dropbox with Sona Manager, and Sync Desk
+is in the Main Menu. Alt+S starts syncing, and Alt+I opens the sign-in
+page in your web browser. It also stops syncing, opens your synced
+folder, lists recent files, leaves folders off this computer and sets
+speed limits. Ctrl+Page Down goes to its next page, F5 says how Dropbox
+is doing, and Escape closes the window while syncing goes on. There is no
+Pause: use Stop syncing. Dropbox needs a 64-bit Intel or AMD computer.
+
 The new settings are tried before they are saved. If they don't work
 (the password is refused, or the folder isn't there), the account is
 left exactly as it was, and Sona Manager says why. The start folder is
