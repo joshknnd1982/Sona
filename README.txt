@@ -3882,6 +3882,9 @@ own page on GitHub says how to get it there.
   copies, Control+S saves, Control+Space chooses several, F2 says it
   again, Control+F searches the chat. The menu has reactions, quotes,
   translation, voice messages as text, pinning and more.
+- Alt+R reads the words in a picture: a photo, a picture sent as a file
+  or a still sticker. They open in a window. It reads English, on this
+  computer, and sends the picture nowhere.
 - In the message box: Enter sends, Shift+Enter starts a new line,
   Control+R records a voice message and sends it, Control+O sends files,
   Alt+Shift+A has everything you can send. After @, a colon or a slash

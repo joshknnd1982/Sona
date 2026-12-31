@@ -48,8 +48,8 @@
       "sona-telegram"
     ],
     "repo": "sona-linux/sona-telegram",
-    "rev": "892623a8246f645205bbf7d37823833765627361",
-    "hash": "sha256-im2X0Rt2raljy/VLOBg1WrY1iuz8oxQSNiSMLlj7pek=",
+    "rev": "18248763282223a8dae20930f1bf8412e399dce4",
+    "hash": "sha256-hCaiwH/fqBDqS/wWO6EQDgZxB13rM1iF6uY/xwqeOx0=",
     "with": "Sona Telegram and its login entry go. Your Telegram login and chats stay in ~/.local/share/sona-telegram."
   },
   "vmctl": {

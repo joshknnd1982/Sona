@@ -7,6 +7,19 @@ If you don't want something, it can be turned off or changed as each entry
 says.
 
 
+December 31, 2026
+-----------------
+
+- Sona Telegram reads the words in a picture. Go to a photo, a picture sent
+  as a file or a still sticker, and press Alt+R. The words open in a window,
+  where you can read them with the arrow keys. It reads English, on your own
+  computer: the picture is not sent anywhere. If you don't want it, don't
+  press the key: no picture is read by itself.
+- Sona Telegram also finds more: the tags in your Saved Messages, channels
+  like the one you are in, posts in public channels, and the messages that
+  people write to your channel.
+
+
 December 30, 2026
 -----------------
 

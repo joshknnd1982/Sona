@@ -3182,6 +3182,16 @@
               ${pkgs.xdotool}/bin/xdotool $TMPDIR/t wm=${pkgs.marco}/bin/marco
             touch $out
           '';
+          # Sona Telegram, as Sona builds it, reads the words in pictures:
+          # Tesseract and the WebP loader are in its recipe here too
+          # (checks/telegram-pictures-test.py).
+          telegram-pictures = pkgs.runCommand "sona-telegram-pictures-check" { } ''
+            mkdir -p $TMPDIR/t
+            ${pkgs.python3.withPackages (ps: [ ps.pillow ])}/bin/python3 \
+              ${./checks/telegram-pictures-test.py} ${self.lib.teamPrograms.sona-telegram} \
+              ${pkgs.dejavu_fonts}/share/fonts/truetype/DejaVuSans.ttf $TMPDIR/t
+            touch $out
+          '';
           # The Magic Wormhole window opens, and sends and receives through
           # a stand-in wormhole, on a hidden display, with no network and no
           # accessibility bus (checks/magic-wormhole-window-test.py).
