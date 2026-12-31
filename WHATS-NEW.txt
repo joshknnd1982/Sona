@@ -10,6 +10,18 @@ says.
 December 31, 2026
 -----------------
 
+- Sona Manager has one page for programs now: Get Software. It takes the
+  place of Find New Software, All Software and Community Programs. It opens
+  in the search box: type what you want, press Enter, and the first program
+  found is read. Below the search is a short list of kinds, such as Games,
+  Internet and chat, Made by the Sona team and Community, in place of the
+  27 lines All Software had. Enter on a program opens a small window that
+  says what it is and whether you have it, with the buttons Install, Try it,
+  Remove and Close. Space still picks several programs, and Control+Enter
+  installs them together, community programs too. Community programs still
+  say, on every line, that the Sona team does not check them. The technical
+  lists are behind the Advanced button. Alt+L, Alt+N and Alt+P all go to
+  Get Software.
 - Dropbox has a window you can use with the keyboard: Sync Desk, in the
   Main Menu. It is for people who want to use Dropbox on Sona, works with
   Dropbox's own sync program, and is the closest thing on Sona to the
@@ -57,7 +69,7 @@ December 31, 2026
   manner of Eloquence, by Karl Eick and the ReLoq C contributors. It speaks
   sixteen language variants, among them Greek, Aragonese and Central Catalan,
   with eight voices each. It is not installed unless you choose it: Sona
-  Manager, All Software, Speech and voices, ReLoq C, Install, or in a
+  Manager, Get Software, Speech and accessibility, ReLoq C, Install, or in a
   terminal: sona add reloq-c. Then choose it in Sona Manager, Speech, Speech
   Dispatcher engine. Your voice stays as it is until you do. The settings that
   a screen reader has no name for, such as the equalizer, are in the command
@@ -69,8 +81,8 @@ December 31, 2026
 - Klattara, a new voice for Linda, Orca and Fenrir: a formant synthesizer for
   American English, by RetroBunn and joshknnd1982, with five voices. It
   answers quickly, and almost every part of its sound can be changed. It is
-  not installed unless you choose it: Sona Manager, All Software, Speech and
-  voices, Klattara, Install, or in a terminal: sona add klattara. Then choose
+  not installed unless you choose it: Sona Manager, Get Software, Speech and
+  accessibility, Klattara, Install, or in a terminal: sona add klattara. Then choose
   it in Sona Manager, Speech, Speech Dispatcher engine. Your voice stays as it
   is until you do. The settings that a screen reader has no name for are in
   the command klattara-settings, which lists them. To remove it: Sona Manager,
@@ -81,7 +93,7 @@ December 31, 2026
   microphone on Control+M. Control+Shift+T is a whole talk break on one
   key. Two beeps that only you hear come before a song ends. Control+B
   goes on air with an Icecast station, or with several at the same time.
-  It is a first version, and more is coming. To install it: Sona Manager, All Software, Made by the Sona
+  It is a first version, and more is coming. To install it: Sona Manager, Get Software, Made by the Sona
   team, Sona Broadcast Center, Install, or in a terminal: sona add
   sona-broadcast-center. It is not installed unless you choose it. To
   remove it: Sona Manager, Installed Programs, or sona remove
@@ -91,7 +103,7 @@ December 31, 2026
   Kitchen's game and with his original sounds. You play it with the keyboard:
   single games, seasons, a franchise with trades and a draft, playbooks, and a
   radio crew that calls every play. F12 gives each speaker a voice of its own.
-  It is not installed unless you choose it: Sona Manager, All Software, Games,
+  It is not installed unless you choose it: Sona Manager, Get Software, Games,
   NFL Football 4, Install, or in a terminal: sona add nfl-football-4. To remove
   it: Sona Manager, Installed Programs, or sona remove nfl-football-4. Your saved
   games stay in ~/.local/share/nfl-football-4.

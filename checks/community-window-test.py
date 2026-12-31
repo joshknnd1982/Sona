@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""checks/community-window-test.py: Sona Manager's Community Programs page
-on a hidden display, with a catalog in a scratch folder and stand-ins for
+"""checks/community-window-test.py: Sona Community's programs in Sona
+Manager's Get Software, on a hidden display, with a catalog in a scratch folder and stand-ins for
 nix, gh and spd-say (checks/community-standins.py).
 
     env -u DISPLAY -u WAYLAND_DISPLAY XDG_RUNTIME_DIR=FOLDER/run HOME=FOLDER/home \\
@@ -14,10 +14,12 @@ XDG_RUNTIME_DIR and session bus, without the accessibility bus
 spoken: spd-say is a stand-in, and the window is told no screen reader is
 running. Only the processes this test started are stopped.
 
-It proves, from where the keyboard focus goes (SONA_DEBUG_FOCUS=1): Tab
-goes search box, list, then each button; every line says it is not
-checked by the Sona team; Enter on a program asks the first-time question
-and installs it; a program that was taken down is warned about and
+It proves, from where the keyboard focus goes (SONA_DEBUG_FOCUS=1): the
+old --tab community opens on Community in Kinds of software; Tab goes to
+the programs, then each button; every line says it is not checked by the
+Sona team; Enter on a program opens its window, where Install asks the
+first-time question and installs it, and Remove is there afterwards; one
+that was picked with Space is installed with Install picked programs; a program that was taken down is warned about and
 removed; and Submit a program goes form, checks, GitHub sign-in (the
 one-time code in a read-only box), the pull request, and its address in
 a read-only box. And from the Updates page, in a second window: Check for
@@ -224,25 +226,22 @@ def profile():
 
 
 try:
-    check("the window opens on Community Programs",
-          bool(wait(lambda: any("Community Programs" in l for l in focus_lines()), 60)),
+    check("the window opens on Community",
+          bool(wait(lambda: "| Community, not checked by the Sona team |" in last_focus(), 60)),
           open(LOG).read()[-2000:])
     time.sleep(3)
     # Round the page once with Tab.
     n = len(focus_lines())
-    for _ in range(12):
+    for _ in range(11):
         key("Tab")
     order = [l.split("|")[1].strip() for l in focus_lines()[n:] if l.startswith("focus:")]
     print("Tab order:", order, flush=True)
-    want = ["Search community programs", "Install the selected one", "Remove the selected one",
-            "Update the selected one", "Update all that have an update", "Open its home page",
-            "Read the list again", "Submit a program..."]
-    seen = [o for o in order if o in want]
-    check("Tab goes search box, list, then each button in order",
-          seen[:len(want)] == want or seen[seen.index(want[0]):][:len(want)] == want, order)
-    row = next((o for o in order if o.startswith("hello-talk")), "")
-    check("Tab reaches the list, between the search box and the buttons",
-          bool(row) and order.index(row) == order.index("Search community programs") + 1, order)
+    row = order[0]
+    check("Tab goes to the programs, then each button in order", row.startswith("hello-talk")
+          and order[1:8] == ["Details, to install or remove it", "Pick or unpick the selected one",
+                             "Install picked programs", "Update community programs",
+                             "Submit a program to the community...",
+                             "Read the community list again", "Advanced..."], order)
     check("the program's line says it is not checked by the Sona team",
           "Community program, not checked by the Sona team" in row, row)
 
@@ -250,6 +249,13 @@ try:
     check("Tab to the program's line", tab_to("hello-talk"))
     n = len(focus_lines())
     key("Return")
+    check("Enter opens its window, which says it isn't checked, and that you don't have it",
+          bool(focus_after(n, "dialog: hello-talk | hello-talk. Says hello aloud. By Pat Example. "
+                              "Community program, not checked by the Sona team."))
+          and bool(focus_after(n, "button | Install |")), focus_lines()[n:])
+    check("and that you don't have it", "You don't have it." in open(LOG).read())
+    n = len(focus_lines())
+    key("alt+i")
     check("the first install asks, once", bool(focus_after(n, "dialog:  | Community programs are made")),
           focus_lines()[n:])
     n = len(focus_lines())
@@ -263,11 +269,39 @@ try:
         "hello-talk" in l and "Installed." in l for l in focus_lines()[n:]) or (
         tab_to("hello-talk") and "Installed." in last_focus()), 10)), last_focus())
 
+    # Its window has Remove now. Then Space and Install picked programs.
+    check("Tab to its line", tab_to("hello-talk"))
+    n = len(focus_lines())
+    key("Return")
+    check("its window opens on Close, not on Remove", bool(focus_after(n, "button | Close |")),
+          focus_lines()[n:])
+    n = len(focus_lines())
+    key("alt+r")
+    check("Remove asks", bool(focus_after(n, "| Remove hello-talk from your account?")),
+          focus_lines()[n:])
+    key("alt+y")
+    check("and removes it", bool(wait(lambda: "hello-talk" not in profile())))
+    check("a message says so", bool(focus_after(n, "| Removed hello-talk")), focus_lines()[n:])
+    key("Return")
+    time.sleep(1.5)
+    check("Tab to its line once more", tab_to("hello-talk"))
+    key("space")
+    n = len(focus_lines())
+    key("ctrl+Return")
+    check("Space picks it, and Control+Enter asks",
+          bool(focus_after(n, "| Install this program?")), focus_lines()[n:])
+    n = len(focus_lines())
+    key("alt+y")
+    check("yes installs what was picked", bool(wait(lambda: "hello-talk" in profile())))
+    check("and says so", bool(focus_after(n, "| Installed hello-talk")), focus_lines()[n:])
+    key("Return")
+    time.sleep(1.5)
+
     # Taken down: a warning, and an offer to remove it.
     write(os.path.join(CAT, "index.json"), {"format": 1, "catalogRev": "2" * 40, "programs": []})
     write(os.path.join(CAT, "takedowns.json"),
           {"takedowns": [{"name": "hello-talk", "reason": "it sent files away"}]})
-    check("Tab to Read the list again", tab_to("Read the list again"))
+    check("Tab to Read the community list again", tab_to("Read the community list again"))
     n = len(focus_lines())
     key("space")
     check("the taken-down program is warned about, with the reason",
@@ -283,7 +317,7 @@ try:
     write(os.path.join(CAT, "takedowns.json"), {"takedowns": []})
 
     # Submit a program.
-    check("Tab to Submit a program...", tab_to("Submit a program..."))
+    check("Tab to Submit a program", tab_to("Submit a program to the community..."))
     n = len(focus_lines())
     key("space")
     check("the form opens on its name box", bool(focus_after(n, "Name of the program")),
@@ -360,7 +394,7 @@ try:
     got = focus_after(n, "| The updates were not installed.") or ""
     check("Not now: what waits for the person's word is said too",
           "press Install pending updates" in got and "Sona Community has a newer version of "
-          "hello-talk. You can update it in Sona Manager, Community Programs." in got,
+          "hello-talk. You can update it in Sona Manager, Get Software, Community." in got,
           focus_lines()[n:])
     key("Return")
     said = open(os.path.join(WORK, "said")).read() if os.path.exists(
@@ -379,4 +413,4 @@ finally:
 if failures:
     print(f"\n{len(failures)} FAILED. The window's own output: {LOG}")
     sys.exit(1)
-print("\nAll Community Programs window tests passed.")
+print("\nAll Sona Community window tests passed.")

@@ -104,12 +104,12 @@
     sona-fan.url = "github:sona-linux/sona-fan";
     sona-fan.flake = false;
     # Sona Virtual Machines: Chase's QEMU and KVM virtual machines in a
-    # window made for screen readers. Offered in All Software, not
+    # window made for screen readers. Offered in Get Software, not
     # installed by itself (sona.nix turns on what it needs with it).
     sona-virtual-machines.url = "github:sona-linux/sona-virtual-machines";
     sona-virtual-machines.flake = false;
     # Sona Broadcast Center: run a radio show with the keyboard. Offered in
-    # All Software, not installed by itself.
+    # Get Software, not installed by itself.
     sona-broadcast-center.url = "github:sona-linux/sona-broadcast-center";
     sona-broadcast-center.flake = false;
     # Devin Prater's pack (github.com/devinprater/retro-tts-pack), from
@@ -1373,11 +1373,11 @@
             };
             testScript = builtins.readFile ./checks/teamtalk-test.py;
           };
-          # Sona Manager's All Software on NixOS, read by Linda
-          # (checks/all-software-test.py). Not run by GitHub; by hand:
-          #     nix build -L .#sona-all-software-test
-          sona-all-software-test = nixpkgs.lib.nixos.runTest {
-            name = "sona-all-software";
+          # Sona Manager's Get Software on NixOS, read by Linda
+          # (checks/get-software-test.py). Not run by GitHub; by hand:
+          #     nix build -L .#sona-get-software-test
+          sona-get-software-test = nixpkgs.lib.nixos.runTest {
+            name = "sona-get-software";
             hostPkgs = nixpkgs.legacyPackages.x86_64-linux;
             node.specialArgs = sonaArgs;
             nodes.machine = { pkgs, ... }: {
@@ -1387,7 +1387,7 @@
                 modules = [ testMachine ];
               };
               # As on an installed Sona (lib.nixosSystem does this): this system's
-              # own nixpkgs in /etc/nix/registry.json, which All Software reads
+              # own nixpkgs in /etc/nix/registry.json, which Get Software reads
               # without the internet.
               nix.registry.nixpkgs.flake = nixpkgs;
               virtualisation.memorySize = 6144;
@@ -1414,7 +1414,7 @@
                 pkgs.xdotool
               ];
             };
-            testScript = builtins.readFile ./checks/all-software-test.py;
+            testScript = builtins.readFile ./checks/get-software-test.py;
           };
           # Sona Virtual Machines on a whole Sona, installed the way Sona
           # Manager installs it, in a virtual machine nobody sees: what it
@@ -2435,7 +2435,7 @@
               bash ${./checks/voice-chat-test.sh} ${sonaTestRoot}
               python3 ${./checks/desktops-manager-test.py} ${sonaTestRoot}
               python3 ${./checks/manager-backends-test.py} ${sonaTestRoot}
-              # All Software's categories: where known packages go, libraries
+              # Get Software's categories: where known packages go, libraries
               # left out but found by a search, Sona's picks first, Control+J
               # (checks/software-categories-test.py).
               python3 ${./checks/software-categories-test.py} ${sonaTestRoot}

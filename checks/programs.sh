@@ -59,7 +59,7 @@ done < <(find . -type f \
   -not -path './checks/studio-keys-test.py' -not -path './checks/mud-keys-test.py' \
   -not -path './checks/sound-editor-keys-test.py' -not -path './checks/telegram-keys-test.py' -not -path './checks/assist-login-test.py' \
   -not -path './checks/assist-desk-test.py' -not -path './checks/reset-keep-test.py' -not -path './checks/reset-everything-test.py' -not -path './checks/first-start-graphical-test.py' \
-  -not -path './checks/teamtalk-test.py' -not -path './checks/kde-test.py' -not -path './checks/file-systems-test.py' -not -path './checks/desktop-switch-test.py' -not -path './checks/lindeck-test.py' -not -path './checks/all-software-test.py' -not -path './checks/update-track-vm-test.py' -not -path './checks/app-updates-vm-test.py' -not -path './checks/console-menu-test.py' \
+  -not -path './checks/teamtalk-test.py' -not -path './checks/kde-test.py' -not -path './checks/file-systems-test.py' -not -path './checks/desktop-switch-test.py' -not -path './checks/lindeck-test.py' -not -path './checks/get-software-test.py' -not -path './checks/update-track-vm-test.py' -not -path './checks/app-updates-vm-test.py' -not -path './checks/console-menu-test.py' \
   -not -path './checks/virtual-machines-test.py' -not -path './checks/drives-vm-test.py' \
   -not -path './checks/inside-drives-vm-test.py' -not -path './checks/sona-fan-test.py' \
   -not -path './checks/claude-desktop-test.py' \

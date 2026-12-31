@@ -1,5 +1,5 @@
 # nfl-football-4.nix: NFL Football 4, an audio football game by Josh Kennedy,
-# inspired by Jim Kitchen's game of that name (Sona Manager: All Software,
+# inspired by Jim Kitchen's game of that name (Sona Manager: Get Software,
 # Games; sona add nfl-football-4). It speaks through Speech Dispatcher.
 #
 # The recipe is package.nix in its own repository, one exact commit of it

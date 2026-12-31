@@ -21,7 +21,7 @@
 #    in its tests folder (window-keys-test.sh); SonoBus's own in the
 #    sonobus input's tests folder (control-socket-test.sh).
 #
-# It is not installed by default: it is in Sona Manager's All Software
+# It is not installed by default: it is in Sona Manager's Get Software
 # (Music and video), or "sona add sona-sonobus".
 #
 # Sound: SonoBus uses ALSA or JACK. Through PipeWire both work. The window

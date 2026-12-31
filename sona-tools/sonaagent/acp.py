@@ -1851,7 +1851,7 @@ class AcpBackend(Backend):
                     "--working-directory", folder, "-e", "sh -c " + shlex.quote(script)]
         else:
             self.ui.note("No terminal program is installed. Terminator is in Sona Manager, "
-                         "All Software, and puts this back.")
+                         "Get Software, and puts this back.")
             return False
         try:
             subprocess.Popen(argv, start_new_session=True, env=env or self.env(), cwd=folder,

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""checks/software-categories-test.py: All Software's categories in Sona Manager
+"""checks/software-categories-test.py: Get Software's categories in Sona Manager
 (sona-tools/sona), without a window and without nix.
 
     python3 checks/software-categories-test.py [FOLDER]
@@ -19,8 +19,16 @@ What it proves:
   Sona team, then the rest by name, each once; Recommended has the picks and
   not the parts that come with Sona; the old Popular Software groups all have
   a place in the new categories;
-- Control+J's words app store, store, software and popular lead to All
-  Software, and the help names no Popular Software;
+- every category but Included with Sona is in one kind of software, there are
+  a dozen kinds at most, and Included with Sona is behind Advanced;
+- a community program is in Community and in its own kind, and its line says
+  that the Sona team didn't check it; one of Sona's or the community's called
+  just what was typed comes first in a search, and Sona's core parts after the other programs;
+- the window about a program says whether you have it, and has the right
+  buttons;
+- Control+J's words app store, store, software, popular and community lead to
+  Get Software, as the old --tab names do, and the help names none of the
+  pages it took the place of;
 - software-categories.nix is installed with Sona Manager.
 """
 
@@ -143,7 +151,7 @@ for name, want in WANT.items():
     check(f"{name} is in {want}", got[name] == want, f"it is in {got[name]}")
 for name in HIDDEN:
     check(f"{name}, a library, is in no category", got[name] is None, f"it is in {got[name]}")
-check("every category found is one of All Software's",
+check("every category found is one of Get Software's",
       {c for c in got.values() if c} <= set(m.SOFTWARE_CATEGORIES))
 
 # A menu entry on this computer wins: steam's own says it is a game.
@@ -214,10 +222,14 @@ check("Games lists Sona's picks first, then the others by name",
       games[:2] == ["steam", "sona-the-killer"] and games[2:] == sorted(games[2:]) and
       "supertux" in games and "sona-mega-city" in games, repr(games))
 check("Steam, also in nixpkgs, is listed once", games.count("steam") == 1, repr(games))
-check("a pick is marked Recommended", texts("cat:Games")[0].startswith("Steam, Recommended, "),
-      texts("cat:Games")[0])
-check("in All Software, Space picks (Enter says what it needs)",
-      "Space picks it to install" in texts("cat:Games")[1], texts("cat:Games")[1])
+check("a pick is marked Recommended, and nothing is said of one not installed",
+      texts("cat:Games")[0] == "Steam, Recommended: games from the Steam store"
+      and "install" not in texts("cat:Games")[1], repr(texts("cat:Games")[:2]))
+check("one that is installed says so",
+      "Firefox, installed: Mozilla's web browser" in texts("cat:" + m.SONA_CATEGORY),
+      repr(texts("cat:" + m.SONA_CATEGORY)))
+check("a program of nixpkgs says its name and what it is, and no more",
+      any(t.startswith("supertux: ") for t in texts("cat:Games")), repr(texts("cat:Games")))
 team = names("cat:" + m.TEAM_CATEGORY)
 check("Made by the Sona team has the team's programs", team == ["dectalk-pc", "sona-mega-city"],
       repr(team))
@@ -265,6 +277,85 @@ check("only Sona's picks need no package lists",
       and not m.software_view_needs_catalog("cat:" + m.TEAM_CATEGORY)
       and m.software_view_needs_catalog("cat:Games"))
 
+# The kinds of software, and the community's programs among them.
+in_kinds = [c for _, _, cats in m.SOFTWARE_KINDS for c in cats]
+check("every category is in one kind of software, but for Included with Sona",
+      sorted(in_kinds) == sorted(set(m.SOFTWARE_CATEGORIES) - {m.SONA_CATEGORY}
+                                 | {m.COMMUNITY_CATEGORY}), repr(in_kinds))
+check("Included with Sona is behind Advanced",
+      "cat:" + m.SONA_CATEGORY in dict(m.ADVANCED_VIEWS))
+check("there are a dozen kinds at most", len(m.SOFTWARE_KINDS) <= 12)
+C = m.community_module()
+C.team_programs = lambda: []
+shop = C.Catalog({"catalogRev": "1" * 40, "programs": [
+    {"name": "berry-quest", "about": "Audio adventure game about berries", "author": "Pat",
+     "homepage": "https://github.com/pat/berry-quest", "rev": "a" * 40},
+    {"name": "hello", "about": "Says hello in a warm voice", "author": "Pat", "rev": "b" * 40}]},
+    {"takedowns": []})
+community = m.community_rows(shop, {})
+
+
+def listed(view, words=()):
+    return m.software_page_rows(view, list(words), curated, catalog, search, community,
+                                [{"repo": "Flathub", "name": "flatpak:org.example.Tux", "version": "",
+                                  "about": "Tux Quest, from Flathub: a racing game",
+                                  "installed": False}] if words else [])
+
+
+check("Community has the community's programs",
+      [r["name"] for r, _ in listed("community")] == ["community:berry-quest", "community:hello"])
+kind = listed("kind:games")
+order = [r["name"] for r, _ in kind]
+check("Games: Sona's picks, then the community's, then the others",
+      order.index("sona-mega-city") < order.index("community:berry-quest") < order.index("supertux"),
+      repr(order))
+check("a community program's line says that the Sona team didn't check it, wherever it is",
+      all("not checked by the Sona team" in t for r, t in kind + listed("community")
+          + listed("", ["berries"]) if r.get("community")) and listed("", ["berries"]))
+check("Sound, music and video has both", {"vlc", "audacity"} <= {
+    r["name"] for r, _ in listed("kind:sound")})
+found = [r["name"] for r, _ in listed("", ["quest"])]
+check("a search finds the community's programs and Flathub's",
+      found[:2] == ["community:berry-quest", "flatpak:org.example.Tux"], repr(found))
+found = [r["name"] for r, _ in listed("", ["hello"])]
+check("one of the community's called just what was typed comes first",
+      found[:2] == ["community:hello", "hello"], repr(found))
+tool = {"repo": "nixpkgs", "name": "audio", "version": "1", "about": "Small tool", "installed": False}
+found = [r["name"] for r, _ in m.software_page_rows("", ["audio"], curated, [tool], search, community)]
+check("a tool of nixpkgs with that name doesn't come before Sona's picks",
+      found.index("audacity") < found.index("community:berry-quest") < found.index("audio"),
+      repr(found))
+found = [r["name"] for r, _ in listed("", ["r"])]
+check("Sona's core parts come after the other programs, before the libraries",
+      found.index("supertux") < found.index("linda") < found.index("python3Packages.requests"),
+      repr(found))
+
+# The window that Enter opens.
+about = {r["name"]: m.software_about(r) for r, _ in listed("", ["e"])}
+check("the window: a pick you don't have can be installed or tried",
+      "You don't have it." in about["steam"][0] and about["steam"][1] == ["install", "try"],
+      repr(about["steam"]))
+check("the window: a team program says so, and has no trial",
+      "Made by the Sona team." in about["sona-mega-city"][0]
+      and about["sona-mega-city"][1] == ["install"], repr(about["sona-mega-city"]))
+check("the window: one that came with Sona can be removed",
+      "You have it." in about["firefox"][0] and about["firefox"][1] == ["remove"],
+      repr(about["firefox"]))
+check("the window: a core part of Sona is recommended to keep",
+      "recommends keeping it" in about["linda"][0] and about["linda"][1] == ["remove"],
+      repr(about["linda"]))
+check("the window: a program of nixpkgs", about["supertux"][1] == ["install", "try"]
+      and "NixOS's own collection" in about["supertux"][0], repr(about["supertux"]))
+check("the window: a library has no trial",
+      about["python3Packages.requests"][1] == ["install"], repr(about["python3Packages.requests"]))
+gone = {"repo": "Sona", "installed": False, "popular": (
+    m.SONA_CATEGORY, "yaru", "Yaru", "sounds", "removed; Enter picks it to put it back")}
+check("the window: one that was removed can be put back", m.software_about(gone)[1] == ["back"])
+vpn = {"repo": "Recommended", "installed": True, "popular": (
+    "Internet", "service:mullvad-vpn", "Mullvad VPN", "a VPN", "on")}
+check("the window: a service is switched", m.software_about(vpn)[1] == ["switch"]
+      and "it is on now" in m.software_about(vpn)[0])
+
 # Every old Popular Software group has a place, and every pick a home.
 popular_json = json.load(open(os.path.join(TOP, "sona-tools", "popular.json")))
 missing = sorted({cat for cat, _, _, _ in popular_json if cat not in m.POPULAR_HOME})
@@ -275,14 +366,19 @@ check("every home is a category",
       set(m.POPULAR_HOME.values()) | set(m.POPULAR_ITEM_HOME.values()) <= set(m.SOFTWARE_CATEGORIES))
 
 # Control+J and the help.
-for words in ("app store", "store", "software", "popular", "popular software", "all software"):
+for words in ("app store", "store", "software", "popular", "popular software", "all software",
+              "find new software", "community programs", "submit a program"):
     first = (m.search_manager_topics(words) or [("", "", "")])[0][0]
-    check(f"Control+J {words!r} goes to All Software", first == "all-software", first)
-check("no Control+J topic is Popular Software any more",
-      not any(tid == "popular" for tid, _, _ in m.MANAGER_TOPICS))
-check("the keyboard help names All Software and no Popular Software",
-      "All Software" in m.HELP and "Popular Software" not in m.HELP)
-check("the keyboard help gives All Software Alt+L", "Alt+L All Software" in m.HELP)
+    check(f"Control+J {words!r} goes to Get Software", first == "get-software", first)
+OLD = {"popular", "all-software", "find", "community"}
+check("no Control+J topic is one of the old pages",
+      not OLD & {tid for tid, _, _ in m.MANAGER_TOPICS})
+check("the old --tab names lead to Get Software",
+      set(m.OLD_TABS) == OLD and set(m.OLD_TABS.values()) == {"get-software"})
+check("the keyboard help names Get Software and none of the old pages",
+      "Get Software" in m.HELP and not any(old in m.HELP for old in (
+          "Popular Software", "All Software", "Find New Software", "Community Programs")))
+check("the keyboard help gives Get Software Alt+L", "Alt+L Get Software" in m.HELP)
 
 # Installed with Sona Manager (NixOS), where Sona Manager looks for it.
 nix = open(os.path.join(TOP, "sona-tools.nix")).read()
@@ -294,4 +390,4 @@ check("software-categories.nix is there", os.path.exists(
 if failures:
     print(f"{len(failures)} FAILED: " + "; ".join(failures))
     sys.exit(1)
-print("All Software category checks passed.")
+print("Get Software category checks passed.")
