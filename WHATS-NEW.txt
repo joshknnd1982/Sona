@@ -10,6 +10,18 @@ says.
 December 31, 2026
 -----------------
 
+- Fixed: Shift+F10 works in the Main Menu again. On a program, a setting or
+  a group it opens the menu of things you can do with it (Open, Rename,
+  Move, Hide and so on), as the Applications key does. It did nothing
+  before, in the menu and in its search list.
+- Sona Telegram reads the words in a picture. Go to a photo, a picture sent
+  as a file or a still sticker, and press Alt+R. The words open in a window,
+  where you can read them with the arrow keys. It reads English, on your own
+  computer: the picture is not sent anywhere. If you don't want it, don't
+  press the key: no picture is read by itself.
+- Sona Telegram also finds more: the tags in your Saved Messages, channels
+  like the one you are in, posts in public channels, and the messages that
+  people write to your channel.
 - Klattara, a new voice for Linda, Orca and Fenrir: a formant synthesizer for
   American English, by RetroBunn and joshknnd1982, with five voices. It
   answers quickly, and almost every part of its sound can be changed. It is
@@ -19,14 +31,6 @@ December 31, 2026
   is until you do. The settings that a screen reader has no name for are in
   the command klattara-settings, which lists them. To remove it: Sona Manager,
   Installed Programs, or sona remove klattara.
-- Sona Telegram reads the words in a picture. Go to a photo, a picture sent
-  as a file or a still sticker, and press Alt+R. The words open in a window,
-  where you can read them with the arrow keys. It reads English, on your own
-  computer: the picture is not sent anywhere. If you don't want it, don't
-  press the key: no picture is read by itself.
-- Sona Telegram also finds more: the tags in your Saved Messages, channels
-  like the one you are in, posts in public channels, and the messages that
-  people write to your channel.
 - Sona Broadcast Center, a new program to run a live radio show with the
   keyboard, can now be installed. It has a running order of songs with
   talk breaks between them, jingles on the function keys, and your
