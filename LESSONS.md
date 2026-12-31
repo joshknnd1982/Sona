@@ -148,6 +148,10 @@ means a free hidden display number such as :91 or :93, never :0.
     300 changed lines, Cthulhu about ten.
   - Once is not enough to know. Press such a key thirty times or more in a
     hidden machine, also a busy one, and count how often nothing is said.
+    Count the version before beside it, under the same load: with one
+    hidden machine too many on the computer, Linda missed 2 of 10 choices,
+    which looked like a fault of the change. Side by side, with less going
+    on, neither version missed one.
 - Linda accepts only one Linda Remote session at a time. A helper session
   started while the person is already in one fails silently. Check for an
   existing connection first and say so in words.
