@@ -144,7 +144,8 @@ What you get
   Orpheus in 26 languages, each a voice of its own for Linda's Speech
   Dispatcher choice, Orca and Fenrir; each engine's own settings have a
   command, such as softvoice-settings, which lists them;
-  built on your computer; not free software; not installed unless
+  built on your computer; free of charge, but only partly free software;
+  not installed unless
   added: in Sona Manager's All Software, under Speech and voices, or sona
   add reborn-voices; to hear one, Sona Manager, Speech, Speech Dispatcher
   engine; in a terminal: mitalk-say hello), Pocket TTS (Kyutai's small neural voice, which runs on the processor,

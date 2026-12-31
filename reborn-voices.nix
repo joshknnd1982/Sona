@@ -14,10 +14,14 @@
 #   bin/NAME-settings                           the engine's own settings, those
 #       that a screen reader has no name for; heard from the next message on
 #
-# These are not free software. MITalk's authors have not given their code a
-# license yet. OpenOrpheus's code is MIT, but not its voices and language
-# data. The other nine are rebuilt from commercial programs whose owners gave
-# no permission that we know of. So, like DECtalk (dectalk.nix) and Retro
+# They cost nothing, and part of them is free software. The code of WinSpeech,
+# ProVoice, CyberTalk, AcuVoice, SmoothTalker, SoftVoice and Keynote GOLD, by
+# Josh Kennedy, is under the MIT license. The voice data built into it is not:
+# it comes from the original commercial programs, whose owners gave no
+# permission that we know of. OpenOrpheus's code is MIT as well, but not its
+# voices and language data. Infovox 230 is freeware, as Acapela Group told Josh
+# Kennedy. Its code, and that of Prose 2000 and MITalk, began as rommix0's
+# projects and has no license yet. So, like DECtalk (dectalk.nix) and Retro
 # voices, they are marked unfree, are never put in Sona's store of ready-built
 # parts (ready-built.py) and are not carried on the install disc: each
 # computer that adds them fetches and builds them itself.
