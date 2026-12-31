@@ -89,6 +89,14 @@
     "version": "1.95.0-20261224.1",
     "hash": "sha256-pIUR22BBJ+ME86TVRHwwqZLJFn+9oKaEWB0/7awqpp4="
   },
+  "nfl-football-4": {
+    "from": "commits",
+    "repo": "sona-linux/nfl-football-4-audio-game",
+    "branch": "master",
+    "version": "1.1.0",
+    "rev": "0e1984e545a8fc4851250fbdc536975f3c5e8a9c",
+    "hash": "sha256-7iMl8IyibJG88/ovSvf+XkDou3E9OF45TnHJJqzv+/s="
+  },
   "pockettts-linda": {
     "from": "commits",
     "repo": "sona-linux/pockettts-linda",

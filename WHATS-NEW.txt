@@ -10,6 +10,14 @@ says.
 December 31, 2026
 -----------------
 
+- NFL Football 4, an audio football game by Josh Kennedy, inspired by Jim
+  Kitchen's game and with his original sounds. You play it with the keyboard:
+  single games, seasons, a franchise with trades and a draft, playbooks, and a
+  radio crew that calls every play. F12 gives each speaker a voice of its own.
+  It is not installed unless you choose it: Sona Manager, All Software, Games,
+  NFL Football 4, Install, or in a terminal: sona add nfl-football-4. To remove
+  it: Sona Manager, Installed Programs, or sona remove nfl-football-4. Your saved
+  games stay in ~/.local/share/nfl-football-4.
 - Sona Telegram reads the words in a picture. Go to a photo, a picture sent
   as a file or a still sticker, and press Alt+R. The words open in a window,
   where you can read them with the arrow keys. It reads English, on your own

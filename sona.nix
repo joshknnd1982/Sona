@@ -792,6 +792,8 @@ in
     # port 10000) and Mega City, the new game made from it (mega-city.nix, port 10001).
     (final: _: { sona-the-killer = final.callPackage ./the-killer.nix { };
                  sona-mega-city = final.callPackage ./mega-city.nix { }; })
+    # NFL Football 4, an audio football game by Josh Kennedy (nfl-football-4.nix).
+    (final: _: { nfl-football-4 = final.callPackage ./nfl-football-4.nix { }; })
     # More effects for Sona Studio, one pack at a time (none on the install
     # disc): sona-studio-effects-lsp, -calf, -x42, -airwindows, -chow, -zam
     # and -guitar (sona-studio/effect-packs.nix).
