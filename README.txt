@@ -1701,6 +1701,9 @@ Menu under Sound and Video. F1 in it lists every key; the main ones:
 - Crossfade (Media menu, or the Show Queue page): off, or 2 to 10
   seconds of each song fading into the next, for music only. Books,
   podcasts, films, CDs and the radio never overlap.
+- Audiobooks (Alt+A) lists the books in the Audiobooks folder in your home
+  folder, and each one carries on from where you stopped. "Sort your books
+  by", the last thing on the page, puts them in order of title or author.
 - SiriusXM needs your own subscription; type your SiriusXM email address
   and password on its page. It uses the same way in as SiriusXM's own
   web player, so it may stop working for a while when SiriusXM changes

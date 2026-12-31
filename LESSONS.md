@@ -128,6 +128,30 @@ means a free hidden display number such as :91 or :93, never :0.
   an entry's "select" signal passes all the same; let it listen to
   "selection-changed" of menu.get_accessible(), which is what a screen
   reader gets (menus.py in Sona Telegram's repository does both).
+- A list that is filled in the same moment as a choice makes Linda silent
+  about the choice. She takes only the newest ten changes of a program at
+  one time, apart from those of what has the focus. For a GTK 3 combo box
+  the focus she knows is the button inside it, while the change comes from
+  the box, so the list pushes it out. "Sort your books by" in Sona Media
+  Center was silent in 50 of 50 tries (December 30, 2026). What to do:
+  - Let the list follow a second after the choice. Half a second was too
+    short with 300 lines on a busy computer.
+  - Keys typed fast come before that second is over. After Down, Tab, Tab
+    the keyboard was on a line that then became another book, and Orca did
+    not always say so. So do what is still waiting before the keyboard
+    goes into the list (settle, in Sona Media Center's cycle_focus).
+  - A reader says nothing else until it has taken in every line that went,
+    came or changed. 300 lines made anew kept Linda silent for seven to
+    nine seconds, also each time somebody only came back to the page. Keep
+    the lines, and change the text of those that say something else: then
+    it is two seconds, and one for coming back. Orca needs about three for
+    300 changed lines, Cthulhu about ten.
+  - Once is not enough to know. Press such a key thirty times or more in a
+    hidden machine, also a busy one, and count how often nothing is said.
+    Count the version before beside it, under the same load: with one
+    hidden machine too many on the computer, Linda missed 2 of 10 choices,
+    which looked like a fault of the change. Side by side, with less going
+    on, neither version missed one.
 - Linda accepts only one Linda Remote session at a time. A helper session
   started while the person is already in one fails silently. Check for an
   existing connection first and say so in words.
@@ -752,6 +776,14 @@ The rule is in ai-rules/on-a-sona-computer.md. This is how to do it.
   lost). Each "Speaking [...]" in ~/.local/state/linda/nvda.log is one
   utterance, each "Input:" one key. It says what she meant to say. That
   it is heard, and that only one voice talks, still takes a recording.
+- The same with Orca or Cthulhu: let a small program of the test listen on
+  a socket of its own, write down what comes (SPEAK and its text, STOP,
+  CANCEL) with the time, and pass everything on to the real one,
+  /run/user/NUMBER/speech-dispatcher/speechd.sock, and the answers back.
+  Then, as the person: SPEECHD_ADDRESS=unix_socket:/tmp/NAME/tap.sock
+  sona-reader use orca. LogLevel 5 in speechd.conf is no way to do it here:
+  it wrote so much that the speech server came to a crawl and nothing was
+  heard in time.
 - Rare faults need many runs. The keyring program crashed once in about
   sixteen runs of the big test. A loop of sixty first logins, before and
   after a change, was the only way to say anything about it. When a fault
