@@ -10,6 +10,11 @@ says.
 December 31, 2026
 -----------------
 
+- Sona Studio's drum tracks now offer the 31 drum kits of the MuseScore
+  General sound set: Standard, Room, Power, Electronic, TR-808, Jazz,
+  Brush and Orchestra kits. They appear in Drum kits once the sound set
+  is installed (Sounds, Get more instruments); without it nothing
+  changes. Each track keeps the kit it was given.
 - The log in sound no longer goes missing on a computer that starts quickly.
   It came a moment before the sound system was ready, and then it was not
   played at all. Now Sona tries again until it plays, for up to 20 seconds.
