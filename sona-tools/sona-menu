@@ -52,7 +52,7 @@ drives that are plugged in, Network, and Connect to Server (Caja's own
 window for a shared folder on another computer or a server: SSH,
 Windows shares, FTP, WebDAV). sona-menu --places prints it.
 
-Changing the menu. On any entry, the Menu key, Shift+F10, a right click
+Changing the menu. On any entry, the Menu key, Shift+F10, Shift+Enter, a right click
 or a finger held on it opens its own menu of things to do:
     on a program or setting: Open, Rename, Edit (name, command,
       description, group, words to find it by), Move up, Move down,
@@ -1763,7 +1763,8 @@ def run_gui(argv):
             # sona.nix), and it comes here with Shift still held. With any
             # other map it comes as F10.
             if (key in MENU_KEYS and state in (0, shift)) \
-                    or (key == Gdk.KEY_F10 and state == shift):
+                    or (key == Gdk.KEY_F10 and state == shift) \
+                    or (key in (Gdk.KEY_Return, Gdk.KEY_KP_Enter) and state == shift):
                 self.context(info)
                 return True
             if info is None:

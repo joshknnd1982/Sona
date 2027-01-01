@@ -1166,7 +1166,7 @@ sessions has "Sona desktop" and "MATE" too.
   folder, with your home folder and the trash at the top. Enter opens
   the selected one. Delete moves it to the trash, F2 renames it, and a
   letter jumps to the next name that starts with it.
-  The Menu key or Shift+F10 shows what else can be done with the line
+  Shift+Enter, the Menu key or Shift+F10 shows what else can be done with the line
   you are on. A file or folder: Open With, Cut, Copy, Paste, Send to (a
   USB drive that is plugged in), Compress or Extract, Rename, Move to
   the trash, Properties. The trash: Empty Trash, which asks first. A

@@ -565,6 +565,16 @@ try:
             os.unlink(os.path.join(DESK, name))
     time.sleep(1)
 
+    # Shift+Enter on the Desktop: the menu, and the file is not opened.
+    if os.path.exists(STARTED):
+        os.unlink(STARTED)
+    line("apple.txt")
+    before = read(REPORT).count("\nmenu ")
+    key("shift+Return")
+    check(read(REPORT).count("\nmenu ") == before + 1 and last_menu()[0] == "apple.txt" and not read(STARTED),
+          "Shift+Enter opens the menu, not the file", (last_menu()[0], read(STARTED)))
+    key("Escape")
+
     # ----- several files -----
     for name in ("p1.txt", "p2.txt", "p3.txt"):
         put(name, name)

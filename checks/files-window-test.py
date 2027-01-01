@@ -197,6 +197,14 @@ try:
     key("alt+Right")
     check(windows("^Your home folder - Files$"), "Alt+Right goes forward", said()[-1:])
 
+    # Shift+Enter: the menu, and nothing is opened.
+    count, place = len(notes("menu")), rows()
+    key("m", "shift+Return")
+    check(len(notes("menu")) == count + 1 and notes("menu")[-1][0] == "Music, folder",
+          "Shift+Enter opens the menu of the line", notes("menu")[-1:])
+    key("Escape")
+    check(rows() == place and windows("^Your home folder - Files$"), "and does not go into the folder", rows())
+
     # The buttons: Back (Alt+B) to where you were, and Menu (Alt+M).
     key("m", "Return", "alt+b")
     check(wait(lambda: windows("^Your home folder - Files$")) and on() == "Music, folder",

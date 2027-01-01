@@ -18,7 +18,7 @@ would say nothing.
 
 Keys in the list:
     Enter           open the file, folder, program or drive
-    Menu key        (or Shift+F10) what can be done with it
+    Menu key        (or Shift+F10, or Shift+Enter) what can be done with it
     Delete          move it to the trash
     F2              rename it
     Control+C, Control+X, Control+V
@@ -1627,7 +1627,7 @@ class FileList(Gtk.Window):
         elif name == "F5":
             self.fill()
             self.say("Desktop read again.")
-        elif name == "Menu":
+        elif name == "Menu" or (name in ("Return", "KP_Enter") and held == Gdk.ModifierType.SHIFT_MASK):
             self.menu()
         elif name in ("space", "KP_Space") and not held and not self.name_goes_on():
             self.pick()
@@ -1766,7 +1766,8 @@ With files
   Control+C, Control+X, Control+V: copy, cut and paste.
   Delete: move to the trash. F2: rename. Alt+Enter: properties.
   Control+Shift+N: a new folder.
-  The Menu key or Shift+F10: everything you can do with the line.
+  Shift+Enter, the Menu key or Shift+F10: everything you can do with the
+    line, or with the files you picked.
 
 In the trash
   Enter: put it back where it was. Delete: delete it for good (it asks).
