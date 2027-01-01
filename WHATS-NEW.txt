@@ -12,6 +12,11 @@ January 1, 2027
 
 - Folders come before files now, on the Desktop and in Sona Files, whatever
   the order is. If you like them mixed, pick that in Preferences.
+- Places and drives in Sona Files: Alt+P, or that line in the Menu key's menu.
+  First come your drives, with how much space is free, also ones that are
+  plugged in but not open yet, and Safely remove. Then your folders, the
+  trash and your servers. A letter goes to one at once. When a drive is
+  plugged in, your home folder says so when you open it.
 - Sona Files has Preferences (Control+Comma, or the Edit menu): the order,
   folders before files or mixed, and whether each folder opens in a window of
   its own. Each choice counts at once.

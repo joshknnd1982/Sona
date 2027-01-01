@@ -1206,6 +1206,11 @@ sessions has "Sona desktop" and "MATE" too.
   closes the tab, and with the last one the window. With View, Each folder
   in a window of its own, Enter opens a window for every folder; choose it
   again to turn it off.
+  Places and drives: Alt+P, a button, and a line in the Menu key's menu. The
+  drives come first, with their free space, then your folders, the trash
+  and your servers; a letter goes to one at once. Safely remove is there
+  for each drive that can be unplugged. The home folder says which drives
+  are plugged in.
   Preferences: Control+Comma, or the Edit menu. There you pick the order,
   folders before files or mixed, and whether each folder opens in a window
   of its own. The Desktop takes the order from there when you next log in.

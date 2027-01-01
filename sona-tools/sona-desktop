@@ -656,9 +656,10 @@ class FileList(Gtk.Window):
             notify(f"{mount.get_name()} was removed." if unpluggable(mount) else
                    f"{mount.get_name()} is closed.")
 
-    def safely_remove(self):
+    def safely_remove(self, mount=None):
         row = self.selected()
-        mount = self.mounts.get(row[1][len(DRIVE):]) if row and row[1].startswith(DRIVE) else None
+        if mount is None and row and row[1].startswith(DRIVE):
+            mount = self.mounts.get(row[1][len(DRIVE):])
         if mount is None:
             self.say("This is not a drive.")
             return
@@ -1534,7 +1535,7 @@ class FileList(Gtk.Window):
         entries = [("_Open", self.open)] if row else []
         entries += self.first_lines(event)
         if what.startswith(DRIVE):
-            entries += [("Safely _remove", self.safely_remove), about]
+            entries += [("Safely _remove", lambda: self.safely_remove()), about]
         elif what == TRASH:
             count = self.trash_count()
             entries += [("Empt_y Trash..." if count is None else f"Empt_y Trash, {things(count)}...",
@@ -1806,6 +1807,9 @@ The window
   Control+H: show or leave out hidden files.
   Control+Comma: Preferences: the order, folders before files or mixed, and
   whether each folder opens in a window of its own.
+  Alt+P: places and drives: your folders, the trash, every drive with its
+  free space, and your servers. A letter goes to one at once. A drive can be
+  removed safely there too.
   F1: this help.
 
 Windows and tabs
@@ -1949,10 +1953,12 @@ class Files(FileList):
         self.set_up(inner, "Files")
         buttons = Gtk.Box(spacing=6)
         inner.pack_end(buttons, False, False, 0)
-        for text, action in (("_Open", self.open), ("_Back", self.back_or_out), ("_Menu", self.menu)):
+        for text, action in (("_Open", self.open), ("_Back", self.back_or_out),
+                             ("_Places and drives", self.places_menu), ("_Menu", self.menu)):
             button = Gtk.Button(label=text, use_underline=True)
             button.connect("clicked", lambda _b, a=action: a())
             buttons.pack_start(button, False, False, 0)
+        self.connect("key-press-event", self.menu_keys)
         self.build_bar()
         alt_opens_menus(self)
         if self.volumes is not None:
@@ -2071,7 +2077,7 @@ class Files(FileList):
         self.show_line()
         self.view.get_accessible().set_name(title)
         count = len(self.store)
-        words = f"{title}, {things(count) if count else 'empty'}."
+        words = f"{title}, {things(count) if count else 'empty'}." + ("" if self.found else self.drives_said())
         self.status.set_text(words)
         if not quiet:
             self.say(words)
@@ -2560,7 +2566,8 @@ class Files(FileList):
                        (f"_Delete {things(n)} for good..." if n else "_Delete for good...", self.delete_for_good,
                         Gdk.KEY_Delete, 0)]
         entries += [None, ("Empt_y Trash...", self.empty_trash)] if len(self.store) else []
-        entries += [("_Read the trash again", self.fill, Gdk.KEY_F5, 0), ("_Home folder", self.home)]
+        entries += [("_Read the trash again", self.fill, Gdk.KEY_F5, 0), ("_Home folder", self.home),
+                    ("Places and dri_ves", self.place_lines())]
         return self.fill_menu(Gtk.Menu(), entries)
 
     def home(self):
@@ -2569,9 +2576,100 @@ class Files(FileList):
     def own_lines(self):
         if self.found:
             return [] if self.picked else [("_Jump to the folder it is in", self.go_where_it_is)]
-        return [("Out o_f this folder", self.out, Gdk.KEY_BackSpace, 0)] if not self.picked else []
+        return [("Out o_f this folder", self.out, Gdk.KEY_BackSpace, 0),
+                ("Places and dri_ves", self.place_lines())] if not self.picked else []
 
-    def places(self):
+    def drive_lines(self):
+        """The drives for the menus: the ones that are ready, with their
+        room, the ones that are not open yet, and how to unplug them."""
+        lines, unplug = [], []
+        for name, what in self.drive_rows():
+            mount = self.mounts[what[len(DRIVE):]]
+            path = mount.get_root().get_path()
+            if not path:
+                continue
+            try:
+                room = f", {size_words(shutil.disk_usage(path).free)} free"
+            except OSError:
+                room = ""
+            lines.append((name.replace("_", "__") + room, lambda p=path: self.go(p)))
+            if unpluggable(mount):
+                unplug.append((f"Safely remove {mount.get_name().replace('_', '__')}",
+                               lambda m=mount: self.unplug(m)))
+        for volume in self.volumes.get_volumes() if self.volumes else []:
+            if volume.get_mount() is None and volume.can_mount():
+                lines.append((volume.get_name().replace("_", "__") + ", drive, not open yet",
+                              lambda v=volume: self.open_drive(v)))
+        return lines or [("No drives are plugged in", lambda: self.say("No drives are plugged in."))], unplug
+
+    def open_drive(self, volume):
+        """Open a drive that is there but not in use yet, and go to it."""
+        name = volume.get_name()
+        self.say(f"Opening {name}.")
+
+        def done(volume, result):
+            try:
+                volume.mount_finish(result)
+            except GLib.Error as e:
+                if not e.matches(Gio.io_error_quark(), Gio.IOErrorEnum.ALREADY_MOUNTED):
+                    self.say(f"{name} can't be opened." if e.matches(
+                        Gio.io_error_quark(), Gio.IOErrorEnum.FAILED_HANDLED) else
+                        f"{name} can't be opened: {e.message}")
+                    return
+            mount = volume.get_mount()
+            path = mount.get_root().get_path() if mount else None
+            if path:
+                self.go(path)
+        volume.mount(Gio.MountMountFlags.NONE, Gtk.MountOperation.new(self), None, done)
+
+    def unplug(self, mount):
+        """Safely remove a drive, from wherever you are: this window leaves
+        it first, or it would be in use."""
+        root = mount.get_root().get_path()
+        here = self.place_here()
+        if root and (here == root or here.startswith(root + "/")):
+            self.go(os.path.expanduser("~"), quiet=True, then=lambda: self.safely_remove(mount))
+        else:
+            self.safely_remove(mount)
+
+    def place_lines(self):
+        """Everywhere to go to, drives first: the Places button, and a line
+        of the Menu key's menu."""
+        drives, unplug = self.drive_lines()
+        servers = [(name.replace("_", "__") + ", server", lambda a=address: self.go(a))
+                   for name, address in load_servers()]
+        folders = [(name, lambda p=place: self.go(p)) for name, place in self.places(False)]
+        return with_letters([*drives, *unplug, None, *folders, None, *servers,
+                             ("Co_nnect to a server...", self.new_server)])
+
+    def menu_keys(self, _win, event):
+        """Alt+P and Alt+M, before the buttons with those letters get them:
+        a button acts a quarter of a second later, and a menu it opens then
+        doesn't get the keyboard, so its letters did nothing."""
+        held = event.state & (Gdk.ModifierType.CONTROL_MASK | Gdk.ModifierType.MOD1_MASK
+                              | Gdk.ModifierType.SHIFT_MASK | Gdk.ModifierType.SUPER_MASK)
+        action = {"p": self.places_menu, "m": self.menu}.get((Gdk.keyval_name(event.keyval) or "").lower())
+        if held != Gdk.ModifierType.MOD1_MASK or not action:
+            return False
+        action()
+        return True
+
+    def places_menu(self):
+        menu = self.fill_menu(Gtk.Menu(), self.place_lines())
+        menu.show_all()
+        menu.attach_to_widget(self.view)
+        menu.popup_at_widget(self.view, Gdk.Gravity.CENTER, Gdk.Gravity.CENTER, None)
+        menu.select_first(False)
+
+    def drives_said(self):
+        """For the home folder, where nothing else says that a drive is
+        plugged in: " Drive: STICK. ..."."""
+        names = [name.rsplit(", ", 1)[0] for name, _ in self.drive_rows()]
+        if self.trash or not names or self.folder.get_path() != os.path.expanduser("~"):
+            return ""
+        return f" {'Drive' if len(names) == 1 else 'Drives'}: {', '.join(names)}. Alt+P goes there."
+
+    def places(self, drives=True):
         """The Go menu: [(name, place)]."""
         out = [("_Home folder", os.path.expanduser("~")), ("_Desktop", desktop_folder())]
         for name, kind in (("Do_cuments", "DOCUMENTS"), ("Down_loads", "DOWNLOAD"), ("_Music", "MUSIC"),
@@ -2580,7 +2678,7 @@ class Files(FileList):
             if path and os.path.isdir(path) and path != os.path.expanduser("~"):
                 out.append((name, path))
         out.append(("_Trash", "trash:///"))
-        for name, what in self.drive_rows():
+        for name, what in self.drive_rows() if drives else []:
             path = Gio.File.new_for_uri(what[len(DRIVE):]).get_path()
             if path:
                 out.append((name.rsplit(", ", 1)[0], path))
@@ -2690,6 +2788,10 @@ class Files(FileList):
         self.show_all()
         to_front(self)
         self.view.grab_focus()
+        drives = "" if self.found else self.drives_said()
+        if drives:
+            # After the screen reader has read the window itself.
+            GLib.timeout_add(1500, lambda: self.say(drives.strip()) and False)
 
     def key(self, view, event):
         name = Gdk.keyval_name(event.keyval)
