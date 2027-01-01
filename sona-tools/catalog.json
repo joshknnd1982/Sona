@@ -570,7 +570,6 @@
     "mb": 1,
     "minimal": false,
     "name": "System Tray",
-    "optional": true,
     "with": "Super+B no longer opens it. Programs that hid in the tray stay running until you log out, or until they are next started; programs started after that may quit on Alt+F4 again."
   },
   {
