@@ -44,6 +44,54 @@ if sys.argv[1] == "--inside":
                                                if i.get_label()]])
         return menu
     sd.Files.fill, sd.Files.build_menu = new_fill, new_build
+
+    # Drives: made up, as the sandbox has none. STICK is ready; BACKUP is
+    # there but not open yet. DRIVES: the folder they are in.
+    if os.environ.get("DRIVES"):
+        class Mount:
+            def __init__(self, name):
+                self.name = name
+            get_name = lambda self: self.name  # noqa: E731
+            get_root = lambda self: sd.Gio.File.new_for_path(os.path.join(os.environ["DRIVES"], self.name))  # noqa: E731
+            is_shadowed = lambda self: False  # noqa: E731
+            get_volume = lambda self: self  # noqa: E731
+            get_drive = can_eject = lambda self: None  # noqa: E731
+
+            def unmount_with_operation(self, _flags, _operation, _cancel, done, how):
+                mounts.remove(self)
+                note("unplugged", self.name)
+                sd.GLib.idle_add(lambda: done(self, None, how) and False)
+            unmount_with_operation_finish = lambda self, result: True  # noqa: E731
+
+        class Volume:
+            mounted = None
+            get_name = lambda self: "BACKUP"  # noqa: E731
+            can_mount = lambda self: True  # noqa: E731
+            get_mount = lambda self: self.mounted  # noqa: E731
+
+            def mount(self, _flags, _operation, _cancel, done):
+                self.mounted = Mount("BACKUP")
+                mounts.append(self.mounted)
+                sd.GLib.idle_add(lambda: done(self, None) and False)
+            mount_finish = lambda self, result: True  # noqa: E731
+        mounts, volumes, set_up = [Mount("STICK")], [Volume()], sd.Files.set_up
+
+        class Monitor:
+            get_mounts = lambda self: list(mounts)  # noqa: E731
+            get_volumes = lambda self: volumes  # noqa: E731
+            connect = lambda self, *_: 0  # noqa: E731
+
+        def new_set_up(self, *args):
+            set_up(self, *args)
+            self.volumes = Monitor()
+        sd.Files.set_up = new_set_up
+    lines = sd.Files.place_lines
+
+    def new_lines(self):
+        got = lines(self)
+        note("places", [ln[0] for ln in got if ln])
+        return got
+    sd.Files.place_lines = new_lines
     sys.argv = ["sona-desktop", "files", *sys.argv[3:]]
     sys.exit(sd.main())
 
@@ -213,7 +261,9 @@ try:
     count = len(notes("menu"))
     key("alt+m")
     check(wait(lambda: len(notes("menu")) > count), "the Menu button opens the menu")
-    key("Escape")
+    key("o")
+    check(wait(lambda: windows("^Music - Files$")), "and its letters work", windows())
+    key("BackSpace")
     time.sleep(0.3)
     front()
     key("alt+Home")
@@ -372,6 +422,70 @@ try:
               sorted(lines))
         check(("Open in a _separate window" in lines) == ("folder" in what), "a separate window is for folders", lines)
 
+    # Places and drives: none here.
+    key("alt+Home", "alt+p")
+    check(wait(lambda: notes("places") and notes("places")[-1][0].replace("_", "") == "No drives are plugged in"),
+          "Alt+P opens Places and drives, and says there are none", notes("places")[-1:])
+    key("w")
+    check(wait(lambda: windows("^The whole computer - Files$")), "a letter goes to a place", notes("places")[-1:])
+    key("alt+Home")
+
+    # Folders before files, or mixed.
+    open(os.path.join(HOME, "apple.txt"), "w").close()
+    wait(lambda: "apple.txt" in rows())
+    first = rows()
+    check([", folder" in n for n in first] == sorted((", folder" in n for n in first), reverse=True)
+          and "apple.txt" in first, "folders come before files", first)
+    key("alt+v", "f")
+    check(wait(lambda: said()[-1] == "Folders and files are mixed.") and rows()[0] == "apple.txt",
+          "View has the switch: mixed", (said()[-1:], rows()))
+    key("alt+v", "f")
+    check(wait(lambda: said()[-1] == "Folders come before files.") and rows() == first, "and back", rows())
+    # The same and more in Preferences.
+    key("ctrl+comma")
+    check(front("^Preferences$"), "Control+Comma opens Preferences")
+    key("alt+f")
+    check(wait(lambda: rows()[0] == "apple.txt") and sd.load_settings().get("folders_first") is False,
+          "Folders before files: off, at once, and kept", (rows(), sd.load_settings()))
+    key("alt+f")
+    check(wait(lambda: rows() == first), "and on again", rows())
+    key("alt+w")
+    check(wait(lambda: sd.load_settings().get("each_window") is True), "a window for each folder", sd.load_settings())
+    key("alt+w", "alt+s", "Down")
+    check(wait(lambda: sd.load_settings().get("sort") == "date"), "the order", sd.load_settings())
+    key("Up")
+    # Where it starts: the last folder, then one of your own.
+    key("alt+i", "End")
+    check(wait(lambda: sd.load_settings().get("start") == "last"), "start in the last folder", sd.load_settings())
+    key("alt+p")
+    check(front("^Pick the folder to start in$"), "a folder of your own can be picked")
+    xdo("type", "--delay", "40", os.path.join(HOME, "Papers"))
+    time.sleep(0.5)
+    key("Return")
+    time.sleep(0.6)
+    if windows("^Pick the folder to start in$"):
+        key("Return")
+    check(wait(lambda: sd.load_settings().get("start") == os.path.join(HOME, "Papers")), "and is kept",
+          (sd.load_settings(), said()[-2:]))
+    front("^Preferences$")
+    key("Escape")
+    time.sleep(0.3)
+    check(sd.start_folder() == os.path.join(HOME, "Papers"), "a new window starts there", sd.start_folder())
+    sd.save_setting("start", "/no/such/drive")
+    check(sd.start_folder() == HOME, "one that is gone: the home folder", sd.start_folder())
+    sd.save_setting("start", "last")
+    sd.save_setting("last", os.path.join(HOME, "Music"))
+    check(sd.start_folder() == os.path.join(HOME, "Music"), "the last one", sd.start_folder())
+    kept = {k: v for k, v in sd.load_settings().items() if k not in ("start", "last")}
+    front()
+    check(not windows("^Preferences$") and kept == {"folders_first": True, "each_window": False, "sort": "name"},
+          "Escape closes it, and all of it is kept", sd.load_settings())
+    os.remove(os.path.join(HOME, "apple.txt"))
+    wait(lambda: "apple.txt" not in rows())
+    got = sd.server_rows(HOME, "name", False, False), sd.server_rows(HOME, "date", False)
+    check(got[0][-1][0] == "zebra.txt" and got[1][-1][0] == "zebra.txt", "on a server too", got)
+    os.remove(sd.SETTINGS)
+
     # A window for each folder: the switch, beside the order that was chosen.
     sd.save_setting("sort", "name")
     key("alt+v", "o")
@@ -447,6 +561,39 @@ try:
     front()
     key("ctrl+w")
     check(wait(lambda: app.poll() == 0, 10), "and the last one ends the program", app.poll())
+
+    # ----- with a USB stick, and a drive that is not open yet -----
+    drives = os.path.join(WORK, "drives")
+    for name in ("STICK", "BACKUP"):
+        os.makedirs(os.path.join(drives, name, "Photos of " + name))
+    env["DRIVES"] = drives
+    app = files()
+    check(wait(lambda: windows("^Your home folder - Files$"), 30), "it opens again")
+    front()
+    check(wait(lambda: "Drive: STICK. Alt+P goes there." in said()), "it says that a drive is plugged in", said()[-3:])
+    key("alt+p")
+    wait(lambda: any("STICK" in ln for ln in notes("places")[-1]))
+    got = [ln.replace("_", "") for ln in notes("places")[-1]]
+    check(got[0].startswith("STICK, drive, ") and got[0].endswith(" free") and got[1] == "BACKUP, drive, not open yet"
+          and got[2] == "Safely remove STICK" and "Home folder" in got, "the drives come first, with their room", got)
+    letters = [ln[ln.index("_") + 1].lower() for ln in notes("places")[-1] if "_" in ln]
+    check(len(letters) == len(set(letters)) == len(got), "each line has its own letter", notes("places")[-1])
+    key("Return")
+    check(wait(lambda: windows("^STICK - Files$")) and rows() == ["Photos of STICK, folder"], "Enter goes to the drive", rows())
+    key("alt+p", "Down", "Return")
+    check(wait(lambda: windows("^BACKUP - Files$")) and "Opening BACKUP." in said(), "a drive that was not open is opened",
+          said()[-3:])
+    key("alt+Left", "alt+p")
+    place = [ln.replace("_", "") for ln in notes("places")[-1]].index("Safely remove STICK")
+    key(*["Down"] * place, "Return")
+    check(wait(lambda: "STICK can be unplugged now." in said()) and notes("unplugged") == ["STICK"]
+          and windows("^Your home folder - Files$"), "Safely remove leaves the drive first", (said()[-3:], windows()))
+    key("m", "Menu")
+    check("Places and dri_ves" in notes("menu")[-1][1], "the Menu key has Places and drives too", notes("menu")[-1])
+    key("v")
+    time.sleep(0.3)
+    key("Escape", "Escape", "ctrl+w")
+    check(wait(lambda: app.poll() == 0, 10), "and it ends", app.poll())
 finally:
     for p in reversed(started):
         stop(p)
