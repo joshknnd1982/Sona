@@ -565,6 +565,29 @@ try:
             os.unlink(os.path.join(DESK, name))
     time.sleep(1)
 
+    # ----- several files -----
+    for name in ("p1.txt", "p2.txt", "p3.txt"):
+        put(name, name)
+    time.sleep(1.5)
+    line("p1")
+    key("space", "Down", "Down", "space")
+    check(said()[-2:] == ["Picked. 1 picked.", "Picked. 2 picked."], "Space picks files and counts them", said()[-2:])
+    key("Menu")
+    several = plain(last_menu()[1])
+    key("Escape")
+    check("Copy 2 things" in several and "Rename" not in several and "Open" not in several
+          and letters(last_menu()[1])[0], "the menu is for both", several)
+    key("ctrl+c")
+    got = clipboard("x-special/mate-copied-files").stdout
+    check("p1.txt" in got and "p3.txt" in got and "p2.txt" not in got, "Control+C takes both, and only them", got)
+    key("Delete")
+    check(wait(lambda: "p2.txt" in here() and not {"p1.txt", "p3.txt"} & set(here())), "Delete takes both", here())
+    line("p2")
+    key("space", "Escape", "space", "space")
+    check(said()[-1] == "Not picked. 0 picked.", "Escape and Space let go again", said()[-4:])
+    os.unlink(os.path.join(DESK, "p2.txt"))
+    time.sleep(1)
+
     def rows():
         """The files in the order of the list, as it was last filled."""
         got = [json.loads(ln[5:]) for ln in read(REPORT).splitlines() if ln.startswith("rows ")][-1]

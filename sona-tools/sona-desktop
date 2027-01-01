@@ -26,6 +26,8 @@ Keys in the list:
     Control+Shift+N make a new folder
     Alt+Enter       its properties: kind, size, date; free space of a drive
     F5              read the folder again
+    Space           pick a file, to do something with several (Control+A
+                    picks all, Escape lets go of them)
     a letter        jump to the next name that starts with it
 The first two lines are always your home folder and the trash. After them
 come the USB sticks and drives that are plugged in.
@@ -58,6 +60,8 @@ from gi.repository import Gdk, Gio, GLib, Gtk  # noqa: E402
 HOME, TRASH = "home", "trash"
 # A drive's line holds this and then where the drive's files are.
 DRIVE = "drive:"
+# Said after the name of a file that was picked with Space.
+PICKED = ", picked"
 
 
 def unpluggable(mount):
@@ -401,25 +405,12 @@ def folder_size(path):
     return count, size
 
 
-class Desktop(Gtk.Window):
-    def __init__(self):
-        super().__init__(title="Desktop")
-        # The kind of window that stays behind all others, fills the
-        # screen, and is not in the Alt+Tab list.
-        self.set_type_hint(Gdk.WindowTypeHint.DESKTOP)
-        self.set_decorated(False)
-        self.set_skip_taskbar_hint(True)
-        self.set_skip_pager_hint(True)
-        self.stick()
-        self.fit()
-        screen = Gdk.Screen.get_default()
-        screen.connect("size-changed", lambda *_: self.fit())
-        screen.connect("monitors-changed", lambda *_: self.fit())
+class FileList(Gtk.Window):
+    """A window with files in a list, and all that can be done with them:
+    the Desktop, and Sona Files for any other folder."""
 
-        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, margin=12)
-        self.add(box)
-        label = Gtk.Label(label="_Desktop", use_underline=True, xalign=0)
-        box.pack_start(label, False, False, 0)
+    def set_up(self, box, name, label=None):
+        """The list and the line of text below it, in box."""
         # name shown, what it is (HOME, TRASH or a path)
         self.store = Gtk.ListStore(str, str)
         self.view = Gtk.TreeView(model=self.store, headers_visible=False)
@@ -430,8 +421,9 @@ class Desktop(Gtk.Window):
         # Menu key, F2, Delete and the others did nothing.
         self.view.set_enable_search(False)
         self.typed, self.typed_at = "", 0.0
-        self.view.get_accessible().set_name("Desktop")
-        label.set_mnemonic_widget(self.view)
+        self.view.get_accessible().set_name(name)
+        if label is not None:
+            label.set_mnemonic_widget(self.view)
         scroll = Gtk.ScrolledWindow()
         scroll.add(self.view)
         box.pack_start(scroll, True, True, 0)
@@ -446,20 +438,6 @@ class Desktop(Gtk.Window):
         self.hold = Gtk.GestureLongPress.new(self.view)
         self.hold.set_touch_only(True)
         self.hold.connect("pressed", self.held)
-        # The Desktop is never closed. (Window managers don't offer to
-        # close a desktop; if one ever does, it asks about leaving.)
-        self.connect("delete-event", lambda *_: self.leave() or True)
-
-        self.folder = Gio.File.new_for_path(desktop_folder())
-        try:
-            self.folder.make_directory_with_parents(None)
-        except GLib.Error:
-            pass
-        try:
-            self.monitor = self.folder.monitor_directory(Gio.FileMonitorFlags.WATCH_MOVES, None)
-            self.monitor.connect("changed", lambda *_: self.fill_soon())
-        except GLib.Error:
-            self.monitor = None
         self.filling = 0
         self.sort = load_sort()
         self.working = False      # files are being copied or moved
@@ -477,29 +455,32 @@ class Desktop(Gtk.Window):
         self.files_waiting = False      # whether there are files to paste
         self.clipboard.connect("owner-change", self.look_at_clipboard)
         self.look_at_clipboard()
-        # USB sticks and drives.
-        self.began = time.monotonic()
+        self.picked = set()       # paths of the files picked with Space
         self.mounts = {}          # where its files are -> the drive, for the list
         self.removing = set()     # being removed safely: said here, not twice
+        self.monitor = None
         try:
             self.volumes = Gio.VolumeMonitor.get()
-            self.volumes.connect("volume-added", lambda _m, v: self.make_ready(v))
-            self.volumes.connect("mount-added", self.drive_came)
-            self.volumes.connect("mount-removed", self.drive_went)
-            for volume in self.volumes.get_volumes():
-                self.make_ready(volume)
         except (GLib.Error, TypeError):
             self.volumes = None
-        self.fill()
 
-    def fit(self):
-        display = Gdk.Display.get_default()
-        monitor = display.get_primary_monitor() or display.get_monitor(0)
-        if monitor is None:
-            return
-        area = monitor.get_geometry()
-        self.move(area.x, area.y)
-        self.resize(area.width, area.height)
+    def where(self):
+        """What this folder is called when it is talked about."""
+        return "the Desktop"
+
+    def watch(self):
+        """Read the list again when something changes in the folder."""
+        if self.monitor is not None:
+            self.monitor.cancel()
+        try:
+            self.monitor = self.folder.monitor_directory(Gio.FileMonitorFlags.WATCH_MOVES, None)
+            self.monitor.connect("changed", lambda *_: self.fill_soon())
+        except GLib.Error:
+            self.monitor = None
+
+    def top_rows(self):
+        """Lines before the files: [(name, what)]."""
+        return []
 
     def say(self, text):
         self.status.set_text(text)
@@ -549,12 +530,11 @@ class Desktop(Gtk.Window):
             pass
         rows = [r[1:] for r in sorted(rows, key=lambda r: (r[0], r[1].lower()))]
         self.store.clear()
-        self.store.append(("Home folder", HOME))
-        self.store.append(("Trash", TRASH))
-        for row in self.drive_rows():
+        for row in self.top_rows():
             self.store.append(row)
-        for row in rows:
-            self.store.append(row)
+        self.picked &= {path for _, path in rows}
+        for name, path in rows:
+            self.store.append((name + PICKED if path in self.picked else name, path))
         # The focus stays on the line it was on. If that one is gone (it
         # was moved to the trash), it stays at the same place in the
         # list, on what came after it.
@@ -564,12 +544,13 @@ class Desktop(Gtk.Window):
                 if row[1] == keep[1]:
                     place = i
                     break
-        self.view.set_cursor(Gtk.TreePath(place), None, False)
+        if len(self.store):
+            self.view.set_cursor(Gtk.TreePath(place), None, False)
         return False
 
     def selected(self):
         model, it = self.view.get_selection().get_selected()
-        return (model[it][0], model[it][1]) if it else None
+        return (model[it][0].removesuffix(PICKED), model[it][1]) if it else None
 
     # ----- USB sticks and drives -----
 
@@ -713,18 +694,21 @@ class Desktop(Gtk.Window):
             self.say("Couldn't open the folder: " + problem)
 
     def to_trash(self):
-        row = self.selected()
-        if not row or row[1] in (HOME, TRASH) or row[1].startswith(DRIVE):
+        files = self.files()
+        if not files:
             self.say("This one can't be moved to the trash.")
             return
-        name, path = row
-        try:
-            Gio.File.new_for_path(path).trash(None)
-        except GLib.Error as e:
-            self.say(f"Couldn't move {name} to the trash: {e.message}")
-            return
+        gone, trouble = [], None
+        for name, path in files:
+            try:
+                Gio.File.new_for_path(path).trash(None)
+                gone.append(name)
+                self.picked.discard(path)
+            except GLib.Error as e:
+                trouble = trouble or f"Couldn't move {name} to the trash: {e.message}"
         self.fill()
-        self.say(f"Moved {name} to the trash.")
+        said = f"Moved {gone[0] if len(gone) == 1 else things(len(gone))} to the trash." if gone else ""
+        self.say(" ".join(t for t in (said, trouble) if t))
 
     def rename(self):
         row = self.selected()
@@ -790,6 +774,39 @@ class Desktop(Gtk.Window):
             if row[1] == path:
                 self.view.set_cursor(Gtk.TreePath(i), None, False)
 
+    def files(self):
+        """What is done is done with these: the files that were picked, or
+        else the one on the line. [(name, path)]"""
+        if self.picked:
+            return [(row[0].removesuffix(PICKED), row[1]) for row in self.store if row[1] in self.picked]
+        file = self.file()
+        return [file] if file else []
+
+    def pick(self):
+        """Space: pick the file, or let it go again."""
+        file = self.file()
+        if not file:
+            self.say("This one can't be picked.")
+            return
+        model, it = self.view.get_selection().get_selected()
+        if file[1] in self.picked:
+            self.picked.discard(file[1])
+            model[it][0] = file[0]
+            self.say(f"Not picked. {len(self.picked)} picked.")
+        else:
+            self.picked.add(file[1])
+            model[it][0] = file[0] + PICKED
+            self.say(f"Picked. {len(self.picked)} picked.")
+
+    def pick_all(self, yes=True):
+        for row in self.store:
+            if row[1] in (HOME, TRASH) or row[1].startswith(DRIVE):
+                continue
+            name = row[0].removesuffix(PICKED)
+            (self.picked.add if yes else self.picked.discard)(row[1])
+            row[0] = name + PICKED if yes else name
+        self.say(f"{things(len(self.picked))} picked." if yes else "Nothing is picked any more.")
+
     def file(self):
         """The name and path of the line, if it is a file or folder of the
         Desktop: not the home folder, the trash or a drive."""
@@ -850,7 +867,7 @@ class Desktop(Gtk.Window):
         desk = self.folder.get_path()
         name = os.path.basename(os.path.normpath(chosen)) or "Whole computer"
         if os.path.realpath(os.path.dirname(chosen)) == os.path.realpath(desk):
-            self.say(f"{name} is on the Desktop already.")
+            self.say(f"{name} is in {self.where()} already.")
             return
         path = free_name(desk, name)
         try:
@@ -971,7 +988,7 @@ class Desktop(Gtk.Window):
         path = os.path.join(self.folder.get_path(), os.path.basename(app.get_filename()))
         if os.path.lexists(path):
             self.go_to(path)
-            self.say(f"{name} is on the Desktop already.")
+            self.say(f"{name} is in {self.where()} already.")
             return
         try:
             write_shortcut(path, app.get_filename(), Name=name)
@@ -989,19 +1006,20 @@ class Desktop(Gtk.Window):
         self.hold_files("cut")
 
     def hold_files(self, how):
-        row = self.file()
-        if not row:
+        files = self.files()
+        if not files:
             self.say("This one can't be copied from here." if how == "copy" else
                      "This one can't be cut.")
             return
-        self.holding = (how, [Gio.File.new_for_path(row[1]).get_uri()])
+        self.holding = (how, [Gio.File.new_for_path(path).get_uri() for _, path in files])
         if not Gtk.selection_owner_set(self.view, Gdk.SELECTION_CLIPBOARD,
                                        Gtk.get_current_event_time()):
             self.holding = None
             self.say("The clipboard is in use. Try again.")
             return
-        self.say(f"{row[0]} copied. Control+V pastes it." if how == "copy" else
-                 f"{row[0]} cut. It moves when you paste it.")
+        what = files[0][0] if len(files) == 1 else things(len(files))
+        self.say(f"{what} copied. Control+V pastes it." if how == "copy" else
+                 f"{what} cut. It moves when you paste it.")
 
     def hand_over(self, _view, data, info, _time):
         if not self.holding:
@@ -1052,7 +1070,7 @@ class Desktop(Gtk.Window):
         if None in paths:
             self.say("These files are on a server. Paste them in Files instead.")
             return
-        self.carry(paths, self.folder.get_path(), "the Desktop", how == "cut")
+        self.carry(paths, self.folder.get_path(), self.where(), how == "cut")
 
     def carry(self, paths, folder, where, move, after=""):
         """Copy or move files into folder, without keeping the Desktop busy."""
@@ -1074,6 +1092,7 @@ class Desktop(Gtk.Window):
 
         def done(made, trouble):
             self.working = False
+            self.picked.clear()
             if move and made and not trouble:
                 self.holding = None           # cut files can be pasted only once
                 self.files_waiting = False
@@ -1089,13 +1108,13 @@ class Desktop(Gtk.Window):
         threading.Thread(target=work, daemon=True).start()
 
     def send_to(self, uri):
-        row, mount = self.file(), self.mounts.get(uri)
+        files, mount = self.files(), self.mounts.get(uri)
         folder = mount.get_root().get_path() if mount else None
-        if not row or not folder:
+        if not files or not folder:
             self.say("That drive is no longer there.")
             return
         # (A shortcut: what it points to. A USB drive can't hold the link.)
-        self.carry([os.path.realpath(row[1])], folder, mount.get_name(), False,
+        self.carry([os.path.realpath(path) for _, path in files], folder, mount.get_name(), False,
                    " Before you unplug it, choose Safely remove." if unpluggable(mount) else "")
 
     # ----- other programs -----
@@ -1271,10 +1290,10 @@ class Desktop(Gtk.Window):
         dialog.destroy()
 
     def compress(self):
-        self.start("engrampa", "--add", os.path.realpath(self.file()[1]))
+        self.start("engrampa", "--add", *(os.path.realpath(path) for _, path in self.files()))
 
     def extract(self):
-        self.say("Extracting to the Desktop.")
+        self.say(f"Extracting to {self.where()}.")
         self.start("engrampa", "--extract-here", self.file()[1])
 
     def terminal(self):
@@ -1344,7 +1363,26 @@ class Desktop(Gtk.Window):
 
     # ----- properties -----
 
+    def sum_up(self, files):
+        """Properties of several files: how many, and how large together."""
+        self.say(f"Counting {things(len(files))}.")
+
+        def work():
+            count = size = 0
+            for _, path in files:
+                if os.path.isdir(path) and not os.path.islink(path):
+                    more = folder_size(path)
+                    count, size = count + more[0], size + more[1]
+                elif os.path.lexists(path):
+                    count, size = count + 1, size + os.lstat(path).st_size
+            GLib.idle_add(lambda: self.show_text("Properties", (
+                f"Picked: {things(len(files))}\nFiles in them: {count}\nSize together: {size_words(size)}")) and False)
+        threading.Thread(target=work, daemon=True).start()
+
     def properties(self):
+        if self.picked:
+            self.sum_up(self.files())
+            return
         row = self.selected()
         if not row:
             return
@@ -1447,6 +1485,19 @@ class Desktop(Gtk.Window):
             count = self.trash_count()
             entries += [("Empt_y Trash..." if count is None else f"Empt_y Trash, {things(count)}...",
                          self.empty_trash), about]
+        elif self.picked:
+            # Several files (they stay picked until something is done with
+            # them, or Escape): only what can be done with all of them.
+            n = len(self.picked)
+            drives = [(name.rsplit(", ", 1)[0].replace("_", "__"), lambda u=where[len(DRIVE):]: self.send_to(u))
+                      for name, where in self.drive_rows()]
+            entries = entries[1:] + [(f"C_ut {things(n)}", self.cut, Gdk.KEY_x, control),
+                                     (f"_Copy {things(n)}", self.copy, Gdk.KEY_c, control), *paste]
+            entries += [("Sen_d to", drives)] if drives else []
+            entries += [("Compress (_zip)...", self.compress)] if shutil.which("engrampa") else []
+            entries += [None, ("Move to the _trash", self.to_trash, Gdk.KEY_Delete, 0), about,
+                        ("_Let go of them", lambda: self.pick_all(False), Gdk.KEY_Escape, 0)]
+            paste = []
         elif file:
             drives = [(name.rsplit(", ", 1)[0].replace("_", "__"), lambda u=where[len(DRIVE):]: self.send_to(u))
                       for name, where in self.drive_rows()]
@@ -1536,7 +1587,7 @@ class Desktop(Gtk.Window):
         name = Gdk.keyval_name(event.keyval)
         held = event.state & (Gdk.ModifierType.CONTROL_MASK | Gdk.ModifierType.MOD1_MASK
                               | Gdk.ModifierType.SHIFT_MASK | Gdk.ModifierType.SUPER_MASK)
-        files = {"c": self.copy, "x": self.cut, "v": self.paste}
+        files = {"c": self.copy, "x": self.cut, "v": self.paste, "a": self.pick_all}
         if held == Gdk.ModifierType.CONTROL_MASK and name.lower() in files:
             files[name.lower()]()
         elif held == Gdk.ModifierType.CONTROL_MASK | Gdk.ModifierType.SHIFT_MASK and name.lower() == "n":
@@ -1552,6 +1603,11 @@ class Desktop(Gtk.Window):
             self.say("Desktop read again.")
         elif name == "Menu":
             self.menu()
+        elif name in ("space", "KP_Space") and not held and not (
+                self.typed and time.monotonic() - self.typed_at < 1.0):
+            self.pick()
+        elif name == "Escape" and self.picked:
+            self.pick_all(False)
         elif not held & ~Gdk.ModifierType.SHIFT_MASK:
             return self.jump(event.keyval)
         else:
@@ -1583,6 +1639,59 @@ class Desktop(Gtk.Window):
                     self.view.set_cursor(Gtk.TreePath(place), None, False)
                     return True
         return True
+
+
+class Desktop(FileList):
+    def __init__(self):
+        super().__init__(title="Desktop")
+        # The kind of window that stays behind all others, fills the
+        # screen, and is not in the Alt+Tab list.
+        self.set_type_hint(Gdk.WindowTypeHint.DESKTOP)
+        self.set_decorated(False)
+        self.set_skip_taskbar_hint(True)
+        self.set_skip_pager_hint(True)
+        self.stick()
+        self.fit()
+        screen = Gdk.Screen.get_default()
+        screen.connect("size-changed", lambda *_: self.fit())
+        screen.connect("monitors-changed", lambda *_: self.fit())
+
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, margin=12)
+        self.add(box)
+        label = Gtk.Label(label="_Desktop", use_underline=True, xalign=0)
+        box.pack_start(label, False, False, 0)
+        self.set_up(box, "Desktop", label)
+        # The Desktop is never closed. (Window managers don't offer to
+        # close a desktop; if one ever does, it asks about leaving.)
+        self.connect("delete-event", lambda *_: self.leave() or True)
+
+        self.folder = Gio.File.new_for_path(desktop_folder())
+        try:
+            self.folder.make_directory_with_parents(None)
+        except GLib.Error:
+            pass
+        self.watch()
+        # USB sticks and drives: the Desktop makes them ready, and says so.
+        self.began = time.monotonic()
+        if self.volumes is not None:
+            self.volumes.connect("volume-added", lambda _m, v: self.make_ready(v))
+            self.volumes.connect("mount-added", self.drive_came)
+            self.volumes.connect("mount-removed", self.drive_went)
+            for volume in self.volumes.get_volumes():
+                self.make_ready(volume)
+        self.fill()
+
+    def fit(self):
+        display = Gdk.Display.get_default()
+        monitor = display.get_primary_monitor() or display.get_monitor(0)
+        if monitor is None:
+            return
+        area = monitor.get_geometry()
+        self.move(area.x, area.y)
+        self.resize(area.width, area.height)
+
+    def top_rows(self):
+        return [("Home folder", HOME), ("Trash", TRASH), *self.drive_rows()]
 
 
 # What "sona-desktop open" opens: the kind of link a program is chosen
