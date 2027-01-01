@@ -66,6 +66,13 @@ if INSIDE:
         report.write("menu " + json.dumps([row[0] if row else None, lines(menu)]) + "\n")
         return menu
     sd.Desktop.build_menu = build_menu
+    real_fill = sd.Desktop.fill
+
+    def fill(self):
+        real_fill(self)
+        report.write("rows " + json.dumps([row[0] for row in self.store]) + "\n")
+        return False
+    sd.Desktop.fill = fill
     window = sd.Desktop()
     window.show_all()
     window.view.grab_focus()
@@ -200,7 +207,7 @@ try:
 
     def xdo(*args):
         out = subprocess.run([XDOTOOL, *args], env=X, capture_output=True, text=True).stdout.split()
-        time.sleep(0.25)
+        time.sleep(0.12)
         return out
 
     def key(*names):
@@ -216,9 +223,8 @@ try:
 
     def line(name):
         """Put the keyboard on the line that starts with name."""
-        key("Escape", "Home")
+        key("Escape", "Home")   # Home: letters typed before are forgotten
         xdo("type", "--delay", "30", name)
-        key("Escape")
 
     def named(title, text):
         """Answer a window that asks for a name."""
@@ -277,6 +283,29 @@ try:
         check(letters(menu)[0], f"the menu of {name}: each line has a letter of its own", letters(menu)[1])
     check(any("Empty Trash" in w for w in plain(menu_of("Trash")[1])), "the trash can be emptied from its menu")
 
+    # Letters, and that the next key works at once.
+    def on():
+        key("Menu")
+        got = last_menu()[0]
+        key("Escape")
+        return got
+    with open(os.path.join(DESK, "Zoo.txt"), "w"):
+        pass
+    time.sleep(1.5)
+    key("Home", "z")
+    check(on() == "Zebra.txt", "Z goes to Zebra, and the Menu key works right after it", on())
+    time.sleep(1)
+    key("z")
+    check(on() == "Zoo.txt", "Z again goes to the next one", on())
+    time.sleep(1)
+    key("z")
+    check(on() == "Zebra.txt", "and around to the first", on())
+    time.sleep(1)
+    xdo("type", "--delay", "60", "zo")
+    check(on() == "Zoo.txt", "Z and O quickly go to Zoo", on())
+    os.unlink(os.path.join(DESK, "Zoo.txt"))
+    time.sleep(1.5)
+
     line("apple")
     key("ctrl+c")
     check("apple.txt copied. Control+V pastes it." in said(), "Control+C says what it did", said()[-2:])
@@ -329,14 +358,9 @@ try:
     check(wait(lambda: "ideas.txt" in here() and "notes.txt" not in here()), "F2 renames it", here())
 
     def rows():
-        """The lines of the Desktop, by going down them: the order of the menus' first words."""
-        out = []
-        key("Home")
-        for _ in range(len(here()) + 2):
-            key("Menu")
-            out.append(last_menu()[0])
-            key("Escape", "Down")
-        return [r for r in out if r in ("apple.txt", "Zebra.txt", "music.zip")]
+        """The files in the order of the list, as it was last filled."""
+        got = [json.loads(ln[5:]) for ln in read(REPORT).splitlines() if ln.startswith("rows ")][-1]
+        return [r for r in got if r in ("apple.txt", "Zebra.txt", "music.zip")]
     check(rows() == ["apple.txt", "music.zip", "Zebra.txt"], "sorted by name at first", rows())
     line("Home")
     key("Menu", "b", "d")

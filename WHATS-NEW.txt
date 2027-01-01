@@ -21,6 +21,9 @@ January 1, 2027
   and Control+V work too, also between the Desktop and Files. Nothing
   moves or changes until you choose it, and the list stays sorted by name
   unless you choose another order.
+- Fixed: on the Desktop, after a letter had jumped to a name, the next keys
+  did nothing for some seconds: not the Menu key, F2, nor Delete. They work
+  at once now.
 
 
 December 31, 2026

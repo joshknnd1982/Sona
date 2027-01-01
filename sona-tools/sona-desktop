@@ -313,8 +313,11 @@ class Desktop(Gtk.Window):
         self.view = Gtk.TreeView(model=self.store, headers_visible=False)
         # Lines tall enough to hit with a finger.
         self.view.append_column(Gtk.TreeViewColumn("Name", Gtk.CellRendererText(ypad=8), text=0))
-        self.view.set_enable_search(True)
-        self.view.set_search_column(0)
+        # Letters jump to a name (jump, below). GTK's own search opens a small
+        # box that keeps the keyboard for some seconds: after a letter, the
+        # Menu key, F2, Delete and the others did nothing.
+        self.view.set_enable_search(False)
+        self.typed, self.typed_at = "", 0.0
         self.view.get_accessible().set_name("Desktop")
         label.set_mnemonic_widget(self.view)
         scroll = Gtk.ScrolledWindow()
@@ -1113,8 +1116,36 @@ class Desktop(Gtk.Window):
             self.say("Desktop read again.")
         elif name == "Menu":
             self.menu()
+        elif not held & ~Gdk.ModifierType.SHIFT_MASK:
+            return self.jump(event.keyval)
         else:
             return False
+        return True
+
+    def jump(self, keyval):
+        """A letter goes to the next name that starts with it; letters typed
+        quickly one after another make a longer beginning, and the same
+        letter again goes on to the next name."""
+        letter = chr(Gdk.keyval_to_unicode(keyval) or 0).lower()
+        now = time.monotonic()
+        going_on = bool(self.typed) and now - self.typed_at < 1.0
+        if not letter.isprintable() or (letter == " " and not going_on):
+            self.typed = ""        # an arrow key, say: the next letter begins anew
+            return False
+        again = going_on and set(self.typed) == {letter}
+        self.typed = self.typed + letter if going_on else letter
+        self.typed_at = now
+        names = [row[0].lower() for row in self.store]
+        model, it = self.view.get_selection().get_selected()
+        at = model.get_path(it).get_indices()[0] if it else -1
+        # A longer beginning may fit the line you are on; one letter goes on.
+        for start, first in ((self.typed, at), (letter, at + 1)) if again else \
+                ((self.typed, at if going_on else at + 1),):
+            for n in range(len(names)):
+                place = (first + n) % len(names)
+                if names[place].startswith(start):
+                    self.view.set_cursor(Gtk.TreePath(place), None, False)
+                    return True
         return True
 
 
