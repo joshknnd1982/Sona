@@ -10,6 +10,12 @@ says.
 January 1, 2027
 ---------------
 
+- Linda reads the Windows games that Steam starts, and says what they say to
+  NVDA. Before, you had to type a launch option into each game. Many games
+  draw their menus as a picture; those still have nothing to read, unless
+  the game itself talks to NVDA. It counts when Steam is started again. If
+  you don't want it: Sona Manager, Audio Games, "Linda reads the Windows
+  games that Steam starts".
 - Klango, the audio portal and social network for blind people, can now be
   added in Sona Manager (Get Software), or with sona add klango. It is
   Klango 4 for Linux, a beta version, so Wine is not needed. The first

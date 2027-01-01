@@ -1542,10 +1542,10 @@ in
   # (linda --wine-exec %command%). So Steam starts with what that option
   # sets, and every game has it. The Wine folder named here isn't there:
   # Linda then keeps her helpers in her own folder and touches no other.
-  # Off: Sona Manager, Audio Games (steam_reads in sona-tools/sona).
+  # Off: Sona Manager, Audio Games (STEAM_WITHOUT_LINDA in sona-tools/sona).
   programs.steam.package = pkgs.steam.override {
     extraPreBwrapCmds = ''
-      if [ ! -e "''${XDG_CONFIG_HOME:-$HOME/.config}/sona/steam-without-linda" ] && command -v linda > /dev/null; then
+      if [ ! -e "$HOME/.config/sona/steam-without-linda" ] && command -v linda > /dev/null; then
         eval "$(WINEPREFIX=/var/empty/linda STEAM_COMPAT_DATA_PATH= timeout 20 linda --wine-exec \
           ${pkgs.runtimeShell} -c 'declare -px PROTON_REMOTE_DEBUG_CMD PRESSURE_VESSEL_FILESYSTEMS_RO WINE_HOST_XDG_RUNTIME_DIR WINEPATH' 2> /dev/null)"
       fi
