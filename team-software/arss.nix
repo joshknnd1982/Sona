@@ -13,6 +13,7 @@
   gst_all_1,
   wireplumber,
   appstream,
+  gitMinimal,
   desktop-file-utils,
   app,
   src,
@@ -79,7 +80,7 @@ stdenvNoCC.mkDerivation {
     export HOME="$TMPDIR"
   '';
   doCheck = true;
-  nativeCheckInputs = [ appstream ];
+  nativeCheckInputs = [ appstream gitMinimal ];
   checkPhase = ''
     runHook preCheck
     (
@@ -89,6 +90,7 @@ stdenvNoCC.mkDerivation {
         --replace-fail /usr/bin/python3 "${python}/bin/python3"
       python3 -m unittest discover -s tests
       python3 tools/validate_appstream_catalog.py
+      python3 tools/validate_vendored_contract.py
     )
     runHook postCheck
   '';
@@ -122,7 +124,7 @@ stdenvNoCC.mkDerivation {
   meta = {
     description = app.about;
     homepage = "https://github.com/${app.repo}";
-    license = with lib.licenses; [ gpl3Plus cc0 ];
+    license = with lib.licenses; [ gpl3Plus cc0 mit ];
     mainProgram = "arss";
     platforms = lib.platforms.linux;
   };

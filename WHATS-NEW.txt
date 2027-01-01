@@ -12,6 +12,8 @@ January 1, 2027
 
 - ARSS reads RSS and Atom feeds, plays podcasts and lists Czech TV and
   radio programmes, including Nova Sport 3 to 6 and Oneplay Sport 1 to 4.
+  With two or more feeds or podcasts, open All to read articles or
+  browse episodes together. Sort them by date or by source.
   Use the arrow keys to move through a list even when the mouse pointer
   is over it. Press Enter to open the item. From articles or episodes,
   press Backspace to return to the same subscription. Press it again to

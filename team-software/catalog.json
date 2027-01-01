@@ -48,8 +48,8 @@
       "sona-telegram"
     ],
     "repo": "sona-linux/sona-telegram",
-    "rev": "e956572c396707705808f81bfa848f5924068659",
-    "hash": "sha256-v1DpQ+Zm5VHsjNbxAU7gs/zKEtZSe8TxunsnbmHaoyI=",
+    "rev": "44d12a658ee30e018d2c41e03670c4cc24b96081",
+    "hash": "sha256-dEoEk3I5WJu6ZeyKiB6MxxetUeMcw/EdKkwdhWhPL4M=",
     "with": "Sona Telegram and its login entry go. Your Telegram login and chats stay in ~/.local/share/sona-telegram."
   },
   "vmctl": {
@@ -155,10 +155,10 @@
     "name": "ARSS",
     "about": "a reader for RSS and Atom feeds with a podcast player and a Czech TV and radio guide",
     "by": "Pavel Vlček",
-    "version": "1.6.18",
+    "version": "1.8.2",
     "repo": "vlcekapps/arss-linux",
-    "rev": "7a5db0fea0d0c26398f1da7e29e3029c99f8489e",
-    "hash": "sha256-WeCyVr9Qzqtham3GhslxXVauyKPD+L7vBBk4aMl+5lU=",
+    "rev": "b98d64bf957aa55ed5d1fce71c988adba19049f5",
+    "hash": "sha256-svSID1eDlfvoK8uc37QZbDutYTGTCVXyKgM4h+4tDp8=",
     "commands": [
       "arss"
     ]
