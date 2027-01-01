@@ -58,7 +58,8 @@ What you get
   started again by itself, and so is your screen reader, and Sona says
   so aloud. On the
   text consoles (Control+Alt+F2 to F6) a third screen reader, Fenrir,
-  talks, so there is speech even if the desktop doesn't start.
+  talks, so there is speech even if the desktop doesn't start. Its voice
+  can be changed: see "Fenrir's voice".
 - Linda Remote, which Sona Assist uses when a Sona helper connects (see below).
 - Braille displays over USB and Bluetooth, with Linda (BRLTTY; see
   "Braille displays" below).
@@ -1047,6 +1048,28 @@ automatic login is off, as Sona did before December 2026, turn on the
 setting sona.textConsoleLogin (Sona Manager, Settings) and restart. After
 logging in there, Start the Sona desktop in the console menu starts the
 desktop (or type start-sona).
+
+
+Fenrir's voice
+--------------
+
+Fenrir, the screen reader of the text consoles, speaks with OpenEVV, like
+Linda. To give it another voice, add Fenrir Voice (Sona Manager, Get
+Software, Made by the Sona team, Fenrir Voice; or in a terminal: sona add
+fenrir-voice) and open it from the Main Menu.
+
+- The arrow keys choose a synthesizer. Tab goes to the language, and then
+  to the voice. Enter on a voice says something with it. The voices of
+  eSpeak NG have variants too, one Tab further.
+- Alt+E, Alt+P and Alt+O go to the speed, the pitch and the volume.
+- Alt+U, Use this voice for Fenrir, makes the change. Fenrir speaks with
+  the new voice at once, and keeps it when the computer restarts.
+
+It is one voice for the whole computer, so Sona may ask for your
+password. It does not change Linda's or Orca's voice. Voices that you add
+in Sona Manager are in the list too. At a text console you can also
+change the voice in Fenrir's own menu: Fenrir key+F (the Fenrir key is
+Insert).
 
 
 The Sona Main Menu

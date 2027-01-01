@@ -7,6 +7,22 @@ If you don't want something, it can be turned off or changed as each entry
 says.
 
 
+January 1, 2027
+---------------
+
+- Fenrir Voice, a new program: a small window that changes the voice of
+  Fenrir, the screen reader of the text consoles (Control+Alt+F2 to F6).
+  Choose a synthesizer, a language and a voice, press Enter to hear it, and
+  press Alt+U to use it. Fenrir speaks with it at once. To get it: Sona
+  Manager, Get Software, Made by the Sona team, Fenrir Voice. By Josh
+  Kennedy. If you don't add it, nothing changes.
+- Fixed: Fenrir keeps the voice you choose for it. It went back to OpenEVV
+  each time the computer started, also when you had chosen and saved
+  another synthesizer in Fenrir's own menu. If you never chose one, it
+  speaks with OpenEVV as before. If you did, you hear that one now; to have
+  OpenEVV again, choose it in the same menu or with Fenrir Voice.
+
+
 December 31, 2026
 -----------------
 
