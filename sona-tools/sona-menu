@@ -221,7 +221,22 @@ def lines_of(path):
         return []
 
 
-def caja(where):
+def files_program():
+    """Whether folders open in Sona Files: the person's choice, or this
+    computer's (Default Programs in Sona Manager, "Files and folders")."""
+    try:
+        from gi.repository import Gio
+        app = Gio.AppInfo.get_default_for_type("inode/directory", False)
+    except (ImportError, ValueError):
+        return False
+    return app is not None and app.get_id() == "sona-files.desktop"
+
+
+def open_place(where):
+    """The command that opens a place. Computer and Network are Caja's own
+    pages, which Sona Files doesn't have."""
+    if not where.startswith(("computer:", "network:")) and files_program():
+        return ["sona-files", where]
     return ["caja", "--no-desktop", where]
 
 
@@ -284,7 +299,7 @@ def places(home=None, with_drives=True):
     between parts."""
     home = home or os.path.expanduser("~")
     dirs = user_dirs(home)
-    out = [("Home Folder", caja(home))]
+    out = [("Home Folder", open_place(home))]
     seen = {os.path.normpath(home)}
     for name, key, default in FOLDERS:
         path = dirs.get(key) or os.path.join(home, default)
@@ -293,18 +308,18 @@ def places(home=None, with_drives=True):
         if os.path.normpath(path) in seen or not os.path.isdir(path):
             continue
         seen.add(os.path.normpath(path))
-        out.append((name, caja(path)))
+        out.append((name, open_place(path)))
     from urllib.parse import unquote, urlparse
     for label, uri in bookmarks(home):
         if uri.startswith("file://") and os.path.normpath(unquote(urlparse(uri).path)) in seen:
             continue
-        out.append((label, caja(uri)))
+        out.append((label, open_place(uri)))
     out.append(None)
-    out.append(("Computer", caja("computer:///")))
+    out.append(("Computer", open_place("computer:///")))
     for name, uri in (drives() if with_drives else []):
-        out.append((name, caja(uri)))
+        out.append((name, open_place(uri)))
     out.append(None)
-    out.append(("Network", caja("network:///")))
+    out.append(("Network", open_place("network:///")))
     out.append(("Connect to Server", ["caja-connect-server"]))
     return out
 

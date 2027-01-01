@@ -27,7 +27,10 @@ January 1, 2027
   Enter puts a file back where it was. Alt+G has your folders, the trash,
   your drives, and Servers: FTP, FTPS, SFTP, Windows shared folders and
   WebDAV, with the same keys as your own folders. It is in the Main Menu as
-  Sona Files. F1 there lists every key. Your folders still open in Files
+  Sona Files. F1 there lists every key. Control+Enter opens a folder in a
+  separate window, and Control+Shift+Enter in another tab; Control+Tab goes
+  from tab to tab, and Control+W closes one. If you want every folder in a
+  window of its own, choose that in the View menu. Your folders still open in Files
   (Caja) as before; nothing changes until you open Sona Files yourself.
 - On the Desktop and in Sona Files, Space picks a file, so that you can copy,
   move, send or delete several at once. Control+A picks all, and Escape lets

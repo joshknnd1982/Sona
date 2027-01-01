@@ -304,6 +304,87 @@ try:
     sd.save_servers([])
     front()
 
+    # ----- windows and tabs -----
+    key("alt+Home", "p", "ctrl+Return")
+    check(wait(lambda: windows("^Papers - Files$")) and len(windows()) == 2
+          and windows("^Your home folder - Files$"), "Control+Enter opens the folder in a separate window", windows())
+    front("^Papers - Files$")
+    check(rows() == ["a.txt", "b.txt", "c.txt"], "with its files", rows())
+    key("ctrl+w")
+    check(wait(lambda: len(windows()) == 1), "Control+W closes it")
+    front()
+
+    key("alt+Home", "p", "ctrl+shift+Return")
+    check(wait(lambda: windows("^Papers - Files$")) and len(windows()) == 1 and said()[-1] == "Tab 2 of 2, Papers.",
+          "Control+Shift+Enter opens it in another tab, and says so", said()[-2:])
+    key("b", "ctrl+Tab")
+    check(wait(lambda: windows("^Your home folder - Files$")) and said()[-1] == "Tab 1 of 2, your home folder."
+          and on() == "Papers, folder", "Control+Tab: the other tab, on the line it was on", (said()[-1:], on()))
+    key("ctrl+shift+Tab")
+    check(wait(lambda: windows("^Papers - Files$")) and on() == "b.txt", "Control+Shift+Tab goes back, also there",
+          (said()[-1:], on()))
+    key("alt+Left")
+    check(said()[-1] == "There is nothing to go back to.", "each tab has its own way back", said()[-1:])
+    key("ctrl+t")
+    check(said()[-1] == "Tab 3 of 3, Papers.", "Control+T: another tab with this folder", said()[-1:])
+    key("ctrl+f")
+    front("^Find files$")
+    xdo("type", "--delay", "30", "c.t")
+    key("Return")
+    check(wait(lambda: windows("^Found c.t - Files$")), "a search in a tab", said()[-1:])
+    front()
+    key("ctrl+Tab", "ctrl+Page_Up")
+    check(said()[-1] == "Tab 3 of 3, found c.t." and on().startswith("c.txt"), "is still there when you come back to the tab", (said()[-2:], rows()))
+    key("ctrl+w")
+    check(wait(lambda: said()[-1] == "Tab closed. Tab 2 of 2, Papers."), "Control+W closes the tab only", said()[-1:])
+    locked = os.path.join(HOME, "Locked")
+    os.mkdir(locked, 0)
+    key("alt+Home")
+    wait(lambda: "Locked, folder" in rows())
+    key("l", "ctrl+shift+Return")
+    check(wait(lambda: said()[-1] == "Couldn't open Locked: Permission denied."), "a folder that can't be read: said",
+          said()[-2:])
+    key("ctrl+Tab")
+    check(said()[-1] == "Tab 1 of 2, your home folder.", "and there is no tab for it", said()[-1:])
+    os.rmdir(locked)
+    os.mkdir(os.path.join(HOME, "Brief"))
+    wait(lambda: "Brief, folder" in rows())
+    key("b", "ctrl+shift+Return", "ctrl+Tab")
+    wait(lambda: said()[-1].startswith("Tab 3 of 3"))
+    os.rmdir(os.path.join(HOME, "Brief"))
+    key("ctrl+shift+Tab")
+    check(wait(lambda: said()[-1] == "Tab 2 of 3, your home folder.")
+          and "Couldn't open Brief: No such file or directory." in said(),
+          "a tab whose folder is gone goes home", said()[-3:])
+    key("ctrl+w", "ctrl+w")
+    check(said()[-1] == "Tab closed. Your home folder." and len(windows()) == 1, "one tab is left", said()[-1:])
+    key("ctrl+Tab")
+    check(said()[-1] == "There is only this one tab. Control+T makes another.", "which is said", said()[-1:])
+
+    # No two lines of a menu with the same letter: on a folder, and on a file.
+    for start, what in (("p", "Papers, folder"), ("m", "Music, folder"), ("z", "zebra.txt")):
+        key("alt+Home", start, "Menu")
+        name, lines = notes("menu")[-1]
+        key("Escape")
+        letters = [ln[ln.index("_") + 1].lower() for ln in lines if "_" in ln]
+        check(name == what and len(letters) == len(set(letters)), f"each line of the menu of {what} has its own letter",
+              sorted(lines))
+        check(("Open in a _separate window" in lines) == ("folder" in what), "a separate window is for folders", lines)
+
+    # A window for each folder: the switch, beside the order that was chosen.
+    sd.save_setting("sort", "name")
+    key("alt+v", "o")
+    check(wait(lambda: said()[-1] == "Each folder opens in a window of its own."), "View has the switch", said()[-1:])
+    check(sd.load_settings() == {"sort": "name", "each_window": True}, "kept beside the other choices", sd.load_settings())
+    key("alt+Home", "p", "Return")
+    check(wait(lambda: len(windows()) == 2) and windows("^Your home folder - Files$"), "then Enter opens a window", windows())
+    front("^Papers - Files$")
+    key("ctrl+w")
+    wait(lambda: len(windows()) == 1)
+    front()
+    key("alt+v", "o")
+    check(wait(lambda: said()[-1] == "Folders open in the same window."), "and it goes off again", said()[-1:])
+
     # The menu bar: Alt alone, and Go has the folders.
     def menus_open():
         # (A menu is a window without a name or a class of its own.)
