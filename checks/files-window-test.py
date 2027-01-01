@@ -96,6 +96,29 @@ def stop(p):
             p.wait()
 
 
+# ----- addresses of servers -----
+loader = importlib.machinery.SourceFileLoader("sona_desktop", os.path.join(SONA, "sona-tools", "sona-desktop"))
+sys.dont_write_bytecode = True
+os.environ["XDG_CONFIG_HOME"] = os.path.join(HOME, ".config")
+sd = importlib.util.module_from_spec(importlib.util.spec_from_loader("sona_desktop", loader))
+loader.exec_module(sd)
+for typed, want in (
+        (("ftp", "ftp.example.com"), "ftp://ftp.example.com/"),
+        (("ftps", " ftp.example.com:2121 ", "/Music/My songs/", "chase"), "ftps://chase@ftp.example.com:2121/Music/My%20songs"),
+        (("sftp", "box", "", "a@b"), "sftp://a%40b@box/"),
+        (("sftp", "ftp://me@old.example.com/pub"), "ftp://me@old.example.com/pub"),
+        (("smb", r"\\\\PC\\Shared"), "smb://PC/Shared"), (("davs", "cloud.example.com/dav/me"), "davs://cloud.example.com/dav/me"),
+        (("ftp", "[::1]:2121"), "ftp://[::1]:2121/")):
+    check(sd.server_address(*typed) == (want, None), f"address: {typed}", sd.server_address(*typed))
+for typed in (("ftp", ""), ("ftp", "two words"), ("ftp", "host:port"), ("smb", "PC"), ("ftp", "gopher://x/"),
+              ("ftp", "host:99999")):
+    got = sd.server_address(*typed)
+    check(got[0] is None and got[1].endswith("."), f"no address: {typed}", got)
+sd.save_servers([("Daniel", "ftp://d@example.com/")])
+check(sd.load_servers() == [("Daniel", "ftp://d@example.com/")] and os.stat(sd.SERVERS).st_mode & 0o777 == 0o600,
+      "servers are kept, for their owner only")
+sd.save_servers([])
+
 try:
     read_fd, write_fd = os.pipe()
     started.append(subprocess.Popen(
@@ -202,6 +225,51 @@ try:
     check(wait(lambda: "Copied 2 things to Desktop." in said()), "and it says where", said()[-1:])
     open(os.path.join(desk, "new.txt"), "w").close()
     check(wait(lambda: "new.txt" in rows()), "a file made by another program appears", rows())
+
+    # ----- searching -----
+    for name in ("Music/Album/Deep/Jam song.mp3", "Music/jam.txt", ".secret/jam hidden.txt"):
+        open(os.path.join(HOME, name), "w").close()
+    key("alt+Home", "ctrl+f")
+    front("^Find files$")
+    xdo("type", "--delay", "30", "JAM")
+    key("Return")
+    check(wait(lambda: windows("^Found JAM - Files$")), "Control+F finds files by a part of the name", said()[-3:])
+    front()
+    check(rows() and notes("rows") and on() == "jam.txt, in Music", "with the folder each is in", on())
+    key("Down")
+    check(on() == "Jam song.mp3, in Music/Album/Deep", "also deep down, whatever the capitals", on())
+    key("Menu", "j")
+    check(wait(lambda: windows("^Deep - Files$")) and on() == "Jam song.mp3", "and the menu goes to where it is", on())
+    key("alt+Home", "ctrl+f")
+    front("^Find files$")
+    xdo("type", "--delay", "30", "no such thing")
+    key("Return")
+    time.sleep(0.5)
+    front()
+    check(wait(lambda: "Nothing with no such thing in its name was found." in said())
+          and windows("^Your home folder - Files$"), "nothing found is said, and you stay", said()[-2:])
+    key("ctrl+f")
+    front("^Find files$")
+    xdo("type", "--delay", "30", "jam")
+    key("Return")
+    time.sleep(0.5)
+    front()
+    key("BackSpace")
+    check(wait(lambda: windows("^Your home folder - Files$")), "Backspace goes back to the folder", windows())
+
+    # ----- connecting: the window, as far as it goes without a network -----
+    key("alt+g", "s", "c")
+    check(front("^Connect to a server$"), "Go, Servers, Connect to a server opens its window")
+    key("alt+k", "Down", "Down", "alt+a")
+    xdo("type", "--delay", "30", "ftp.example.com")
+    key("Return")
+    check(front("^Not protected$"), "FTP without protection: it says so and asks first")
+    key("Return")
+    time.sleep(0.3)
+    check(not windows("^Not protected$") and front("^Connect to a server$"), "and Enter goes back, not on")
+    key("Escape")
+    time.sleep(0.3)
+    front()
 
     # The menu bar: Alt alone, and Go has the folders.
     def menus_open():

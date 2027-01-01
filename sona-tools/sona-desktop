@@ -51,7 +51,7 @@ import subprocess
 import sys
 import threading
 import time
-from urllib.parse import urlsplit
+from urllib.parse import quote, unquote, urlsplit
 
 import gi
 gi.require_version("Gtk", "3.0")
@@ -232,6 +232,12 @@ def write_shortcut(path, source=None, **words):
 
 
 # ----- what fits the kind of file -----
+
+def is_far(path):
+    """Whether a file is on a server (gvfs shows those as folders there):
+    each look at it takes a while."""
+    return path.startswith(os.path.join(os.environ.get("XDG_RUNTIME_DIR") or "/run/user/0", "gvfs") + "/")
+
 
 def music_in(folder, most=1000):
     """The sound files in a folder and the folders in it, in order. Only a
@@ -510,39 +516,48 @@ class FileList(Gtk.Window):
             GLib.source_remove(self.filling)
         self.filling = GLib.timeout_add(400, self.fill)
 
+    def read_rows(self, folder):
+        """The files of a folder, in the order chosen: [(name, path)]. It
+        touches nothing of the window, so it may run in the background."""
+        rows = []
+        children = folder.enumerate_children(
+            "standard::name,standard::display-name,standard::is-hidden,standard::type,"
+            "standard::size,standard::content-type,standard::is-symlink,time::modified",
+            Gio.FileQueryInfoFlags.NONE, None)
+        for info in children:
+            if (info.get_is_hidden() or info.get_name().endswith("~")) and not self.hidden:
+                continue
+            path = os.path.join(folder.get_path(), info.get_name())
+            name = info.get_display_name()
+            is_folder = info.get_file_type() == Gio.FileType.DIRECTORY
+            order = {"date": -info.get_attribute_uint64("time::modified"),
+                     "size": 0 if is_folder else -info.get_size(),
+                     "kind": "" if is_folder else info.get_content_type() or "~"}.get(self.sort, 0)
+            if is_folder:
+                name += ", folder"
+            elif name.endswith(".desktop") and not is_far(path):
+                # A shortcut is shown by the name that is in it.
+                what = shortcut(path)
+                if what:
+                    name = what[0] + (", web page" if what[1] else ", program")
+            if info.get_is_symlink():
+                name += ", shortcut" if os.path.exists(path) else ", shortcut to something that is gone"
+            rows.append((order, name, path))
+        return [r[1:] for r in sorted(rows, key=lambda r: (r[0], r[1].lower()))]
+
     def fill(self):
         self.filling = 0
+        try:
+            rows = self.read_rows(self.folder)
+        except GLib.Error:
+            rows = []
+        self.show_rows(rows)
+        return False
+
+    def show_rows(self, rows):
         keep = self.selected()
         model, it = self.view.get_selection().get_selected()
         was_at = model.get_path(it).get_indices()[0] if it else 0
-        rows = []
-        try:
-            children = self.folder.enumerate_children(
-                "standard::name,standard::display-name,standard::is-hidden,standard::type,"
-                "standard::size,standard::content-type,standard::is-symlink,time::modified",
-                Gio.FileQueryInfoFlags.NONE, None)
-            for info in children:
-                if (info.get_is_hidden() or info.get_name().endswith("~")) and not self.hidden:
-                    continue
-                path = os.path.join(self.folder.get_path(), info.get_name())
-                name = info.get_display_name()
-                folder = info.get_file_type() == Gio.FileType.DIRECTORY
-                order = {"date": -info.get_attribute_uint64("time::modified"),
-                         "size": 0 if folder else -info.get_size(),
-                         "kind": "" if folder else info.get_content_type() or "~"}.get(self.sort, 0)
-                if folder:
-                    name += ", folder"
-                elif name.endswith(".desktop"):
-                    # A shortcut is shown by the name that is in it.
-                    what = shortcut(path)
-                    if what:
-                        name = what[0] + (", web page" if what[1] else ", program")
-                if info.get_is_symlink():
-                    name += ", shortcut" if os.path.exists(path) else ", shortcut to something that is gone"
-                rows.append((order, name, path))
-        except GLib.Error:
-            pass
-        rows = [r[1:] for r in sorted(rows, key=lambda r: (r[0], r[1].lower()))]
         self.store.clear()
         for row in self.top_rows():
             self.store.append(row)
@@ -560,7 +575,6 @@ class FileList(Gtk.Window):
                     break
         if len(self.store):
             self.view.set_cursor(Gtk.TreePath(place), None, False)
-        return False
 
     def selected(self):
         model, it = self.view.get_selection().get_selected()
@@ -1164,6 +1178,9 @@ class FileList(Gtk.Window):
         """The lines that fit this kind of file, after Open. Only what works
         on this computer is offered. (Their letters are free in every menu:
         L, R and V.)"""
+        if is_far(path):
+            return [(f"Open with {name}".replace("_", "__"), lambda a=app: self.open_in(a, path))
+                    for name, app in other_programs(Gio.content_type_guess(path, None)[0] or "")]
         if os.path.isdir(path):
             songs = music_in(path)
             return [(f"P_lay the music in it ({things(len(songs))})",
@@ -1733,7 +1750,16 @@ Going around
   Alt+Home: your home folder.
   Control+L: type the folder to go to.
   A letter: the next name that starts with it. Type more for a longer start.
-  The Go menu (Alt+G): your folders, the trash, and the drives.
+  The Go menu (Alt+G): your folders, the trash, the drives, and Servers.
+
+Searching
+  Control+F: find files by a part of their name, in this folder and the
+    folders in it. Escape stops, or goes back to the folder.
+
+Servers
+  Alt+G, then Servers, Connect to a server: SFTP, FTPS, FTP, a Windows
+    shared folder, or WebDAV. Then it is a folder like any other. Deleting
+    there is for good: a server has no trash.
 
 With files
   Space: pick a file, to do something with several. Control+A picks all.
@@ -1753,6 +1779,80 @@ The window
 """
 TRASHED = "trashed:"          # a thing in the trash: this, then its address
 
+# The kinds of server: (scheme, name, the port it has if none is typed).
+SERVER_KINDS = (("sftp", "SFTP (SSH), protected", 22), ("ftps", "FTPS, protected FTP", 21),
+                ("ftp", "FTP, not protected", 21), ("smb", "Windows shared folder", 445),
+                ("davs", "WebDAV, protected (https)", 443), ("dav", "WebDAV, not protected", 80))
+NOT_PROTECTED = {"ftp": "FTP", "dav": "This kind of WebDAV"}
+SERVERS = os.path.join(os.path.dirname(SETTINGS), "servers.json")
+
+
+def server_address(kind, host, folder="", user=""):
+    """The address of a folder on a server, or a sentence that says what is
+    wrong with what was typed: (address, None) or (None, sentence)."""
+    host, folder = host.strip(), folder.strip()
+    if "://" in host:
+        # A whole address was pasted.
+        parts = urlsplit(host)
+        kind, folder = parts.scheme.lower(), folder or unquote(parts.path)
+        user, host = user or unquote(parts.username or ""), parts.netloc.rpartition("@")[2]
+    if kind not in {k for k, _, _ in SERVER_KINDS}:
+        return None, f"{kind} is not a kind of server that Files knows."
+    host = host.strip("/\\").replace("\\", "/")
+    if "/" in host:
+        host, _, more = host.partition("/")
+        folder = folder or more
+    try:
+        parts = urlsplit("//" + host)
+        good = parts.hostname and (parts.port or 1) and not parts.username and not any(c.isspace() for c in host)
+    except ValueError:
+        good = False
+    if not good:
+        return None, "That is not the address of a server. It looks like ftp.example.com."
+    folder = folder.replace("\\", "/").strip("/")
+    if kind == "smb" and not folder:
+        return None, "A Windows computer needs the name of the shared folder too."
+    who = quote(user.strip(), safe="") + "@" if user.strip() else ""
+    return f"{kind}://{who}{host}/{quote(folder)}", None
+
+
+def load_servers():
+    """The servers that were kept: [(name, address)]. Passwords are not in
+    it: those are in the keyring, if the person wanted that."""
+    try:
+        with open(SERVERS) as f:
+            return [(str(x["name"]), str(x["address"])) for x in json.load(f)]
+    except (OSError, ValueError, KeyError, TypeError):
+        return []
+
+
+def save_servers(servers):
+    os.makedirs(os.path.dirname(SERVERS), exist_ok=True)
+    fd = os.open(SERVERS + ".new", os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w") as f:
+        json.dump([{"name": n, "address": a} for n, a in servers], f, indent=1)
+    os.replace(SERVERS + ".new", SERVERS)
+
+
+def find_in(folder, words, hidden, going, most=1000):
+    """Files and folders whose name has all the words: [(name, path)].
+    going() says whether the answer is still wanted."""
+    found = []
+    for where, folders, files in os.walk(folder):
+        if not going():
+            break
+        if not hidden:
+            folders[:] = [n for n in folders if not n.startswith(".")]
+        folders.sort(key=str.lower)
+        inside = os.path.relpath(where, folder)
+        for name in sorted(folders + files, key=str.lower):
+            if all(w in name.lower() for w in words) and (hidden or not name.startswith(".")):
+                found.append((name + (", folder" if name in folders else "")
+                              + ("" if inside == "." else f", in {inside}"), os.path.join(where, name)))
+                if len(found) >= most:
+                    return found
+    return found
+
 
 class Files(FileList):
     """One folder, and the way from folder to folder."""
@@ -1770,6 +1870,9 @@ class Files(FileList):
         self.hidden = False
         self.trash = False
         self.before, self.after = [], []      # folders for back and forward
+        self.asked = 0            # counts what was asked for: an older answer is dropped
+        self.found = None         # what a search found: (words, rows)
+        self.searching = 0        # which question is a search that goes on
         self.folder = Gio.File.new_for_path(os.path.expanduser("~"))
         self.set_up(inner, "Files")
         buttons = Gtk.Box(spacing=6)
@@ -1803,57 +1906,111 @@ class Files(FileList):
 
     # ----- going around -----
 
-    def go(self, place, focus=None, quiet=False, keep=True):
-        """Show another folder. place: a path, an address, or "trash:///"."""
-        trash = place.startswith("trash:")
-        if "://" in place and not trash:
-            path = Gio.File.new_for_uri(place).get_path()
-            if not path:
-                self.say("Sona Files can't open that address.")
-                return False
+    def go(self, place, focus=None, quiet=False, keep=True, then=None):
+        """Show another folder. place: a path, an address, or "trash:///".
+        then is done once it is there."""
+        self.asked += 1
+        mine = self.asked
+        if place.startswith("trash:"):
+            self.arrive(place, None, focus, quiet, keep, then)
+            return
+        if "://" in place:
+            file = Gio.File.new_for_uri(place)
+            path = file.get_path()
+            if not path or not os.path.exists(path):
+                self.connect_to(file, lambda path: mine == self.asked and
+                                self.go(path, focus, quiet, keep, then))
+                return
             place = path
-        if not trash:
-            place = os.path.abspath(os.path.expanduser(place))
+        place = os.path.abspath(os.path.expanduser(place))
+        called = os.path.basename(place) or place
+        if not is_far(place):
             try:
                 with os.scandir(place):
                     pass
             except OSError as e:
-                self.say(f"Couldn't open {os.path.basename(place) or place}: {e.strerror}.")
-                return False
+                self.say(f"Couldn't open {called}: {e.strerror}.")
+                return
+            self.arrive(place, None, focus, quiet, keep, then)
+            return
+        self.read_far(place, lambda rows: self.arrive(place, rows, focus, quiet, keep, then),
+                      lambda why_not: self.say(f"Couldn't open {called}: {why_not}"))
+
+    def read_far(self, place, done, failed):
+        """Read a folder on a server in the background. Said when it takes
+        long; an answer that came too late (something else was asked for
+        meanwhile) is dropped."""
+        mine = self.asked
+        waiting = GLib.timeout_add(1200, lambda: self.say("Still reading from the server.") and False)
+
+        def finish(rows, trouble):
+            GLib.source_remove(waiting) if GLib.main_context_default().find_source_by_id(waiting) else None
+            if mine == self.asked:
+                failed(trouble) if trouble else done(rows)
+            return False
+
+        def work():
+            try:
+                rows, trouble = self.read_rows(Gio.File.new_for_path(place)), None
+            except (GLib.Error, OSError) as e:
+                rows, trouble = None, why(e)
+            GLib.idle_add(finish, rows, trouble)
+        threading.Thread(target=work, daemon=True).start()
+
+    def arrive(self, place, rows, focus, quiet, keep, then):
+        """Show the folder that go() found."""
         here = "trash:///" if self.trash else self.folder.get_path()
         if keep and not quiet and here != place:
             self.before.append(here)
             self.after.clear()
-        self.trash = trash
-        self.folder = Gio.File.new_for_uri("trash:///") if trash else Gio.File.new_for_path(place)
+        self.trash = place.startswith("trash:")
+        self.folder = Gio.File.new_for_uri("trash:///") if self.trash else Gio.File.new_for_path(place)
+        self.found = None
         self.picked.clear()
         self.typed = ""
         self.view.get_selection().unselect_all()
-        self.watch()
-        self.fill()
+        if self.trash or not is_far(place):
+            self.watch()
+        elif self.monitor is not None:
+            self.monitor.cancel()
+            self.monitor = None
+        if rows is None:
+            self.fill()
+        else:
+            self.show_rows(rows)
         if len(self.store):
             self.view.set_cursor(Gtk.TreePath(0), None, False)
         if focus:
             self.go_to(focus)
         name = self.name()
         title = name[0].upper() + name[1:]
+        self.heading(title, title if self.trash else
+                     f"{title}: {unquote(self.folder.get_uri()) if is_far(place) else place}", quiet)
+        if then:
+            then()
+
+    def heading(self, title, line, quiet=False):
         self.set_title(f"{title} - Files")
-        self.label.set_text(title if trash else f"{title}: {place}")
+        self.label.set_text(line)
         self.view.get_accessible().set_name(title)
         count = len(self.store)
         words = f"{title}, {things(count) if count else 'empty'}."
         self.status.set_text(words)
         if not quiet:
             self.say(words)
-        return True
 
     def out(self):
+        if self.found:
+            self.go(self.folder.get_path(), keep=False)
+            return
         if self.trash:
             self.go(os.path.expanduser("~"))
             return
         path = self.folder.get_path()
-        if os.path.dirname(path) == path:
-            self.say("This is the top. There is nothing further out.")
+        if os.path.dirname(path) == path or (is_far(path) and not is_far(os.path.dirname(path) + "/")) or (
+                is_far(path) and os.path.basename(os.path.dirname(path)) == "gvfs"):
+            self.say("This is the top of the server. Alt+Home goes home." if is_far(path) else
+                     "This is the top. There is nothing further out.")
             return
         self.go(os.path.dirname(path), focus=path)
 
@@ -1862,10 +2019,221 @@ class Files(FileList):
         if not come:
             self.say("There is nothing to go " + ("forward to." if forward else "back to."))
             return
-        here = "trash:///" if self.trash else self.folder.get_path()
-        place = come.pop()
-        if self.go(place, focus=here, keep=False):
-            leave.append(here)
+        here, place = "trash:///" if self.trash else self.folder.get_path(), come[-1]
+        self.go(place, focus=here, keep=False, then=lambda: (come.pop(), leave.append(here)))
+
+    # ----- servers -----
+
+    def connect_to(self, file, done):
+        """Connect to the server an address is on. The question for the user
+        name and password is GTK's own window; it can keep them in the
+        keyring. done gets the folder."""
+        self.say("Connecting.")
+        operation = Gtk.MountOperation.new(self)
+
+        def finished(file, result):
+            try:
+                file.mount_enclosing_volume_finish(result)
+            except GLib.Error as e:
+                if e.matches(Gio.io_error_quark(), Gio.IOErrorEnum.FAILED_HANDLED) or \
+                        e.matches(Gio.io_error_quark(), Gio.IOErrorEnum.CANCELLED):
+                    self.say("Not connected.")
+                    return
+                if not e.matches(Gio.io_error_quark(), Gio.IOErrorEnum.ALREADY_MOUNTED):
+                    self.say(f"Couldn't connect: {e.message}")
+                    return
+            tries = [0]
+
+            def shown():
+                # The folder appears a moment after the connection is made.
+                path = file.get_path()
+                if path and os.path.exists(path):
+                    done(path)
+                    return False
+                tries[0] += 1
+                if tries[0] > 25:
+                    self.say("Connected, but the server's folder can't be shown.")
+                    return False
+                return True
+            GLib.timeout_add(200, shown)
+        file.mount_enclosing_volume(Gio.MountMountFlags.NONE, operation, None, finished)
+
+    def new_server(self):
+        dialog = Gtk.Dialog(title="Connect to a server", transient_for=self, modal=True)
+        dialog.add_button("_Cancel", Gtk.ResponseType.CANCEL)
+        dialog.add_button("C_onnect", Gtk.ResponseType.OK)
+        dialog.set_default_response(Gtk.ResponseType.OK)
+        area = dialog.get_content_area()
+        area.set_spacing(6)
+        area.set_border_width(12)
+
+        def line(text, widget):
+            label = Gtk.Label(label=text, use_underline=True, xalign=0)
+            label.set_mnemonic_widget(widget)
+            area.add(label)
+            area.add(widget)
+            return widget
+        kind = Gtk.ComboBoxText()
+        for scheme, name, _ in SERVER_KINDS:
+            kind.append(scheme, name)
+        kind.set_active(0)
+        line("_Kind of server:", kind)
+        host = line("_Address, like ftp.example.com:", Gtk.Entry(activates_default=True, width_chars=44))
+        folder = line("_Folder on it (empty: the first one):", Gtk.Entry(activates_default=True))
+        user = line("_User name (empty: you are asked):", Gtk.Entry(activates_default=True))
+        name = line("_Name for the Go menu (empty: not kept there):", Gtk.Entry(activates_default=True))
+        dialog.show_all()
+        address = None
+        while dialog.run() == Gtk.ResponseType.OK:
+            address, trouble = server_address(kind.get_active_id(), host.get_text(), folder.get_text(), user.get_text())
+            if address and urlsplit(address).scheme in NOT_PROTECTED and not self.fine_unprotected(dialog, address):
+                address = None
+                continue
+            if address:
+                break
+            dialog.get_accessible().emit("announcement", trouble)
+            host.grab_focus()
+        kept = " ".join(name.get_text().split())
+        dialog.destroy()
+        if not address:
+            return
+
+        def there():
+            if kept:
+                servers = [x for x in load_servers() if x[0] != kept]
+                try:
+                    save_servers([*servers, (kept, address)])
+                except OSError as e:
+                    self.say(f"It couldn't be kept in the Go menu: {e.strerror}.")
+        self.go(address, then=there)
+
+    def fine_unprotected(self, parent, address):
+        kind = urlsplit(address).scheme
+        dialog = Gtk.MessageDialog(
+            transient_for=parent, modal=True, title="Not protected", message_type=Gtk.MessageType.WARNING,
+            text=f"{NOT_PROTECTED[kind]} sends your password and your files so that others on the way can "
+                 "read them. If the server has the protected kind, choose that one. Connect all the same?")
+        dialog.add_button("_Go back", Gtk.ResponseType.CANCEL)
+        dialog.add_button("_Connect", Gtk.ResponseType.OK)
+        dialog.set_default_response(Gtk.ResponseType.CANCEL)
+        answer = dialog.run()
+        dialog.destroy()
+        return answer == Gtk.ResponseType.OK
+
+    def server_mount(self):
+        path = self.folder.get_path()
+        if self.trash or not path or not is_far(path):
+            return None
+        try:
+            return self.folder.find_enclosing_mount(None)
+        except GLib.Error:
+            return None
+
+    def disconnect_server(self):
+        mount = self.server_mount()
+        if mount is None:
+            self.say("This folder is not on a server.")
+            return
+        name = mount.get_name()
+
+        def done(mount, result):
+            try:
+                mount.unmount_with_operation_finish(result)
+                self.say(f"Disconnected from {name}.")
+            except GLib.Error as e:
+                self.say(f"Couldn't disconnect: {e.message}")
+        self.go(os.path.expanduser("~"), quiet=True, then=lambda: mount.unmount_with_operation(
+            Gio.MountUnmountFlags.NONE, Gtk.MountOperation.new(self), None, done))
+
+    def server_lines(self):
+        servers = load_servers()
+        lines = [("_Connect to a server...", self.new_server)]
+        lines += [("_Disconnect from this one", self.disconnect_server)] if self.server_mount() else []
+        lines += [None] if servers else []
+        lines += [(name.replace("_", "__"), lambda a=address: self.go(a)) for name, address in servers]
+        if servers:
+            lines += [None, ("_Take one off this list", [
+                (name.replace("_", "__"), lambda n=name: self.forget_server(n)) for name, _ in servers])]
+        return with_letters(lines)
+
+    def forget_server(self, name):
+        save_servers([x for x in load_servers() if x[0] != name])
+        self.say(f"{name} is off the list.")
+
+    def to_trash(self):
+        """A server has no trash: there, deleting is for good, so it asks."""
+        files = self.files()
+        if not files or not is_far(files[0][1]):
+            super().to_trash()
+            return
+        what = files[0][0] if len(files) == 1 else things(len(files))
+        dialog = Gtk.MessageDialog(
+            transient_for=self, modal=True, title="Delete from the server", message_type=Gtk.MessageType.WARNING,
+            text=f"Delete {what} from the server? A server has no trash, so this can't be undone.")
+        dialog.add_button("_Cancel", Gtk.ResponseType.CANCEL)
+        dialog.add_button("_Delete", Gtk.ResponseType.OK)
+        dialog.set_default_response(Gtk.ResponseType.CANCEL)
+        answer = dialog.run()
+        dialog.destroy()
+        if answer != Gtk.ResponseType.OK:
+            self.say("Nothing was deleted.")
+            return
+        self.say(f"Deleting {what}.")
+
+        def work():
+            trouble = None
+            for name, path in files:
+                try:
+                    remove_one(path)
+                except OSError as e:
+                    trouble = trouble or f"Couldn't delete {name}: {why(e)}."
+
+            def done():
+                self.picked.clear()
+                self.fill()
+                self.say(trouble or f"Deleted {what}.")
+                return False
+            GLib.idle_add(done)
+        threading.Thread(target=work, daemon=True).start()
+
+    # ----- searching -----
+
+    def search(self):
+        if self.trash:
+            self.not_here()
+            return
+        text = self.ask_name("Find files", f"Part of the _name, in {self.name()} and the folders in it:", "", "_Find")
+        if not text:
+            return
+        self.asked += 1
+        mine, place = self.asked, self.folder.get_path()
+        words = text.lower().split()
+        self.say("Searching. Escape stops it.")
+        ticks = GLib.timeout_add_seconds(8, lambda: mine == self.asked and (self.say("Still searching.") or True))
+
+        def done(rows):
+            if mine != self.asked:
+                return False
+            self.asked += 1        # the ticking stops
+            GLib.source_remove(ticks)
+            if not rows:
+                self.say(f"Nothing with {text} in its name was found.")
+                return False
+            self.found = (text, rows)
+            self.picked.clear()
+            self.view.get_selection().unselect_all()
+            self.show_rows(rows)
+            self.view.set_cursor(Gtk.TreePath(0), None, False)
+            self.heading(f"Found {text}", f"Found {text} in {place}. Backspace goes back to the folder.")
+            return False
+        threading.Thread(target=lambda: GLib.idle_add(
+            done, find_in(place, words, self.hidden, lambda: mine == self.asked)), daemon=True).start()
+        self.searching = mine
+
+    def go_where_it_is(self):
+        file = self.file()
+        if file:
+            self.go(os.path.dirname(file[1]), focus=file[1])
 
     def drives_changed(self, *_):
         """A drive came or went: if this folder was on it, go home."""
@@ -1906,6 +2274,15 @@ class Files(FileList):
     # ----- the list -----
 
     def fill(self):
+        if self.found:
+            self.filling = 0
+            self.show_rows([row for row in self.found[1] if os.path.lexists(row[1])])
+            return False
+        if not self.trash and is_far(self.folder.get_path()):
+            self.filling = 0
+            self.read_far(self.folder.get_path(), self.show_rows,
+                          lambda why_not: self.say(f"Couldn't read the folder: {why_not}"))
+            return False
         if not self.trash:
             return super().fill()
         self.filling = 0
@@ -2010,6 +2387,8 @@ class Files(FileList):
         self.go(os.path.expanduser("~"))
 
     def own_lines(self):
+        if self.found:
+            return [] if self.picked else [("_Jump to the folder it is in", self.go_where_it_is)]
         return [("O_ut of this folder", self.out, Gdk.KEY_BackSpace, 0)] if not self.picked else []
 
     def places(self):
@@ -2038,6 +2417,7 @@ class Files(FileList):
                        ("_Paste", self.paste, Gdk.KEY_v, control), None,
                        ("P_ick this one, or let go", self.pick, Gdk.KEY_space, 0),
                        ("Pick _all", self.pick_all, Gdk.KEY_a, control),
+                       ("_Find files by name...", self.search, Gdk.KEY_f, control),
                        ("_Let go of all", lambda: self.pick_all(False), Gdk.KEY_Escape, 0)]),
             ("_Go", None),
             ("_View", [("Show or leave out _hidden files", self.show_hidden, Gdk.KEY_h, control),
@@ -2066,7 +2446,8 @@ class Files(FileList):
         entries = [("O_ut of this folder", self.out, Gdk.KEY_BackSpace, 0),
                    ("_Back", self.back, Gdk.KEY_Left, alt),
                    ("_Forward", lambda: self.back(True), Gdk.KEY_Right, alt),
-                   ("T_ype the folder...", self.type_place, Gdk.KEY_l, Gdk.ModifierType.CONTROL_MASK), None]
+                   ("T_ype the folder...", self.type_place, Gdk.KEY_l, Gdk.ModifierType.CONTROL_MASK),
+                   ("_Servers", self.server_lines()), None]
         entries += [(name, lambda p=place: self.go(p)) for name, place in self.places()]
         self.fill_menu(menu, with_letters(entries))
         menu.show_all()
@@ -2098,11 +2479,20 @@ class Files(FileList):
                 ("Right", alt): lambda: self.back(True), ("Home", alt): self.home,
                 ("l", control): self.type_place, ("h", control): self.show_hidden,
                 ("n", control): self.another, ("w", control): self.close, ("F5", 0): self.again,
+                ("f", control): self.search,
                 ("F1", 0): lambda: self.show_text("Keyboard help", FILES_HELP)}
         action = mine.get((name.lower() if len(name) == 1 else name, int(held)))
         if action:
             action()
             return True
+        if name == "Escape" and not held and not self.picked:
+            if self.searching and self.searching == self.asked:
+                self.asked += 1
+                self.say("The search is stopped.")
+                return True
+            if self.found:
+                self.out()
+                return True
         if self.trash:
             if name in ("Delete", "KP_Delete") and not held:
                 self.delete_for_good()

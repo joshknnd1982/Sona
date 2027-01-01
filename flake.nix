@@ -1530,6 +1530,76 @@
             };
             testScript = builtins.readFile ./checks/desktop-keys-test.py;
           };
+          # Sona Files with real servers, FTP, FTPS and SFTP, and Linda
+          # reading (checks/files-servers-test.py).
+          #     nix build -L .#sona-files-servers-test
+          sona-files-servers-test = nixpkgs.lib.nixos.runTest {
+            name = "sona-files-servers";
+            hostPkgs = nixpkgs.legacyPackages.x86_64-linux;
+            node.specialArgs = sonaArgs;
+            nodes.machine = { pkgs, ... }: {
+              imports = sonaModules {
+                dir = ./.;
+                users = [ "sona" ];
+                modules = [ testMachine ];
+              };
+              virtualisation.memorySize = 4096;
+              virtualisation.cores = 4;
+              virtualisation.diskSize = 8192;
+              virtualisation.qemu.options = [
+                "-audiodev none,id=nowhere" "-device intel-hda" "-device hda-output,audiodev=nowhere"
+              ];
+              users.users.guest1 = { isNormalUser = true; password = "plum-jam-7"; };
+              services.openssh.settings.PasswordAuthentication = nixpkgs.lib.mkForce true;
+              systemd.tmpfiles.rules = [ "d /srv/files 0755 guest1 users" ];
+              # One small server for FTP (port 2121) and FTPS (2122), with a
+              # certificate made for it here.
+              systemd.services.test-ftp = {
+                wantedBy = [ "multi-user.target" ];
+                serviceConfig = { User = "guest1"; StateDirectory = "test-ftp"; WorkingDirectory = "/var/lib/test-ftp"; };
+                path = [ pkgs.openssl ];
+                script = ''
+                  openssl req -x509 -newkey rsa:2048 -nodes -days 30 -subj /CN=localhost \
+                    -addext subjectAltName=DNS:localhost -keyout key.pem -out cert.pem
+                  cat key.pem cert.pem > both.pem
+                  exec ${pkgs.python3.withPackages (p: [ p.pyftpdlib p.pyopenssl ])}/bin/python3 ${pkgs.writeText "ftp.py" ''
+                    from pyftpdlib.authorizers import DummyAuthorizer
+                    from pyftpdlib.handlers import FTPHandler, TLS_FTPHandler
+                    from pyftpdlib.ioloop import IOLoop
+                    from pyftpdlib.servers import FTPServer
+                    people = DummyAuthorizer()
+                    people.add_user("guest1", "plum-jam-7", "/srv/files", perm="elradfmwMT")
+                    class Plain(FTPHandler):
+                        authorizer = people
+                    class Safe(TLS_FTPHandler):
+                        authorizer = people
+                        certfile = "both.pem"
+                        tls_control_required = True
+                        tls_data_required = True
+                    loop = IOLoop()
+                    FTPServer(("127.0.0.1", 2121), Plain, ioloop=loop)
+                    FTPServer(("127.0.0.1", 2122), Safe, ioloop=loop).serve_forever()
+                  ''}
+                '';
+              };
+              environment.systemPackages = [
+                (pkgs.writeShellScriptBin "sona-test-as" ''
+                  uid=$(id -u sona)
+                  file=$(${pkgs.coreutils}/bin/mktemp /tmp/sona-test-as.XXXXXX)
+                  {
+                    echo "export DISPLAY=:0 XDG_RUNTIME_DIR=/run/user/$uid"
+                    echo "export DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$uid/bus"
+                    echo "rm -f $file"
+                    printf '%s\n' "$1"
+                  } > "$file"
+                  ${pkgs.coreutils}/bin/chown sona "$file"
+                  exec su - sona -c ". $file"
+                '')
+                pkgs.xdotool
+              ];
+            };
+            testScript = builtins.readFile ./checks/files-servers-test.py;
+          };
           # The keys of Sona Studio, typed on the virtual machine's own
           # keyboard while the screen reader runs, so that every key goes
           # the way a person's does: through Linda first. Each key must
