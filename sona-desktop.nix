@@ -188,7 +188,6 @@ let
     mate-control-center         # windows Sona Manager opens
     mate-themes
     mate-icon-theme
-    mate-system-monitor
     mate-utils
     mate-media
     atril
@@ -743,8 +742,9 @@ in
     services.displayManager.defaultSession = "sona";
 
     # MATE's calculator is left out: Sona's is GNOME's (Calculator in Sona
-    # Manager's list of programs, which Sona Kids' tiles use too).
-    environment.mate.excludePackages = [ pkgs.mate-calc ];
+    # Manager's list of programs, which Sona Kids' tiles use too). System
+    # Monitor is Sona's Task Manager, on its This computer tab.
+    environment.mate.excludePackages = [ pkgs.mate-calc pkgs.mate-system-monitor ];
 
     # A program that is removed takes its key with it. (The list above
     # loses its common indentation: each key starts its line, and what it

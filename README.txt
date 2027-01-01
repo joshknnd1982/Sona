@@ -373,6 +373,14 @@ These work anywhere on the desktop.
   Manager won't end them, and says why. Pressed while it is open,
   Control+Shift+Escape brings it forward. It is also in the Main Menu
   (System Tools, Task Manager), and in MATE on the same key.
+  The This computer tab (Alt+T, or System Monitor in the Main Menu) says
+  in plain words how the computer is doing. The first line says whether
+  anything is wrong, and what would help. Then come the processor, the
+  memory, the disks, the heat, the fans, the graphics card, the network,
+  the battery, and how long it has been on. Enter (or Alt+M) says more,
+  such as which programs use the most. F5 says the line again, as it is
+  now. Control+C (or Alt+O) copies every line, to send to somebody. In a
+  terminal: sona-task-manager --text.
 - Super+N: the list of notifications. Super+Shift+N says the newest one
   again. Super+Control+N switches "do not disturb" on and off.
 - Alt+Tab: go to another window. Hold Alt and press Tab: a list of every

@@ -10,6 +10,13 @@ says.
 January 1, 2027
 ---------------
 
+- System Monitor says how your computer is doing, in plain words. It is in
+  the Main Menu, and it is the This computer tab (Alt+T) of the Task Manager
+  (Control+Shift+Escape). The first line says whether anything is wrong, and
+  what would help. Then one line each for the processor, memory, disks,
+  heat, fans, graphics card, network and battery. Enter says more, such as
+  which programs use the most. Control+C copies it all. It takes the place
+  of MATE's System Monitor, which drew graphs.
 - The System Tray is a part of the Sona desktop now. Super+B lists the
   programs that keep running in the background, with the menu each has in
   the tray on Windows: Linda's own menu is there too. After them come the
