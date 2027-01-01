@@ -209,6 +209,20 @@ let
       Keywords=task manager;end task;force close;not responding;stuck;frozen;kill;process;
       StartupWMClass=sona-task-manager
       EOF
+      # The same program, on its This computer tab. (MATE's System Monitor,
+      # which this takes the place of, draws graphs.)
+      cat > $out/share/applications/sona-system-monitor.desktop <<EOF
+      [Desktop Entry]
+      Type=Application
+      Name=System Monitor
+      Comment=How this computer is doing, in plain words: processor, memory, disks, heat and network
+      Exec=sona-task-manager computer
+      Icon=utilities-system-monitor
+      Terminal=false
+      Categories=System;Monitor;
+      Keywords=system monitor;processor;cpu;memory;ram;temperature;heat;fan;slow;disk;network;battery;performance;
+      StartupWMClass=sona-task-manager
+      EOF
       # Claude Chat: a plain conversation with Claude, as in the Claude app,
       # through the same Claude Code and sign-in, with no files or commands
       # (sona-claude --chat).

@@ -2548,6 +2548,9 @@
               # Places in the Sona Main Menu, from a scratch home folder
               # (checks/places-test.py).
               python3 ${./checks/places-test.py} ${sonaTestRoot}
+              # What Sona Task Manager's This computer tab says, on made-up
+              # computers (checks/computer-words-test.py).
+              python3 ${./checks/computer-words-test.py} ${sonaTestRoot}/sona-tools/sona-task-manager
               # Google Drive with your own Google key, in Sona Manager's
               # Cloud Storage, against a stand-in rclone
               # (checks/cloud-key-test.py).

@@ -188,7 +188,6 @@ let
     mate-control-center         # windows Sona Manager opens
     mate-themes
     mate-icon-theme
-    mate-system-monitor
     mate-utils
     mate-media
     atril
@@ -741,9 +740,12 @@ in
     services.displayManager.defaultSession = "sona";
 
     # MATE's calculator is left out: Sona's is GNOME's (Calculator in Sona
-    # Manager's list of programs, which Sona Kids' tiles use too).
-    # Caja is left out too: Sona Files is the file manager.
-    environment.mate.excludePackages = [ pkgs.mate-calc pkgs.caja-with-extensions pkgs.caja-extensions ];
+    # Manager's list of programs, which Sona Kids' tiles use too). System
+    # Monitor is Sona's Task Manager, on its This computer tab. And Caja is
+    # left out: Sona Files is the file manager.
+    environment.mate.excludePackages = with pkgs; [
+      mate-calc mate-system-monitor caja-with-extensions caja-extensions
+    ];
 
     # "Show in folder" in a web browser or another program asks for this
     # name on the session's bus, which starts Sona Files when it isn't
