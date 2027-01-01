@@ -197,6 +197,18 @@ try:
     key("alt+Right")
     check(windows("^Your home folder - Files$"), "Alt+Right goes forward", said()[-1:])
 
+    # The buttons: Back (Alt+B) to where you were, and Menu (Alt+M).
+    key("m", "Return", "alt+b")
+    check(wait(lambda: windows("^Your home folder - Files$")) and on() == "Music, folder",
+          "the Back button goes back, onto the folder", said()[-1:])
+    count = len(notes("menu"))
+    key("alt+m")
+    check(wait(lambda: len(notes("menu")) > count), "the Menu button opens the menu")
+    key("Escape")
+    time.sleep(0.3)
+    front()
+    key("alt+Home")
+
     key("ctrl+h")
     check(".secret, folder" in rows(), "Control+H shows hidden files", rows())
     key("ctrl+h")

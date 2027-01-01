@@ -1897,8 +1897,7 @@ class Files(FileList):
         self.set_up(inner, "Files")
         buttons = Gtk.Box(spacing=6)
         inner.pack_end(buttons, False, False, 0)
-        for text, action in (("_Open", self.open), ("O_ut of this folder", self.out),
-                             ("_What can be done", self.menu)):
+        for text, action in (("_Open", self.open), ("_Back", self.back_or_out), ("_Menu", self.menu)):
             button = Gtk.Button(label=text, use_underline=True)
             button.connect("clicked", lambda _b, a=action: a())
             buttons.pack_start(button, False, False, 0)
@@ -2042,6 +2041,14 @@ class Files(FileList):
             return
         here, place = "trash:///" if self.trash else self.folder.get_path(), come[-1]
         self.go(place, focus=here, keep=False, then=lambda: (come.pop(), leave.append(here)))
+
+    def back_or_out(self):
+        """The Back button: where you were before, or else out of the
+        folder, so that it always does something."""
+        if self.before and not self.found:
+            self.back()
+        else:
+            self.out()
 
     # ----- servers -----
 
