@@ -11,8 +11,10 @@ January 1, 2027
 ---------------
 
 - Folders come before files now, on the Desktop and in Sona Files, whatever
-  the order is. If you liked them mixed, turn it off: in the Menu key's
-  menu, Sort by, Folders before files.
+  the order is. If you like them mixed, pick that in Preferences.
+- Sona Files has Preferences (Control+Comma, or the Edit menu): the order,
+  folders before files or mixed, and whether each folder opens in a window of
+  its own. Each choice counts at once.
 - The System Tray is a part of the Sona desktop now. Super+B lists the
   programs that keep running in the background, with the menu each has in
   the tray on Windows: Linda's own menu is there too. After them come the

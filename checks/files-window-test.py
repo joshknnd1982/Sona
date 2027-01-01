@@ -382,6 +382,23 @@ try:
           "View has the switch: mixed", (said()[-1:], rows()))
     key("alt+v", "f")
     check(wait(lambda: said()[-1] == "Folders come before files.") and rows() == first, "and back", rows())
+    # The same and more in Preferences.
+    key("ctrl+comma")
+    check(front("^Preferences$"), "Control+Comma opens Preferences")
+    key("alt+f")
+    check(wait(lambda: rows()[0] == "apple.txt") and sd.load_settings().get("folders_first") is False,
+          "Folders before files: off, at once, and kept", (rows(), sd.load_settings()))
+    key("alt+f")
+    check(wait(lambda: rows() == first), "and on again", rows())
+    key("alt+w")
+    check(wait(lambda: sd.load_settings().get("each_window") is True), "a window for each folder", sd.load_settings())
+    key("alt+w", "alt+s", "Down")
+    check(wait(lambda: sd.load_settings().get("sort") == "date"), "the order", sd.load_settings())
+    key("Up", "Escape")
+    time.sleep(0.3)
+    front()
+    check(not windows("^Preferences$") and sd.load_settings() == {"folders_first": True, "each_window": False, "sort": "name"},
+          "Escape closes it, and all of it is kept", sd.load_settings())
     os.remove(os.path.join(HOME, "apple.txt"))
     wait(lambda: "apple.txt" not in rows())
     got = sd.server_rows(HOME, "name", False, False), sd.server_rows(HOME, "date", False)

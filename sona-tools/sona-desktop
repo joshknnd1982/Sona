@@ -1804,6 +1804,8 @@ In the trash
 The window
   Alt by itself: the menus. F5: read the folder again.
   Control+H: show or leave out hidden files.
+  Control+Comma: Preferences: the order, folders before files or mixed, and
+  whether each folder opens in a window of its own.
   F1: this help.
 
 Windows and tabs
@@ -2601,7 +2603,8 @@ class Files(FileList):
                        ("P_ick this one, or let go", self.pick, Gdk.KEY_space, 0),
                        ("Pick _all", self.pick_all, Gdk.KEY_a, control),
                        ("_Find files by name...", self.search, Gdk.KEY_f, control),
-                       ("_Let go of all", lambda: self.pick_all(False), Gdk.KEY_Escape, 0)]),
+                       ("_Let go of all", lambda: self.pick_all(False), Gdk.KEY_Escape, 0), None,
+                       ("Pr_eferences...", self.preferences, Gdk.KEY_comma, control)]),
             ("_Go", None),
             ("_View", [("Show or leave out _hidden files", self.show_hidden, Gdk.KEY_h, control),
                        *[("Sort by " + label.replace("_", "").lower(), lambda s=sort: self.sort_by(s))
@@ -2641,6 +2644,35 @@ class Files(FileList):
         self.fill_menu(menu, with_letters(entries))
         menu.show_all()
 
+    def preferences(self):
+        """What Sona Files and the Desktop do, in one window. Each choice
+        counts at once, and is kept."""
+        dialog = Gtk.Dialog(title="Preferences", transient_for=self, modal=True)
+        dialog.add_button("_Close", Gtk.ResponseType.CLOSE)
+        area = dialog.get_content_area()
+        area.set_spacing(8)
+        area.set_border_width(12)
+        label = Gtk.Label(label="_Sort by:", use_underline=True, xalign=0)
+        order = Gtk.ComboBoxText()
+        for sort, name in SORTS:
+            order.append(sort, name.replace("_", ""))
+        order.set_active_id(self.sort)
+        order.connect("changed", lambda box: self.sort_by(box.get_active_id()))
+        label.set_mnemonic_widget(order)
+        area.add(label)
+        area.add(order)
+        for text, now, change in (
+                ("_Folders before files", folders_first(), self.mix_folders),
+                ("Open each folder in a _window of its own", bool(load_settings().get("each_window")),
+                 self.each_window)):
+            check = Gtk.CheckButton(label=text, use_underline=True, active=now)
+            check.connect("toggled", lambda _c, do=change: do())
+            area.add(check)
+        dialog.show_all()
+        order.grab_focus()
+        dialog.run()
+        dialog.destroy()
+
     def show_hidden(self):
         self.hidden = not self.hidden
         self.fill()
@@ -2676,7 +2708,7 @@ class Files(FileList):
                 ("Tab", control): lambda: self.turn_tab(1), ("Page_Down", control): lambda: self.turn_tab(1),
                 ("ISO_Left_Tab", control | shift): lambda: self.turn_tab(-1),
                 ("Page_Up", control): lambda: self.turn_tab(-1),
-                ("f", control): self.search,
+                ("f", control): self.search, ("comma", control): self.preferences,
                 ("F1", 0): lambda: self.show_text("Keyboard help", FILES_HELP)}
         action = mine.get((name.lower() if len(name) == 1 else name, int(held)))
         if action:

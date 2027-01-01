@@ -1206,6 +1206,9 @@ sessions has "Sona desktop" and "MATE" too.
   closes the tab, and with the last one the window. With View, Each folder
   in a window of its own, Enter opens a window for every folder; choose it
   again to turn it off.
+  Preferences: Control+Comma, or the Edit menu. There you pick the order,
+  folders before files or mixed, and whether each folder opens in a window
+  of its own. The Desktop takes the order from there when you next log in.
   Servers: Alt+G, Servers, Connect to a server. It can do SFTP, FTPS, FTP,
   Windows shared folders and WebDAV. Type the address, or paste a whole
   one like ftp://ftp.example.com/music. With a name it stays in the Go
