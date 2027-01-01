@@ -3291,21 +3291,21 @@ Where to find Klango for Linux:
 
 How to install it on Sona, step by step:
 
- 1. Be connected to the internet, with about 1.2 gigabytes of free space.
- 2. Open Sona Manager and go to Get Software.
- 3. Type Klango in the search box and press Enter. It is also in the list
-    under "Internet and chat".
- 4. Choose Klango and install it. If you are asked for your password, type it.
-    Or do steps 2 to 4 in a terminal: type sona add klango and press Enter.
- 5. Open the Main Menu, go to Internet, and press Enter on Klango.
- 6. The first time, Sona says "Downloading Klango". It is about 320
-    megabytes, so it can take a few minutes. Just wait. If you start Klango
-    again meanwhile, Sona only says that it is still being downloaded.
- 7. Klango starts by itself when it is ready, and talks: "Hello. It seems
-    that you are entering Klango for the very first time." It tells you
-    the keys. Press Enter to go on.
- 8. Choose Login if you have a Klango account. If not, choose Create a new
-    account, which is free. It asks before it opens your web browser.
+1. Be connected to the internet, with about 1.2 gigabytes of free space.
+2. Open Sona Manager and go to Get Software.
+3. Type Klango in the search box and press Enter. It is also in the list
+   under "Internet and chat".
+4. Choose Klango and install it. If you are asked for your password, type it.
+   Or do steps 2 to 4 in a terminal: type sona add klango and press Enter.
+5. Open the Main Menu, go to Internet, and press Enter on Klango.
+6. The first time, Sona says "Downloading Klango". It is about 320
+   megabytes, so it can take a few minutes. Just wait. If you start Klango
+   again meanwhile, Sona only says that it is still being downloaded.
+7. Klango starts by itself when it is ready, and talks: "Hello. It seems
+   that you are entering Klango for the very first time." It tells you
+   the keys. Press Enter to go on.
+8. Choose Login if you have a Klango account. If not, choose Create a new
+   account, which is free. It asks before it opens your web browser.
 
 How to start it after that:
 
