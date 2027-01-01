@@ -97,9 +97,9 @@
     "repo": "sona-linux/infovox-230-reborn",
     "branch": "main",
     "part": "core",
-    "version": "1.0.0-unstable-2026-12-31",
-    "rev": "640d577cbb3a6bce0ffe9fc293d5bc0836569488",
-    "hash": "sha256-ax5i9k3k9i1l1UGMTFCq/DQnCBoVMtuBbgcLapfnemA="
+    "version": "1.1.0-unstable-2027-01-01",
+    "rev": "ce0851d59a7c34589f11e13bcf10ef075c2eb959",
+    "hash": "sha256-VFZpy5FELXu2ORTj7D6hVZekCOrQUxZEneOd616qfO8="
   },
   "keynote-gold-c89": {
     "from": "commits",
