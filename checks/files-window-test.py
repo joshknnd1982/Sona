@@ -118,6 +118,9 @@ sd.save_servers([("Daniel", "ftp://d@example.com/")])
 check(sd.load_servers() == [("Daniel", "ftp://d@example.com/")] and os.stat(sd.SERVERS).st_mode & 0o777 == 0o600,
       "servers are kept, for their owner only")
 sd.save_servers([])
+got = sd.server_rows(os.path.join(HOME, "Papers"), "name", False) + sd.server_rows(HOME, "kind", False)
+check([n for n, _ in got] == ["a.txt", "b.txt", "c.txt", "Desktop, folder", "Music, folder", "Papers, folder",
+                              "zebra.txt"], "a folder on a server is read as plain files", got)
 
 try:
     read_fd, write_fd = os.pipe()

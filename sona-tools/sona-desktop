@@ -517,8 +517,7 @@ class FileList(Gtk.Window):
         self.filling = GLib.timeout_add(400, self.fill)
 
     def read_rows(self, folder):
-        """The files of a folder, in the order chosen: [(name, path)]. It
-        touches nothing of the window, so it may run in the background."""
+        """The files of a folder, in the order chosen: [(name, path)]."""
         rows = []
         children = folder.enumerate_children(
             "standard::name,standard::display-name,standard::is-hidden,standard::type,"
@@ -535,7 +534,7 @@ class FileList(Gtk.Window):
                      "kind": "" if is_folder else info.get_content_type() or "~"}.get(self.sort, 0)
             if is_folder:
                 name += ", folder"
-            elif name.endswith(".desktop") and not is_far(path):
+            elif name.endswith(".desktop"):
                 # A shortcut is shown by the name that is in it.
                 what = shortcut(path)
                 if what:
@@ -1834,6 +1833,27 @@ def save_servers(servers):
     os.replace(SERVERS + ".new", SERVERS)
 
 
+def server_rows(place, sort, hidden):
+    """The files of a folder on a server: [(name, path)], in order. Read as
+    plain files and without GNOME's library (gvfs): that one crashed when
+    the window used it at the same time (FTPS, January 1, 2027)."""
+    rows = []
+    with os.scandir(place) as entries:
+        for entry in entries:
+            if not hidden and (entry.name.startswith(".") or entry.name.endswith("~")):
+                continue
+            try:
+                folder = entry.is_dir()
+                facts = entry.stat() if sort in ("date", "size") else None
+            except OSError:
+                folder, facts = False, None
+            order = {"date": -(facts.st_mtime if facts else 0),
+                     "size": 0 if folder or not facts else -facts.st_size,
+                     "kind": "" if folder else os.path.splitext(entry.name)[1].lower() or "~"}.get(sort, 0)
+            rows.append((order, entry.name + (", folder" if folder else ""), entry.path))
+    return [r[1:] for r in sorted(rows, key=lambda r: (r[0], r[1].lower()))]
+
+
 def find_in(folder, words, hidden, going, most=1000):
     """Files and folders whose name has all the words: [(name, path)].
     going() says whether the answer is still wanted."""
@@ -1940,7 +1960,7 @@ class Files(FileList):
         """Read a folder on a server in the background. Said when it takes
         long; an answer that came too late (something else was asked for
         meanwhile) is dropped."""
-        mine = self.asked
+        mine, sort, hidden = self.asked, self.sort, self.hidden
         waiting = GLib.timeout_add(1200, lambda: self.say("Still reading from the server.") and False)
 
         def finish(rows, trouble):
@@ -1951,8 +1971,8 @@ class Files(FileList):
 
         def work():
             try:
-                rows, trouble = self.read_rows(Gio.File.new_for_path(place)), None
-            except (GLib.Error, OSError) as e:
+                rows, trouble = server_rows(place, sort, hidden), None
+            except OSError as e:
                 rows, trouble = None, why(e)
             GLib.idle_add(finish, rows, trouble)
         threading.Thread(target=work, daemon=True).start()
