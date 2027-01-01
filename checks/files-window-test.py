@@ -371,6 +371,23 @@ try:
               sorted(lines))
         check(("Open in a _separate window" in lines) == ("folder" in what), "a separate window is for folders", lines)
 
+    # Folders before files, or mixed.
+    open(os.path.join(HOME, "apple.txt"), "w").close()
+    wait(lambda: "apple.txt" in rows())
+    first = rows()
+    check([", folder" in n for n in first] == sorted((", folder" in n for n in first), reverse=True)
+          and "apple.txt" in first, "folders come before files", first)
+    key("alt+v", "f")
+    check(wait(lambda: said()[-1] == "Folders and files are mixed.") and rows()[0] == "apple.txt",
+          "View has the switch: mixed", (said()[-1:], rows()))
+    key("alt+v", "f")
+    check(wait(lambda: said()[-1] == "Folders come before files.") and rows() == first, "and back", rows())
+    os.remove(os.path.join(HOME, "apple.txt"))
+    wait(lambda: "apple.txt" not in rows())
+    got = sd.server_rows(HOME, "name", False, False), sd.server_rows(HOME, "date", False)
+    check(got[0][-1][0] == "zebra.txt" and got[1][-1][0] == "zebra.txt", "on a server too", got)
+    os.remove(sd.SETTINGS)
+
     # A window for each folder: the switch, beside the order that was chosen.
     sd.save_setting("sort", "name")
     key("alt+v", "o")

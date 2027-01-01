@@ -1174,8 +1174,8 @@ sessions has "Sona desktop" and "MATE" too.
   drive: Safely remove, and Properties with its free space. On every
   line: New (a folder, a text document, or a shortcut to a program, a web
   page, a file or a folder), Sort by (name, date, size or
-  kind), a terminal there, Sona Manager, and "Shut down, restart or log
-  out".
+  kind, with folders first unless you switch that off), a terminal
+  there, Sona Manager, and "Shut down, restart or log out".
   After Open come the lines that fit the kind of file: the other
   programs made for it (Open with ...); Play the music in it for a folder
   with music; Save just the sound for a film; Make a text file of it for

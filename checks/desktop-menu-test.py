@@ -601,13 +601,17 @@ try:
     def rows():
         """The files in the order of the list, as it was last filled."""
         got = [json.loads(ln[5:]) for ln in read(REPORT).splitlines() if ln.startswith("rows ")][-1]
-        return [r for r in got if r in ("apple.txt", "Zebra.txt", "music.zip")]
+        return [r for r in got if r in ("apple.txt", "Zebra.txt", "music.zip", "Zoo, folder")]
     check(rows() == ["apple.txt", "music.zip", "Zebra.txt"], "sorted by name at first", rows())
     line("Home")
     key("Menu", "b", "d")
     check("Sorted by date, newest first." in said(), "Sort by, Date says so", said()[-2:])
     check(rows() == ["music.zip", "Zebra.txt", "apple.txt"], "and the newest is first", rows())
     check(json.loads(read(HOME + "/.config/sona/desktop.json") or "{}").get("sort") == "date", "and it is kept")
+    os.mkdir(DESK + "/Zoo")
+    check(wait(lambda: "Zoo, folder" in rows()) and rows()[0] == "Zoo, folder", "folders come before files", rows())
+    os.rmdir(DESK + "/Zoo")
+    wait(lambda: "Zoo, folder" not in rows())
     line("Home")
     key("Menu", "b", "n")
 

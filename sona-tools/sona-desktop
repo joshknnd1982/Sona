@@ -318,6 +318,11 @@ def load_sort():
     return kept if kept in dict(SORTS) else "name"
 
 
+def folders_first():
+    """Folders before files, whatever the order: unless it was switched off."""
+    return load_settings().get("folders_first") is not False
+
+
 def save_sort(sort):
     save_setting("sort", sort)
 
@@ -529,7 +534,7 @@ class FileList(Gtk.Window):
 
     def read_rows(self, folder):
         """The files of a folder, in the order chosen: [(name, path)]."""
-        rows = []
+        rows, first = [], folders_first()
         children = folder.enumerate_children(
             "standard::name,standard::display-name,standard::is-hidden,standard::type,"
             "standard::size,standard::content-type,standard::is-symlink,time::modified",
@@ -552,8 +557,8 @@ class FileList(Gtk.Window):
                     name = what[0] + (", web page" if what[1] else ", program")
             if info.get_is_symlink():
                 name += ", shortcut" if os.path.exists(path) else ", shortcut to something that is gone"
-            rows.append((order, name, path))
-        return [r[1:] for r in sorted(rows, key=lambda r: (r[0], r[1].lower()))]
+            rows.append((first and not is_folder, order, name, path))
+        return [r[2:] for r in sorted(rows, key=lambda r: (r[0], r[1], r[2].lower()))]
 
     def fill(self):
         self.filling = 0
@@ -1501,6 +1506,17 @@ class FileList(Gtk.Window):
         self.fill()
         self.say("Sorted by " + dict(SORTS)[sort].replace("_", "").lower() + ".")
 
+    def mix_folders(self):
+        """The switch beside the order: folders before files, or mixed."""
+        want = not folders_first()
+        try:
+            save_setting("folders_first", want)
+        except OSError as e:
+            self.say(f"That can't be kept: {e.strerror}.")
+            return
+        self.fill()
+        self.say("Folders come before files." if want else "Folders and files are mixed.")
+
     def leave(self):
         subprocess.Popen(["sona-session", "quit", "shutdown"], stdin=subprocess.DEVNULL)
 
@@ -1561,7 +1577,9 @@ class FileList(Gtk.Window):
                                                 ("A _file...", self.shortcut_file),
                                                 ("A fol_der...", lambda: self.shortcut_file(True))])]),
                     ("Sort _by", [(label + (", now" if sort == self.sort else ""), lambda s=sort: self.sort_by(s))
-                                  for sort, label in SORTS]),
+                                  for sort, label in SORTS] + [
+                                      None, ("_Folders before files" + (", now" if folders_first() else ""),
+                                             self.mix_folders)]),
                     *self.own_lines(),
                     ("Term_inal here", self.terminal),
                     ("Sona Mana_ger: settings and programs", lambda: self.start("sona")),
@@ -1854,7 +1872,7 @@ def save_servers(servers):
     os.replace(SERVERS + ".new", SERVERS)
 
 
-def server_rows(place, sort, hidden):
+def server_rows(place, sort, hidden, first=True):
     """The files of a folder on a server: [(name, path)], in order. Read as
     plain files and without GNOME's library (gvfs): that one crashed when
     the window used it at the same time (FTPS, January 1, 2027)."""
@@ -1871,8 +1889,8 @@ def server_rows(place, sort, hidden):
             order = {"date": -(facts.st_mtime if facts else 0),
                      "size": 0 if folder or not facts else -facts.st_size,
                      "kind": "" if folder else os.path.splitext(entry.name)[1].lower() or "~"}.get(sort, 0)
-            rows.append((order, entry.name + (", folder" if folder else ""), entry.path))
-    return [r[1:] for r in sorted(rows, key=lambda r: (r[0], r[1].lower()))]
+            rows.append((first and not folder, order, entry.name + (", folder" if folder else ""), entry.path))
+    return [r[2:] for r in sorted(rows, key=lambda r: (r[0], r[1], r[2].lower()))]
 
 
 def find_in(folder, words, hidden, going, most=1000):
@@ -1995,7 +2013,7 @@ class Files(FileList):
         """Read a folder on a server in the background. Said when it takes
         long; an answer that came too late (something else was asked for
         meanwhile) is dropped."""
-        mine, sort, hidden = self.asked, self.sort, self.hidden
+        mine, sort, hidden, first = self.asked, self.sort, self.hidden, folders_first()
         waiting = GLib.timeout_add(1200, lambda: self.say("Still reading from the server.") and False)
 
         def finish(rows, trouble):
@@ -2006,7 +2024,7 @@ class Files(FileList):
 
         def work():
             try:
-                rows, trouble = server_rows(place, sort, hidden), None
+                rows, trouble = server_rows(place, sort, hidden, first), None
             except OSError as e:
                 rows, trouble = None, why(e)
             GLib.idle_add(finish, rows, trouble)
@@ -2587,7 +2605,8 @@ class Files(FileList):
             ("_Go", None),
             ("_View", [("Show or leave out _hidden files", self.show_hidden, Gdk.KEY_h, control),
                        *[("Sort by " + label.replace("_", "").lower(), lambda s=sort: self.sort_by(s))
-                         for sort, label in SORTS], None,
+                         for sort, label in SORTS],
+                       ("_Folders before files, or mixed", self.mix_folders), None,
                        ("Ne_xt tab", lambda: self.turn_tab(1), Gdk.KEY_Tab, control),
                        ("_Previous tab", lambda: self.turn_tab(-1), Gdk.KEY_Tab, control | shift),
                        ("Each folder in a window of its _own, or not", self.each_window), None,
