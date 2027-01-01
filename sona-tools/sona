@@ -12283,11 +12283,13 @@ def is_help_key(key):
 
 
 def help_key_set():
-    """Whether Linda's settings are a help session's now. The look of the
-    key alone doesn't say it: a key left from an earlier help session may
-    have become the person's own, on a server of theirs."""
+    """Whether Linda's settings are a help session's now: the key looks
+    like one, and a session left its mark (the settings it kept, or Sona
+    Assist's note). The look of the key alone doesn't say it, and nor does
+    Sona's server: a key left from an earlier help session may have become
+    the person's own, and anybody may use Sona's server."""
     return is_help_key(ini_get(["remote", "controlServer"], "key")) and (
-        os.path.exists(REMOTE_BEFORE) or developer_help_on())
+        os.path.exists(REMOTE_BEFORE) or os.path.lexists(ASSIST_REMOTE_NOTE))
 
 
 def keep_remote():
@@ -12295,7 +12297,7 @@ def keep_remote():
     replaces them. A help session's there now are no settings of theirs: an
     earlier one left them, or this one asks twice, and what was there before
     is kept already. Returns whether they had a key of their own."""
-    if help_key_set():
+    if os.path.exists(REMOTE_BEFORE) and is_help_key(ini_get(["remote", "controlServer"], "key")):
         return False
     data = [[list(section), name, ini_get(list(section), name)] for section, name in REMOTE_PARTS]
     os.makedirs(os.path.dirname(REMOTE_BEFORE), exist_ok=True)
@@ -12550,22 +12552,6 @@ def assist_session_active():
         return True
 
 
-def developer_help_on():
-    """Whether Linda Remote is set to connect to Sona's help server by
-    itself: Get help from the developer, switched on before it was taken
-    out, or left on by a help session that ended badly. With a key of the
-    person's own it is their own connection, and none of Sona's business."""
-    import re
-    try:
-        with open(LINDA_INI) as f:
-            part = remote_settings(f.read())
-    except (OSError, ValueError, RuntimeError):
-        return False
-    return bool(re.search(r"^\s*autoconnect\s*=\s*True\s*$", part, re.M)
-                and re.search(rf"^\s*host\s*=\s*{HELP_HOSTS}\s*$", part, re.M)
-                and has_help_key(part))
-
-
 def has_help_key(part):
     """Whether the key in this part of Linda's settings (remote_settings)
     is a help session's."""
@@ -12575,11 +12561,13 @@ def has_help_key(part):
 
 
 def clear_interrupted_assist():
-    # Help from the developer has no Stop button any more, so if it is
-    # still switched on, it is switched off here, at login. A Sona Assist
-    # session that is running keeps its connection.
-    left_on = os.path.lexists(ASSIST_REMOTE_NOTE) or developer_help_on()
-    if left_on and not assist_session_active():
+    """At login: end a help session that the power or a crash cut short.
+    Only one that left its mark (help_key_set says which). Until January
+    2027 any automatic connection to Sona's server was taken for one, and
+    people's own keys were thrown away at every login."""
+    if not (os.path.lexists(ASSIST_REMOTE_NOTE) or os.path.exists(REMOTE_BEFORE)):
+        return
+    if not assist_session_active():
         try:
             get_help(False, lambda message: print(message, file=sys.stderr))
         except (OSError, RuntimeError) as e:
@@ -12621,7 +12609,8 @@ def get_help(on, log, key=None):
             theirs.append(True)
         else:
             set_autoconnect(False, key)
-    if on or help_key_set():
+    nothing = not on and not help_key_set()
+    if not nothing:
         was_running = restart_linda(change, log)
     # Else no help session's key is there: help never got as far as Linda's
     # settings. They are the person's own, and Linda needn't restart.
@@ -12640,6 +12629,8 @@ def get_help(on, log, key=None):
             os.unlink(left)
         except FileNotFoundError:
             pass
+    if nothing:
+        return "No help session is on. Linda Remote is as you set it up."
     if theirs:
         return ("The key you gave out no longer works. Linda Remote is set up again as it "
                 "was before the help session.")

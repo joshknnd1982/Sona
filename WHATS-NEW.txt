@@ -7,6 +7,18 @@ If you don't want something, it can be turned off or changed as each entry
 says.
 
 
+January 1, 2027
+---------------
+
+- Fixed: your own Linda Remote connection stays after a restart. If Linda
+  connected by itself to Sona's server (sonalinux.com) or to one Sona used
+  before, Sona took it for a help session that had been left on. At every
+  login it put another key in, switched connecting by itself off and
+  restarted Linda. Now only a real Sona Assist session is ended that way.
+  Your old key can't be brought back: set it once more in Linda's Settings,
+  Remote Access, with "Automatically connect" on, and it stays.
+
+
 December 31, 2026
 -----------------
 

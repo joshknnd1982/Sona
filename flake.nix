@@ -2764,6 +2764,8 @@
               python3 ${./checks/repair-menu-test.py} ${sonaTestRoot}
               # The person's own Linda Remote key comes back after a help session.
               python3 ${./checks/assist-remote-test.py} ${sonaTestRoot}
+              # A person's own Linda Remote connection stays, login after login.
+              python3 ${./checks/remote-key-stays-test.py} ${sonaTestRoot}
               # Sound helpers in Sona Manager (checks/sound-helpers-test.py).
               python3 ${./checks/sound-helpers-test.py} ${sonaTestRoot}
               # Microphone effects in a private PipeWire with made-up
