@@ -312,8 +312,8 @@ These work anywhere on the desktop.
 - Control+Alt+E: email. Control+Alt+W: the web browser.
   Control+Shift+Alt+H: your home folder.
 - Super+D: the Desktop, where the Sona Manual and What's new in Sona are.
-- Super+E (Windows+E): Sona Files, on your home folder. Each press opens
-  another window.
+- Super+E (Windows+E): Sona Files, on your home folder, or the folder you
+  picked in its Preferences. Each press opens another window.
 - Super+Alt+M: the magnifier, on or off, for low vision (Sona
   Magnifier). While it is on: Super+Alt+Equals and Super+Alt+Minus
   zoom in and out (up to 32 times), Super+Alt+V switches between full
@@ -1173,8 +1173,8 @@ sessions has "Sona desktop" and "MATE" too.
   drive: Safely remove, and Properties with its free space. On every
   line: New (a folder, a text document, or a shortcut to a program, a web
   page, a file or a folder), Sort by (name, date, size or
-  kind), a terminal there, Sona Manager, and "Shut down, restart or log
-  out".
+  kind, with folders first unless you switch that off), a terminal
+  there, Sona Manager, and "Shut down, restart or log out".
   After Open come the lines that fit the kind of file: the other
   programs made for it (Open with ...); Play the music in it for a folder
   with music; Save just the sound for a film; Make a text file of it for
@@ -1205,6 +1205,15 @@ sessions has "Sona desktop" and "MATE" too.
   closes the tab, and with the last one the window. With View, Each folder
   in a window of its own, Enter opens a window for every folder; choose it
   again to turn it off.
+  Places and drives: Alt+P, a button, and a line in the Menu key's menu. The
+  drives come first, with their free space, then your folders, the trash
+  and your servers; a letter goes to one at once. Safely remove is there
+  for each drive that can be unplugged. The home folder says which drives
+  are plugged in.
+  Preferences: Control+Comma, or the Edit menu. There you pick the order,
+  folders before files or mixed, whether each folder opens in a window of
+  its own, and the folder it starts in: the home folder, another of your
+  folders, the last one you were in, or your own pick. The Desktop takes the order from there when you next log in.
   Servers: Alt+G, Servers, Connect to a server. It can do SFTP, FTPS, FTP,
   Windows shared folders and WebDAV. Type the address, or paste a whole
   one like ftp://ftp.example.com/music. With a name it stays in the Go

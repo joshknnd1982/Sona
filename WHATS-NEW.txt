@@ -10,6 +10,18 @@ says.
 January 1, 2027
 ---------------
 
+- Folders come before files now, on the Desktop and in Sona Files, whatever
+  the order is. If you like them mixed, pick that in Preferences.
+- Places and drives in Sona Files: Alt+P, or that line in the Menu key's menu.
+  First come your drives, with how much space is free, also ones that are
+  plugged in but not open yet, and Safely remove. Then your folders, the
+  trash and your servers. A letter goes to one at once. When a drive is
+  plugged in, your home folder says so when you open it.
+- Sona Files has Preferences (Control+Comma, or the Edit menu). You pick the
+  order, folders before files or mixed, whether each folder opens in a window
+  of its own, and the folder it starts in: your home folder, one of your
+  usual folders, the last one you were in, or any folder you pick yourself.
+  Each choice counts at once.
 - The System Tray is a part of the Sona desktop now. Super+B lists the
   programs that keep running in the background, with the menu each has in
   the tray on Windows: Linda's own menu is there too. After them come the
