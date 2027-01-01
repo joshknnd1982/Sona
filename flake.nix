@@ -1477,8 +1477,8 @@
                 users = [ "sona" ];
                 modules = [ testMachine ];
               };
-              # The System Tray is optional; Super+B is tested with it.
-              sona.programChoice = { base = "full"; removed = [ ]; added = [ "system-tray" "cthulhu" ]; };
+              # (The System Tray, Super+B, comes with Sona: it is not added here.)
+              sona.programChoice = { base = "full"; removed = [ ]; added = [ "cthulhu" ]; };
               virtualisation.memorySize = 4096;
               virtualisation.cores = 4;
               virtualisation.diskSize = 8192;
@@ -1529,6 +1529,76 @@
               ];
             };
             testScript = builtins.readFile ./checks/desktop-keys-test.py;
+          };
+          # Sona Files with real servers, FTP, FTPS and SFTP, and Linda
+          # reading (checks/files-servers-test.py).
+          #     nix build -L .#sona-files-servers-test
+          sona-files-servers-test = nixpkgs.lib.nixos.runTest {
+            name = "sona-files-servers";
+            hostPkgs = nixpkgs.legacyPackages.x86_64-linux;
+            node.specialArgs = sonaArgs;
+            nodes.machine = { pkgs, ... }: {
+              imports = sonaModules {
+                dir = ./.;
+                users = [ "sona" ];
+                modules = [ testMachine ];
+              };
+              virtualisation.memorySize = 4096;
+              virtualisation.cores = 4;
+              virtualisation.diskSize = 8192;
+              virtualisation.qemu.options = [
+                "-audiodev none,id=nowhere" "-device intel-hda" "-device hda-output,audiodev=nowhere"
+              ];
+              users.users.guest1 = { isNormalUser = true; password = "plum-jam-7"; };
+              services.openssh.settings.PasswordAuthentication = nixpkgs.lib.mkForce true;
+              systemd.tmpfiles.rules = [ "d /srv/files 0755 guest1 users" ];
+              # One small server for FTP (port 2121) and FTPS (2122), with a
+              # certificate made for it here.
+              systemd.services.test-ftp = {
+                wantedBy = [ "multi-user.target" ];
+                serviceConfig = { User = "guest1"; StateDirectory = "test-ftp"; WorkingDirectory = "/var/lib/test-ftp"; };
+                path = [ pkgs.openssl ];
+                script = ''
+                  openssl req -x509 -newkey rsa:2048 -nodes -days 30 -subj /CN=localhost \
+                    -addext subjectAltName=DNS:localhost -keyout key.pem -out cert.pem
+                  cat key.pem cert.pem > both.pem
+                  exec ${pkgs.python3.withPackages (p: [ p.pyftpdlib p.pyopenssl ])}/bin/python3 ${pkgs.writeText "ftp.py" ''
+                    from pyftpdlib.authorizers import DummyAuthorizer
+                    from pyftpdlib.handlers import FTPHandler, TLS_FTPHandler
+                    from pyftpdlib.ioloop import IOLoop
+                    from pyftpdlib.servers import FTPServer
+                    people = DummyAuthorizer()
+                    people.add_user("guest1", "plum-jam-7", "/srv/files", perm="elradfmwMT")
+                    class Plain(FTPHandler):
+                        authorizer = people
+                    class Safe(TLS_FTPHandler):
+                        authorizer = people
+                        certfile = "both.pem"
+                        tls_control_required = True
+                        tls_data_required = True
+                    loop = IOLoop()
+                    FTPServer(("127.0.0.1", 2121), Plain, ioloop=loop)
+                    FTPServer(("127.0.0.1", 2122), Safe, ioloop=loop).serve_forever()
+                  ''}
+                '';
+              };
+              environment.systemPackages = [
+                (pkgs.writeShellScriptBin "sona-test-as" ''
+                  uid=$(id -u sona)
+                  file=$(${pkgs.coreutils}/bin/mktemp /tmp/sona-test-as.XXXXXX)
+                  {
+                    echo "export DISPLAY=:0 XDG_RUNTIME_DIR=/run/user/$uid"
+                    echo "export DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$uid/bus"
+                    echo "rm -f $file"
+                    printf '%s\n' "$1"
+                  } > "$file"
+                  ${pkgs.coreutils}/bin/chown sona "$file"
+                  exec su - sona -c ". $file"
+                '')
+                pkgs.xdotool
+              ];
+            };
+            testScript = builtins.readFile ./checks/files-servers-test.py;
           };
           # The keys of Sona Studio, typed on the virtual machine's own
           # keyboard while the screen reader runs, so that every key goes
@@ -2052,6 +2122,7 @@
             });
           rsgames = pkgs.callPackage ./rsgames.nix { };
           elten = pkgs.callPackage ./elten.nix { };
+          klango = pkgs.callPackage ./klango.nix { inherit (linda.packages.x86_64-linux) openevv-libeci; };
           tuxtype-accessible = pkgs.callPackage ./tuxtype-accessible.nix { };
           brailleblaster = pkgs.callPackage ./brailleblaster.nix { };
           google-voice = pkgs.callPackage ./google-voice.nix { };
@@ -2271,12 +2342,17 @@
                 && deskNone.services.displayManager.defaultSession == "sona")
               "A computer with no desktop choice no longer has the Sona desktop and MATE";
             assert lib.assertMsg (!deskSona.services.xserver.desktopManager.mate.enable
-                && builtins.elem "caja-with-extensions" (namesIn deskSona)
+                && !builtins.elem "caja-with-extensions" (namesIn deskSona)
                 && builtins.elem "marco" (namesIn deskSona)
                 && builtins.elem "sxhkd" (namesIn deskSona)
                 && !builtins.elem "mate-session-manager" (namesIn deskSona)
                 && !builtins.elem "mate-panel-with-applets" (namesIn deskSona))
-              "The Sona desktop alone still has MATE's session, or lost Caja, Marco or its keys";
+              "The Sona desktop alone still has MATE's session or Caja, or lost Marco or its keys";
+            assert lib.assertMsg (!builtins.elem "caja-with-extensions" (namesIn deskMate)
+                && !builtins.elem "caja-with-extensions" (namesIn deskNone)
+                && deskNone.xdg.mime.defaultApplications."inode/directory" == "sona-files.desktop"
+                && !(deskKde.xdg.mime.defaultApplications ? "inode/directory"))
+              "Caja is back in MATE, or folders don't open in Sona Files (in KDE, in KDE's own)";
             assert lib.assertMsg (deskMate.services.xserver.desktopManager.mate.enable
                 && !builtins.elem "sxhkd" (namesIn deskMate))
               "MATE alone is missing MATE, or still has the Sona desktop's window manager";
@@ -2473,6 +2549,9 @@
               # Places in the Sona Main Menu, from a scratch home folder
               # (checks/places-test.py).
               python3 ${./checks/places-test.py} ${sonaTestRoot}
+              # What Sona Task Manager's This computer tab says, on made-up
+              # computers (checks/computer-words-test.py).
+              python3 ${./checks/computer-words-test.py} ${sonaTestRoot}/sona-tools/sona-task-manager
               # Google Drive with your own Google key, in Sona Manager's
               # Cloud Storage, against a stand-in rclone
               # (checks/cloud-key-test.py).
@@ -2520,6 +2599,18 @@
               ${pkgs.python3.withPackages (p: [ p.numpy ])}/bin/python3 ${./checks/pockettts-addon-test.py} \
                 ${pkgs.callPackage ./pockettts-linda.nix { }}/share/linda/addons/pocketTTS \
                 ${(pkgs.callPackage ./pockettts-linda.nix { }).src}
+              # Klango's start script (klango.nix) with a stand-in download:
+              # the first start, and the voice for older processors
+              # (checks/klango-start-test.py).
+              python3 ${./checks/klango-start-test.py} ${pkgs.callPackage ./klango.nix {
+                inherit (linda.packages.x86_64-linux) openevv-libeci;
+                curl = pkgs.writeShellScriptBin "curl" ''
+                  out=; while [ $# -gt 1 ]; do [ "$1" = -o ] && out=$2; shift; done
+                  sleep "''${FAKE_SLOW:-0}"
+                  if [ -n "$out" ]; then exec cp "$FAKE_WEB/archive" "$out"; fi
+                  exec cat "$FAKE_WEB/page"
+                '';
+              }}/bin/klango "$TMPDIR/klango-start" ${linda.packages.x86_64-linux.openevv-libeci}/lib/libeci.so.1
               # Sona Media Center's Audio Vault part, against a stand-in
               # for the website (checks/audiovault-test.py).
               python3 ${./checks/audiovault-test.py} ${sonaTestRoot}
@@ -2764,6 +2855,8 @@
               python3 ${./checks/repair-menu-test.py} ${sonaTestRoot}
               # The person's own Linda Remote key comes back after a help session.
               python3 ${./checks/assist-remote-test.py} ${sonaTestRoot}
+              # A person's own Linda Remote connection stays, login after login.
+              python3 ${./checks/remote-key-stays-test.py} ${sonaTestRoot}
               # Sound helpers in Sona Manager (checks/sound-helpers-test.py).
               python3 ${./checks/sound-helpers-test.py} ${sonaTestRoot}
               # Microphone effects in a private PipeWire with made-up
@@ -3154,6 +3247,63 @@
               export HOME=$TMPDIR/t/home
               dbus-run-session --config-file=${pkgs.dbus}/share/dbus-1/session.conf -- \
                 ${python}/bin/python3 ${./checks/menu-nvidia-test.py} ${./.} \
+                ${pkgs.xvfb}/bin/Xvfb ${pkgs.xdotool}/bin/xdotool $TMPDIR/t
+              touch $out
+            '';
+          # Alt by itself opens Sona Manager's menus, typed on a hidden display
+          # (checks/manager-alt-test.py).
+          #     nix build -L .#checks.x86_64-linux.manager-alt
+          manager-alt =
+            let python = pkgs.python3.withPackages (ps: [ ps.pygobject3 ]);
+            in pkgs.runCommand "sona-manager-alt-check" {
+              nativeBuildInputs = [ pkgs.dbus ];
+              GI_TYPELIB_PATH = lib.concatMapStringsSep ":" (x: "${x}/lib/girepository-1.0")
+                [ pkgs.gtk3 pkgs.pango.out pkgs.gdk-pixbuf pkgs.atk pkgs.harfbuzz pkgs.glib.out pkgs.gobject-introspection ];
+              XDG_DATA_DIRS = "${pkgs.adwaita-icon-theme}/share:${pkgs.hicolor-icon-theme}/share:${pkgs.gtk3}/share/gsettings-schemas/${pkgs.gtk3.name}:${pkgs.gsettings-desktop-schemas}/share/gsettings-schemas/${pkgs.gsettings-desktop-schemas.name}";
+            } ''
+              mkdir -p $TMPDIR/t
+              export HOME=$TMPDIR/t/home
+              mkdir -p $TMPDIR/etc
+              cp -r /etc/. $TMPDIR/etc/
+              printf 'ID=nixos\nNAME=NixOS\n' > $TMPDIR/etc/os-release
+              ${pkgs.bubblewrap}/bin/bwrap --dev-bind / / --bind $TMPDIR/etc /etc -- \
+                dbus-run-session --config-file=${pkgs.dbus}/share/dbus-1/session.conf -- \
+                  ${python}/bin/python3 ${./checks/manager-alt-test.py} ${./.} \
+                  ${pkgs.xvfb}/bin/Xvfb ${pkgs.xdotool}/bin/xdotool ${pkgs.xprop}/bin/xprop $TMPDIR/t
+              touch $out
+            '';
+          # Sona Files, typed on a hidden display (checks/files-window-test.py).
+          #     nix build -L .#checks.x86_64-linux.files-window
+          files-window =
+            let python = pkgs.python3.withPackages (ps: [ ps.pygobject3 ]);
+            in pkgs.runCommand "sona-files-window-check" {
+              nativeBuildInputs = [ pkgs.dbus ];
+              GI_TYPELIB_PATH = lib.concatMapStringsSep ":" (x: "${x}/lib/girepository-1.0")
+                [ pkgs.gtk3 pkgs.pango.out pkgs.gdk-pixbuf pkgs.atk pkgs.harfbuzz pkgs.glib.out pkgs.gobject-introspection ];
+              XDG_DATA_DIRS = "${pkgs.shared-mime-info}/share:${pkgs.adwaita-icon-theme}/share:${pkgs.hicolor-icon-theme}/share:${pkgs.gtk3}/share/gsettings-schemas/${pkgs.gtk3.name}:${pkgs.gsettings-desktop-schemas}/share/gsettings-schemas/${pkgs.gsettings-desktop-schemas.name}";
+            } ''
+              mkdir -p $TMPDIR/t
+              export HOME=$TMPDIR/t/home
+              dbus-run-session --config-file=${pkgs.dbus}/share/dbus-1/session.conf -- \
+                ${python}/bin/python3 ${./checks/files-window-test.py} ${./.} \
+                ${pkgs.xvfb}/bin/Xvfb ${pkgs.xdotool}/bin/xdotool $TMPDIR/t
+              touch $out
+            '';
+          # What the Desktop's menu does with files, typed on a hidden display
+          # (checks/desktop-menu-test.py).
+          #     nix build -L .#checks.x86_64-linux.desktop-menu
+          desktop-menu =
+            let python = pkgs.python3.withPackages (ps: [ ps.pygobject3 ]);
+            in pkgs.runCommand "sona-desktop-menu-check" {
+              nativeBuildInputs = [ pkgs.dbus ];
+              GI_TYPELIB_PATH = lib.concatMapStringsSep ":" (x: "${x}/lib/girepository-1.0")
+                [ pkgs.gtk3 pkgs.pango.out pkgs.gdk-pixbuf pkgs.atk pkgs.harfbuzz pkgs.glib.out pkgs.gobject-introspection ];
+              XDG_DATA_DIRS = "${pkgs.shared-mime-info}/share:${pkgs.adwaita-icon-theme}/share:${pkgs.hicolor-icon-theme}/share:${pkgs.gtk3}/share/gsettings-schemas/${pkgs.gtk3.name}:${pkgs.gsettings-desktop-schemas}/share/gsettings-schemas/${pkgs.gsettings-desktop-schemas.name}";
+            } ''
+              mkdir -p $TMPDIR/t
+              export HOME=$TMPDIR/t/home
+              dbus-run-session --config-file=${pkgs.dbus}/share/dbus-1/session.conf -- \
+                ${python}/bin/python3 ${./checks/desktop-menu-test.py} ${./.} \
                 ${pkgs.xvfb}/bin/Xvfb ${pkgs.xdotool}/bin/xdotool $TMPDIR/t
               touch $out
             '';

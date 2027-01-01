@@ -49,6 +49,8 @@ let
   teamtalk = pkgs.callPackage ./teamtalk.nix { };
   rsgames = pkgs.callPackage ./rsgames.nix { };
   elten = pkgs.callPackage ./elten.nix { };
+  # With the OpenEVV library that Linda has, for older processors (klango.nix).
+  klango = pkgs.callPackage ./klango.nix { inherit (linda.packages.${pkgs.stdenv.hostPlatform.system}) openevv-libeci; };
   # Tux Typing, Tux4Kids' typing game, with Sona's speech patch.
   tuxtype-accessible = pkgs.callPackage ./tuxtype-accessible.nix { };
   brailleblaster = pkgs.callPackage ./brailleblaster.nix { };
@@ -843,9 +845,12 @@ in
     unitConfig.ConditionPathExists = "!/var/lib/sona/first-start";
     path = [ pkgs.speechd ];
     serviceConfig = {
-      # The OpenEVV voice, like Linda.
       ExecCondition = fenrirKeyboardThere;
-      ExecStart = "${fenrir}/bin/fenrir -f -speech-module openevv";
+      # No voice is named here: an option goes before Fenrir's settings, so a
+      # voice chosen in Fenrir's menu (or with Fenrir Voice) was gone at the
+      # next start. Without a choice Fenrir has Speech Dispatcher's own voice,
+      # which is OpenEVV, like Linda's (services.speechd.config above).
+      ExecStart = "${fenrir}/bin/fenrir -f";
       Restart = "on-failure";
       RestartSec = 3;
       StateDirectory = "fenrir";   # /var/lib/fenrir, its clipboard
@@ -1047,10 +1052,11 @@ in
       "video/3gpp"
     ] (t: "vlc.desktop"))
     // {
-    # PDFs open in Atril, the document viewer, and folders in Caja, the
-    # file manager.
+    # PDFs open in Atril, the document viewer.
     "application/pdf" = "atril.desktop";
-    "inode/directory" = "caja-folder-handler.desktop";
+  } // lib.optionalAttrs (with config.sona.desktops; sona || mate || lindeck) {
+    # Folders open in Sona Files. (In KDE, in its own file manager.)
+    "inode/directory" = "sona-files.desktop";
   } // lib.optionalAttrs (have "postroom") {
     # Postroom is the email program: Control+Alt+E and mail links open it.
     # People can pick Evolution or Thunderbird in Default Programs instead.
@@ -1267,6 +1273,9 @@ in
   ++ lib.optional (have "rs-games") rsgames
   # Elten, the EltenLink client: not installed unless added (elten.nix).
   ++ lib.optional (have "elten") elten
+  # Klango 4, the Klango network's own program: not installed unless added
+  # (klango.nix).
+  ++ lib.optional (have "klango") klango
   # Tux Typing (talking): Tux4Kids' typing game for children, made to
   # speak through Speech Dispatcher (tuxtype-accessible.nix).
   ++ lib.optional (have "tux-typing") tuxtype-accessible

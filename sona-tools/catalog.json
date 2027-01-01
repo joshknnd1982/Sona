@@ -408,6 +408,19 @@
     "with": "Elten's program files (about 100 MB) and your Elten settings stay in your home folder, in .local/share/sona-elten and .local/share/elten."
   },
   {
+    "about": "The Klango network for blind people: forums, messages, conferences, blogs, radio, podcasts, a media player and many small programs. Klango 4 for Linux, a beta version, which talks by itself",
+    "by": "",
+    "commands": [
+      "klango"
+    ],
+    "id": "klango",
+    "mb": 1,
+    "minimal": false,
+    "name": "Klango",
+    "optional": true,
+    "with": "Klango's program files (about 800 MB) and your Klango settings stay in your home folder, in .local/share/sona-klango and .klango4."
+  },
+  {
     "about": "Tux4Kids' typing game for children, with speech added by Sona: menus, lessons, Fish Cascade and Comet Zap all talk",
     "by": "",
     "commands": [
@@ -571,20 +584,6 @@
     "minimal": false,
     "name": "Sona Bluetooth Pairing",
     "with": "Bluetooth still pairs, through Blueman's own pairing questions, which a screen reader may not always reach. Your Phone on This Computer goes with it."
-  },
-  {
-    "about": "Super+B lists the programs that keep running in the background after Alt+F4, such as Zoom Workplace, with each one's menu and an Exit button, then Wi-Fi, the volume, the battery, Bluetooth and the time",
-    "by": "Kevin",
-    "commands": [
-      "sona-tray",
-      "sona-tray.desktop"
-    ],
-    "id": "system-tray",
-    "mb": 1,
-    "minimal": false,
-    "name": "System Tray",
-    "optional": true,
-    "with": "Super+B no longer opens it. Programs that hid in the tray stay running until you log out, or until they are next started; programs started after that may quit on Alt+F4 again."
   },
   {
     "about": "runs Windows programs and audio games",

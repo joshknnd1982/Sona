@@ -58,7 +58,8 @@ What you get
   started again by itself, and so is your screen reader, and Sona says
   so aloud. On the
   text consoles (Control+Alt+F2 to F6) a third screen reader, Fenrir,
-  talks, so there is speech even if the desktop doesn't start.
+  talks, so there is speech even if the desktop doesn't start. Its voice
+  can be changed: see "Fenrir's voice".
 - Linda Remote, which Sona Assist uses when a Sona helper connects (see below).
 - Braille displays over USB and Bluetooth, with Linda (BRLTTY; see
   "Braille displays" below).
@@ -94,7 +95,10 @@ What you get
   (accessible online games, under Games in the menu), Elten (the
   EltenLink social network for blind people, Elten 3 for Linux, under
   Internet; not installed unless added: Sona Manager, Get Software, or
-  sona add elten; see "Elten" below), Tux Typing
+  sona add elten; see "Elten" below), Klango (the audio portal and social
+  network for blind people, Klango 4 for Linux, under Internet; not
+  installed unless added: Sona Manager, Get Software, or sona add klango;
+  see "Klango" below), Tux Typing
   (talking) (Tux4Kids' typing game for children, with speech added by
   Sona, under Games; see "Tux Typing (talking)" below), BrailleBlaster
   (APH's braille transcription program, under Office; not installed
@@ -324,6 +328,8 @@ These work anywhere on the desktop.
 - Control+Alt+E: email. Control+Alt+W: the web browser.
   Control+Shift+Alt+H: your home folder.
 - Super+D: the Desktop, where the Sona Manual and What's new in Sona are.
+- Super+E (Windows+E): Sona Files, on your home folder, or the folder you
+  picked in its Preferences. Each press opens another window.
 - Super+Alt+M: the magnifier, on or off, for low vision (Sona
   Magnifier). While it is on: Super+Alt+Equals and Super+Alt+Minus
   zoom in and out (up to 32 times), Super+Alt+V switches between full
@@ -341,8 +347,7 @@ These work anywhere on the desktop.
   it on when you log in. On MATE, Super+Alt+M starts it, and its other
   keys work from then on; on KDE (Wayland) it does not work. It can be
   removed in Sona Manager, Installed Programs; its keys go with it.
-- Super+B: the System Tray, once it is installed (Sona Manager, Get
-  Software, Made by the Sona team, System Tray, or "sona add system-tray"). The programs that keep running in the
+- Super+B: the System Tray (by Kevin). The programs that keep running in the
   background after their window is closed (Zoom Workplace, Discord,
   Slack...). Enter, the Applications key, Shift+F10 or a right click
   opens a program's own menu, the one its tray icon has on Windows,
@@ -384,6 +389,14 @@ These work anywhere on the desktop.
   Manager won't end them, and says why. Pressed while it is open,
   Control+Shift+Escape brings it forward. It is also in the Main Menu
   (System Tools, Task Manager), and in MATE on the same key.
+  The This computer tab (Alt+T, or System Monitor in the Main Menu) says
+  in plain words how the computer is doing. The first line says whether
+  anything is wrong, and what would help. Then come the processor, the
+  memory, the disks, the heat, the fans, the graphics card, the network,
+  the battery, and how long it has been on. Enter (or Alt+M) says more,
+  such as which programs use the most. F5 says the line again, as it is
+  now. Control+C (or Alt+O) copies every line, to send to somebody. In a
+  terminal: sona-task-manager --text.
 - Super+N: the list of notifications. Super+Shift+N says the newest one
   again. Super+Control+N switches "do not disturb" on and off.
 - Alt+Tab: go to another window. Hold Alt and press Tab: a list of every
@@ -1062,6 +1075,28 @@ logging in there, Start the Sona desktop in the console menu starts the
 desktop (or type start-sona).
 
 
+Fenrir's voice
+--------------
+
+Fenrir, the screen reader of the text consoles, speaks with OpenEVV, like
+Linda. To give it another voice, add Fenrir Voice (Sona Manager, Get
+Software, Made by the Sona team, Fenrir Voice; or in a terminal: sona add
+fenrir-voice) and open it from the Main Menu.
+
+- The arrow keys choose a synthesizer. Tab goes to the language, and then
+  to the voice. Enter on a voice says something with it. The voices of
+  eSpeak NG have variants too, one Tab further.
+- Alt+E, Alt+P and Alt+O go to the speed, the pitch and the volume.
+- Alt+U, Use this voice for Fenrir, makes the change. Fenrir speaks with
+  the new voice at once, and keeps it when the computer restarts.
+
+It is one voice for the whole computer, so Sona may ask for your
+password. It does not change Linda's or Orca's voice. Voices that you add
+in Sona Manager are in the list too. At a text console you can also
+change the voice in Fenrir's own menu: Fenrir key+F (the Fenrir key is
+Insert).
+
+
 The Sona Main Menu
 ------------------
 
@@ -1078,11 +1113,10 @@ Start menu:
   Sona Manager itself is in Programs, System Tools.
 - Places: as in MATE's Places menu. Home Folder, Desktop, Documents,
   Downloads, Music, Pictures and Videos, then your bookmarks (the ones
-  you made in Caja, the file manager, or in any file window), Computer,
-  the USB sticks and drives that are plugged in, Network, and Connect to
-  Server. Each opens in Caja. Connect to Server opens Caja's window for
-  a shared folder on another computer or a server (Windows shares, SSH,
-  FTP, WebDAV); what you connect to is then in Caja and in Network.
+  you made in any file window), Computer, the USB sticks and drives that
+  are plugged in, and Connect to Server. Each opens in Sona Files.
+  Connect to Server opens its window for a shared folder on another
+  computer or a server (Windows shares, SFTP, FTP, WebDAV).
 - Search: one list of everything with a "Type to search" box. Type a few
   letters; when you stop, the best match is said. Enter starts it, and
   Down Arrow goes into the list. Sona Manager's categories are found too,
@@ -1154,15 +1188,67 @@ sessions has "Sona desktop" and "MATE" too.
 
 - The Desktop (Super+D) is one plain list of what is in your Desktop
   folder, with your home folder and the trash at the top. Enter opens
-  the selected one. The Menu key or Shift+F10 shows what else can be
-  done, and has "Shut down, restart or log out" too. Delete moves it
-  to the trash, F2 renames it, and a letter jumps to the next name that
-  starts with it.
-- Files is Caja, MATE's file manager. It starts in its list view, one
-  file on a line. Its side pane has your folders, the trash, and USB
-  sticks and drives. File, Connect to Server reaches shared folders on
-  other computers and servers. Caja's own Desktop of icons is only drawn
-  in MATE, never over the Sona desktop's list.
+  the selected one. Delete moves it to the trash, F2 renames it, and a
+  letter jumps to the next name that starts with it.
+  Shift+Enter, the Menu key or Shift+F10 shows what else can be done with the line
+  you are on. A file or folder: Open With, Cut, Copy, Paste, Send to (a
+  USB drive that is plugged in), Compress or Extract, Rename, Move to
+  the trash, Properties. The trash: Empty Trash, which asks first. A
+  drive: Safely remove, and Properties with its free space. On every
+  line: New (a folder, a text document, or a shortcut to a program, a web
+  page, a file or a folder), Sort by (name, date, size or
+  kind, with folders first unless you switch that off), a terminal
+  there, Sona Manager, and "Shut down, restart or log out".
+  After Open come the lines that fit the kind of file: the other
+  programs made for it (Open with ...); Play the music in it for a folder
+  with music; Save just the sound for a film; Make a text file of it for
+  a PDF; Look for words in it for a picture (English); Print, when a
+  printer is set up; and Run in a terminal for a script. What is made is
+  a new file beside the old one, which stays as it was.
+  Control+C, Control+X and Control+V copy, cut and paste, also from and
+  to Files; a file that is there already is never written over, the new
+  one is called "(copy)". Control+Shift+N makes a folder, Alt+Enter shows
+  the properties.
+- Space picks a file, on the Desktop and in Sona Files, to do something
+  with several: copy, cut, send to a drive, compress, move to the trash.
+  Control+A picks all, Escape lets go of them.
+- Sona Files shows any other folder as the same plain list, with the same
+  keys and the same menu as the Desktop. Super+E opens it, and it is in the
+  Main Menu as Sona Files. Enter goes into a folder, and Backspace goes out, onto the folder
+  you came from. Alt+Left and Alt+Right go back and forward, Alt+Home goes
+  to your home folder, and with Control+L you type the folder. Control+F
+  finds files by a part of their name, in this folder and all folders in
+  it; Escape stops it. Control+H shows hidden files. Alt+G is the Go menu:
+  your folders, the trash, the drives and Servers. In the trash, Enter puts
+  a file back where it was, and Delete deletes it for good (it asks). F1
+  lists every key.
+  Windows and tabs: Control+Enter opens the folder you are on in a separate
+  window, and Control+Shift+Enter in another tab. Control+N and Control+T
+  do that with the folder you are in. Control+Tab and Control+Shift+Tab go
+  from tab to tab, each with its own line and its own way back. Control+W
+  closes the tab, and with the last one the window. With View, Each folder
+  in a window of its own, Enter opens a window for every folder; choose it
+  again to turn it off.
+  Places and drives: Alt+P, a button, and a line in the Menu key's menu. The
+  drives come first, with their free space, then your folders, the trash
+  and your servers; a letter goes to one at once. Safely remove is there
+  for each drive that can be unplugged. The home folder says which drives
+  are plugged in.
+  Preferences: Control+Comma, or the Edit menu. There you pick the order,
+  folders before files or mixed, whether each folder opens in a window of
+  its own, and the folder it starts in: the home folder, another of your
+  folders, the last one you were in, or your own pick. The Desktop takes the order from there when you next log in.
+  Servers: Alt+G, Servers, Connect to a server. It can do SFTP, FTPS, FTP,
+  Windows shared folders and WebDAV. Type the address, or paste a whole
+  one like ftp://ftp.example.com/music. With a name it stays in the Go
+  menu. FTP without protection sends your password so that others on the
+  way can read it; Sona Files says so and asks first. A server has no
+  trash: deleting there is for good, and it asks.
+- Sona Files is the file manager: folders open in it, and "Show in
+  folder" in a web browser does too. Another file manager can be chosen
+  in Sona Manager, Default Programs, Files and folders. Caja, MATE's file
+  manager, is no longer in Sona. In MATE, the desktop is the same plain
+  list as on the Sona desktop.
 - Notifications are said aloud when they come, and kept. Super+N opens
   the list: Enter does what the notification offers, Tab goes to its
   other buttons, Delete removes it, Escape closes the list.
@@ -3024,7 +3110,7 @@ The password is kept apart from the other settings, in a file only you
 can read (~/.config/virtual-cables/stream-passwords.json), and is never
 on a command line.
 
-Set up a radio show (in the Actions menu, F10, or the button) makes
+Set up a radio show (in the Actions menu, Alt+A, or the button) makes
 three cables for a live show with TeamTalk callers. Show: your
 microphone and the music (play Sona Media Center into Show Input).
 Callers: TeamTalk plays into it, and you hear it. On air: Show and
@@ -3053,7 +3139,7 @@ sona-sonobus. It then appears in the menu under Sound and Video.
 The window has seven parts, from top to bottom: your saved Groups, the
 People in the group, Sending, Receiving, Metronome and recording, the
 Chat, and Messages. Tab goes through everything, F6 from part to part,
-and Alt+1 to Alt+7 straight to one. F10 opens the menus, where each action
+and Alt+1 to Alt+7 straight to one. Alt by itself, or F10, opens the menus, where each action
 has its key written next to it, and F1 lists every key. Every action also
 has a control you can see and click.
 
@@ -3175,8 +3261,8 @@ typing. Settings has the packet length and the incoming buffer for a
 slow connection.
 
 The window has views; Tab moves between them: Servers (the same list as
-barnard-ui), Channels and people, the Log, and the message box. F10
-opens the menus, F1 lists every key. Barnard's own keys work anywhere:
+barnard-ui), Channels and people, the Log, and the message box. Alt by
+itself, or F10, opens the menus, F1 lists every key. Barnard's own keys work anywhere:
 
 - Control+T transmits (talks) or stops. With "Remember transmission
   state" on (Settings), the next connection starts as you left it. With
@@ -3239,6 +3325,94 @@ cannot update any more.
 - Its program files are in ~/.local/share/sona-elten, and your settings,
   login and logs in ~/.local/share/elten. Removing Elten leaves both. To
   start again from a fresh download, delete ~/.local/share/sona-elten.
+
+Klango
+------
+
+Klango is an audio portal and a social network made for blind people
+(klango.online): forums, messages, voice conferences, blogs, radio,
+podcasts, a media player and many small programs. Sona gives you Klango 4
+for Linux, so Wine is not needed. Klango's makers still call it a beta
+version, so expect a fault now and then.
+
+It is not installed unless added: Sona Manager, Get Software, or sona add
+klango. The steps are below.
+
+Where to find Klango for Linux:
+
+- On Sona you don't have to look for it. Sona fetches it from Klango's own
+  website the first time you start it.
+- The website is https://klango.online/download. Under the heading Klango 4
+  there is a heading Linux, with a download for each kind of Linux.
+
+How to install it on Sona, step by step:
+
+1. Be connected to the internet, with about 1.2 gigabytes of free space.
+2. Open Sona Manager and go to Get Software.
+3. Type Klango in the search box and press Enter. It is also in the list
+   under "Internet and chat".
+4. Choose Klango and install it. If you are asked for your password, type it.
+   Or do steps 2 to 4 in a terminal: type sona add klango and press Enter.
+5. Open the Main Menu, go to Internet, and press Enter on Klango.
+6. The first time, Sona says "Downloading Klango". It is about 320
+   megabytes, so it can take a few minutes. Just wait. If you start Klango
+   again meanwhile, Sona only says that it is still being downloaded.
+7. Klango starts by itself when it is ready, and talks: "Hello. It seems
+   that you are entering Klango for the very first time." It tells you
+   the keys. Press Enter to go on.
+8. Choose Login if you have a Klango account. If not, choose Create a new
+   account, which is free. It asks before it opens your web browser.
+
+How to start it after that:
+
+- From the Main Menu: Internet, Klango. Or type klango in a terminal. It
+  downloads nothing any more.
+- The arrow keys move, Enter chooses, Escape goes back or closes, and F1
+  tells the other keys. Alt+F4 closes Klango at once.
+- Klango talks by itself, with its own voices. The screen reader has
+  nothing to read in its window, and stays quiet.
+
+Where everything is (the folders that start with a dot are hidden; in
+Files, Control+H shows them):
+
+- The program: .local/share/sona-klango/Klango4 in your home folder, about
+  800 megabytes.
+- Your settings and login, and the log for when something goes wrong
+  (klango4.log): .klango4 in your home folder.
+- Your Klango profiles: Documents/klango4.
+- The command klango and the menu entry come from Sona itself.
+
+To get the newest version by hand: close Klango, delete the folder
+.local/share/sona-klango in your home folder, and start Klango again. It
+downloads the newest one. Your settings stay.
+
+To remove it: Sona Manager, Installed Programs, or sona remove klango in a
+terminal. The three folders above stay. Delete them yourself if you want
+nothing left; deleting .klango4 also deletes your settings.
+
+If something is wrong:
+
+- "Klango could not be downloaded": check the internet, and start it again.
+- "The Klango download was damaged" or "stopped before it was finished":
+  start Klango again, and it begins anew.
+- Klango is open but says nothing: close it with Alt+F4 and open it again.
+  This can happen on an older computer when Klango has just updated itself.
+  Klango's own OpenEVV voice only works on processors with AVX2 (most since
+  about 2013). On others Sona gives it Linda's OpenEVV instead, each time
+  Klango is started from the menu or with the klango command.
+
+On another Linux, without Sona, as Klango's website says it (Sona's fix for
+older processors is not in these, so Klango may say nothing there):
+
+- Debian 12 or later, and Ubuntu 22.04 or later: download the .deb file and
+  open it with your software manager. Or in a terminal, in the folder with
+  the file: sudo apt install ./ followed at once by the file's name.
+- Arch Linux: download the file that ends in .pkg.tar.zst, and in a
+  terminal: sudo pacman -U followed by the file's name.
+- Others: download the tar.gz file, unpack it, and start Klango4 in the
+  unpacked folder. Or run install.sh in that folder: it puts Klango in
+  .local/share/klango4 in your home folder and in your menu, without a
+  password.
 
 Tux Typing (talking)
 --------------------
@@ -3406,8 +3580,8 @@ arrow key closes it again. Tab from a group reaches a button for each of
 its categories. Control+Page Down goes to the next category, Control+Page Up to the
 one before, and Alt with a letter goes straight to one (F1 lists them).
 Tab moves around inside the category you are on; in a list, the arrow keys
-move and Tab leaves the list. The Categories menu (F10, then Right
-arrow) hides the categories you don't use.
+move and Tab leaves the list. The Categories menu (Alt by itself, then
+Right arrow twice) hides the categories you don't use.
 
 You never have to know a shortcut. After each list there are buttons for
 what you can do with the line you are on, such as Change the selected
@@ -3687,7 +3861,7 @@ shortcuts for those same buttons.
   what changed and offers to restart or log out now.
 - Log: everything Sona Manager has said (no key of its own: Alt+L is
   Get Software's).
-- F1: keyboard help. F10: the menus.
+- F1: keyboard help. Alt by itself, or F10: the menus.
 
 Installing, updating and undoing ask for your password and can take a
 few minutes. A message tells you when they are done.
@@ -3825,7 +3999,7 @@ Installed Programs, such as linda or yaru):
 - brave, dictation, orca, talking-clock, terminal, calculator,
   developer-tools, claude-code, codex, antigravity, postroom,
   thunderbird, evolution, vlc, spotify, sona-studio, virtual-cables,
-  teamtalk, barnard (Sona Chat), barnard-terminal, rs-games, elten, tux-typing, wine, steam, appimage,
+  teamtalk, barnard (Sona Chat), barnard-terminal, rs-games, elten, klango, tux-typing, wine, steam, appimage,
   cloud-storage, iphone, onboard, space-battles.
 
 - media-center: Sona Media Center, by Josh. Your music, recordings and
@@ -3853,13 +4027,6 @@ Installed Programs, such as linda or yaru):
 - sona-fan: Sona Fan, by Jessy M. While it is removed, the computer alone
   decides how fast its fan turns, and nobody warns when the water of a
   water cooling gets low.
-- system-tray: the System Tray, by Kevin. Optional: it is installed only
-  when added (Get Software, Made by the Sona team, or "sona add
-  system-tray"), and works from the next log in. Super+B, or System Tray
-  in the Main Menu, lists the programs running in the background, then
-  the network, the volume, the microphone, the battery, Bluetooth and
-  the time (see the Super+B key). Removed, Super+B does nothing and no
-  tray is offered to programs.
 
 Your choices (base, removed, added) are kept in
 /etc/nixos/sona-programs.json.
@@ -3963,7 +4130,7 @@ own page on GitHub says how to get it there.
   Enter plays or shows a story, typing answers it, and New story posts a
   photo of yours. Whoever posted a story sees that you were on it.
 - Several accounts, each with its own phone number: Add an account, in the
-  main menu (F10), logs in to one more. The window shows one at a time.
+  main menu (Alt by itself, or F10), logs in to one more. The window shows one at a time.
   The main menu, or Control+Shift+1, 2 and so on, goes to another. New
   messages of all are said, with the name of the account; Settings,
   Accounts, can switch that off, and logs out of one.
