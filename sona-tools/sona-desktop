@@ -32,14 +32,14 @@ Keys in the list:
 The first two lines are always your home folder and the trash. After them
 come the USB sticks and drives that are plugged in.
 
-The Desktop also looks after those drives, as MATE's file manager did: a
+The Desktop also looks after those drives: a
 USB stick or drive is made ready to use when it is plugged in (and at log
 in), and that is said aloud, by a notification. "Safely remove" in a
 drive's menu makes it safe to unplug.
 
 sona-files (sona-desktop files [FOLDER]) is the same list for any other
-folder: Sona Files, below. Folders still open in Caja, the file manager. Caja draws its own Desktop (a
-field of icons) only in MATE, never over this one.
+folder: Sona Files, below, the file manager of Sona. In MATE, this same
+Desktop is the desktop (sona-desktop-mate.desktop).
 """
 
 import json
@@ -1727,7 +1727,9 @@ class Desktop(FileList):
         monitor = display.get_primary_monitor() or display.get_monitor(0)
         if monitor is None:
             return
-        area = monitor.get_geometry()
+        # In MATE, the room its panels leave.
+        area = monitor.get_workarea() if "MATE" in os.environ.get("XDG_CURRENT_DESKTOP", "") else \
+            monitor.get_geometry()
         self.move(area.x, area.y)
         self.resize(area.width, area.height)
 
@@ -2718,6 +2720,63 @@ def alt_opens_menus(win):
     win.connect("event", see)
 
 
+SHOW_ITEMS = """<node><interface name="org.freedesktop.FileManager1">
+<method name="ShowFolders"><arg type="as" direction="in"/><arg type="s" direction="in"/></method>
+<method name="ShowItems"><arg type="as" direction="in"/><arg type="s" direction="in"/></method>
+<method name="ShowItemProperties"><arg type="as" direction="in"/><arg type="s" direction="in"/></method>
+</interface></node>"""
+
+
+def show_in_folder(app):
+    """Answer "Show in folder" of web browsers and other programs: they ask
+    whoever has this name on the session's bus (org.freedesktop.FileManager1).
+    A file is shown in its folder, with the keyboard on it."""
+    bus = app.get_dbus_connection()
+    if bus is None:
+        return
+
+    def asked(_bus, _sender, _path, _interface, method, values, call):
+        call.return_value(None)        # at once: the program waits for it
+        done = set()
+        for uri in values.unpack()[0]:
+            file = Gio.File.new_for_uri(uri)
+            path = file.get_path()
+            if method == "ShowFolders" or not path:
+                open_window(app, file)
+                continue
+            folder = os.path.dirname(path)
+            if folder in done and method == "ShowItems":
+                continue        # several files of one folder: one window
+            done.add(folder)
+            window = open_window(app, file, inside=False)
+            if method == "ShowItemProperties" and window.selected():
+                GLib.idle_add(lambda w=window: w.properties() and False)
+    node = Gio.DBusNodeInfo.new_for_xml(SHOW_ITEMS)
+    bus.register_object("/org/freedesktop/FileManager1", node.interfaces[0], asked, None, None)
+    Gio.bus_own_name_on_connection(bus, "org.freedesktop.FileManager1", Gio.BusNameOwnerFlags.NONE, None, None)
+
+
+def open_window(app, file, inside=True):
+    """A window for a folder, or for the folder a file is in, on that file
+    (inside=False: on a folder too, instead of in it)."""
+    path = file.get_path()
+    scheme = file.get_uri_scheme()
+    if scheme in ("computer", "network"):
+        # Pages other file managers have: here they are the whole computer,
+        # and the window for connecting to a server.
+        window = Files(app, "/" if scheme == "computer" else None)
+        window.present_now()
+        if scheme == "network":
+            GLib.idle_add(lambda: window.new_server() and False)
+        return window
+    into = not path or (inside and os.path.isdir(path))
+    window = Files(app, file.get_uri() if not path else path if into else os.path.dirname(path))
+    if not into:
+        window.go_to(path)
+    window.present_now()
+    return window
+
+
 def run_files(places):
     """sona-files: a window for each folder asked for. Asked again while it
     runs, the one that runs opens the new window, so it comes at once."""
@@ -2725,13 +2784,9 @@ def run_files(places):
 
     def opened(app, files, _count, _hint):
         for file in files:
-            path = file.get_path()
-            place = file.get_uri() if not path else path if os.path.isdir(path) else os.path.dirname(path)
-            window = Files(app, place)
-            if path and not os.path.isdir(path):
-                window.go_to(path)
-            window.present_now()
+            open_window(app, file)
 
+    app.connect("startup", show_in_folder)
     app.connect("activate", lambda app: Files(app).present_now())
     app.connect("open", opened)
     return app.run(["sona-files", *places])
@@ -2879,8 +2934,8 @@ def make_run_window(app):
 
 
 def watch_drives():
-    """sona-desktop drives, for MATE: only the drive notices, with no Desktop window
-    and nothing made ready (MATE's file manager does that). Drives that are
+    """sona-desktop drives, for KDE: only the drive notices, with no Desktop window
+    and nothing made ready (KDE does that). Drives that are
     there already at log in are not said."""
     volumes = Gio.VolumeMonitor.get()
     known = set()

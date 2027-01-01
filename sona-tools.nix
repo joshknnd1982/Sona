@@ -99,6 +99,7 @@ let
       install -Dm755 sona-desktop $out/bin/sona-desktop
       install -Dm755 sona-files $out/bin/sona-files
       install -Dm644 sona-files.desktop $out/share/applications/sona-files.desktop
+      install -Dm644 sona-desktop-mate.desktop $out/share/applications/sona-desktop-mate.desktop
       install -Dm755 sona-notify $out/bin/sona-notify
       install -Dm755 sona-switch $out/bin/sona-switch
       # The System Tray: Super+B lists the programs that keep running in the

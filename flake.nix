@@ -2341,12 +2341,17 @@
                 && deskNone.services.displayManager.defaultSession == "sona")
               "A computer with no desktop choice no longer has the Sona desktop and MATE";
             assert lib.assertMsg (!deskSona.services.xserver.desktopManager.mate.enable
-                && builtins.elem "caja-with-extensions" (namesIn deskSona)
+                && !builtins.elem "caja-with-extensions" (namesIn deskSona)
                 && builtins.elem "marco" (namesIn deskSona)
                 && builtins.elem "sxhkd" (namesIn deskSona)
                 && !builtins.elem "mate-session-manager" (namesIn deskSona)
                 && !builtins.elem "mate-panel-with-applets" (namesIn deskSona))
-              "The Sona desktop alone still has MATE's session, or lost Caja, Marco or its keys";
+              "The Sona desktop alone still has MATE's session or Caja, or lost Marco or its keys";
+            assert lib.assertMsg (!builtins.elem "caja-with-extensions" (namesIn deskMate)
+                && !builtins.elem "caja-with-extensions" (namesIn deskNone)
+                && deskNone.xdg.mime.defaultApplications."inode/directory" == "sona-files.desktop"
+                && !(deskKde.xdg.mime.defaultApplications ? "inode/directory"))
+              "Caja is back in MATE, or folders don't open in Sona Files (in KDE, in KDE's own)";
             assert lib.assertMsg (deskMate.services.xserver.desktopManager.mate.enable
                 && !builtins.elem "sxhkd" (namesIn deskMate))
               "MATE alone is missing MATE, or still has the Sona desktop's window manager";

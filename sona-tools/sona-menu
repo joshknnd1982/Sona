@@ -25,8 +25,8 @@ submenus:
     Programs      the programs, in groups (Internet, Office, Games...)
                   or as one list from A to Z
     Settings      everything that changes how the computer works
-    Places        folders, drives and the network, as in MATE's Places
-                  menu (below); each opens in Caja, the file manager
+    Places        folders, drives and servers, as in MATE's Places
+                  menu (below); each opens in Sona Files
     Search        the search window (below)
     Help, Run, Log Out, Shut Down or Restart
   Arrow keys move, Right Arrow or Enter opens a submenu, Left Arrow goes
@@ -46,11 +46,11 @@ The programs are the ones that have a menu entry (the .desktop files).
 
 Places has what MATE's Places menu has, read again each time the menu
 opens: Home Folder, Desktop, Documents, Downloads, Music, Pictures and
-Videos (the ones that exist), your bookmarks (the ones you made in Caja
-or in any file window, ~/.config/gtk-3.0/bookmarks), then Computer, the
-drives that are plugged in, Network, and Connect to Server (Caja's own
-window for a shared folder on another computer or a server: SSH,
-Windows shares, FTP, WebDAV). sona-menu --places prints it.
+Videos (the ones that exist), your bookmarks (the ones you made in
+any file window, ~/.config/gtk-3.0/bookmarks), then Computer, the drives
+that are plugged in, and Connect to Server (Sona Files' window for a
+shared folder on another computer or a server: SFTP, Windows shares, FTP,
+WebDAV). sona-menu --places prints it.
 
 Changing the menu. On any entry, the Menu key, Shift+F10, Shift+Enter, a right click
 or a finger held on it opens its own menu of things to do:
@@ -200,8 +200,8 @@ SESSION = [
 
 # ===== Places =====
 #
-# As MATE's Places menu has it. Each opens in Caja ("--no-desktop": Caja
-# never draws its own desktop over the Sona desktop's).
+# As MATE's Places menu has it. Each opens in Sona Files, or in the file
+# manager the person chose.
 FOLDERS = [
     # (the name in the menu, its xdg-user-dirs name, the folder if none is set)
     ("Desktop", "DESKTOP", "Desktop"),
@@ -223,21 +223,20 @@ def lines_of(path):
 
 def files_program():
     """Whether folders open in Sona Files: the person's choice, or this
-    computer's (Default Programs in Sona Manager, "Files and folders")."""
+    computer's (Default Programs in Sona Manager, "Files and folders").
+    With none that is there, it is Sona Files."""
     try:
         from gi.repository import Gio
         app = Gio.AppInfo.get_default_for_type("inode/directory", False)
     except (ImportError, ValueError):
-        return False
-    return app is not None and app.get_id() == "sona-files.desktop"
+        return True
+    return app is None or app.get_id() == "sona-files.desktop"
 
 
 def open_place(where):
-    """The command that opens a place. Computer and Network are Caja's own
-    pages, which Sona Files doesn't have."""
-    if not where.startswith(("computer:", "network:")) and files_program():
-        return ["sona-files", where]
-    return ["caja", "--no-desktop", where]
+    """The command that opens a place: in Sona Files, or in the file
+    manager the person chose instead."""
+    return ["sona-files", where] if files_program() else ["gio", "open", where]
 
 
 def user_dirs(home=None):
@@ -254,7 +253,7 @@ def user_dirs(home=None):
 
 
 def bookmarks(home=None):
-    """The person's GTK bookmarks (Caja's and every file window's), as
+    """The person's GTK bookmarks (every file window's), as
     (name, address) pairs."""
     from urllib.parse import unquote, urlparse
     home = home or os.path.expanduser("~")
@@ -274,7 +273,7 @@ def bookmarks(home=None):
 
 def drives():
     """The drives that are plugged in and ready (USB sticks, discs, other
-    disks), as (name, address) pairs, the way Caja shows them."""
+    disks), as (name, address) pairs, the way file managers show them."""
     try:
         import gi
         gi.require_version("Gio", "2.0")
@@ -319,8 +318,8 @@ def places(home=None, with_drives=True):
     for name, uri in (drives() if with_drives else []):
         out.append((name, open_place(uri)))
     out.append(None)
-    out.append(("Network", open_place("network:///")))
-    out.append(("Connect to Server", ["caja-connect-server"]))
+    # Sona Files' window for it, whichever file manager is chosen.
+    out.append(("Connect to Server", ["sona-files", "network:///"]))
     return out
 
 

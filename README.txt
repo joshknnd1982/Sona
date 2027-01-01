@@ -1089,11 +1089,10 @@ Start menu:
   Sona Manager itself is in Programs, System Tools.
 - Places: as in MATE's Places menu. Home Folder, Desktop, Documents,
   Downloads, Music, Pictures and Videos, then your bookmarks (the ones
-  you made in Caja, the file manager, or in any file window), Computer,
-  the USB sticks and drives that are plugged in, Network, and Connect to
-  Server. Each opens in Caja. Connect to Server opens Caja's window for
-  a shared folder on another computer or a server (Windows shares, SSH,
-  FTP, WebDAV); what you connect to is then in Caja and in Network.
+  you made in any file window), Computer, the USB sticks and drives that
+  are plugged in, and Connect to Server. Each opens in Sona Files.
+  Connect to Server opens its window for a shared folder on another
+  computer or a server (Windows shares, SFTP, FTP, WebDAV).
 - Search: one list of everything with a "Type to search" box. Type a few
   letters; when you stop, the best match is said. Enter starts it, and
   Down Arrow goes into the list. Sona Manager's categories are found too,
@@ -1212,11 +1211,11 @@ sessions has "Sona desktop" and "MATE" too.
   menu. FTP without protection sends your password so that others on the
   way can read it; Sona Files says so and asks first. A server has no
   trash: deleting there is for good, and it asks.
-- Files is Caja, MATE's file manager. It starts in its list view, one
-  file on a line. Its side pane has your folders, the trash, and USB
-  sticks and drives. File, Connect to Server reaches shared folders on
-  other computers and servers. Caja's own Desktop of icons is only drawn
-  in MATE, never over the Sona desktop's list.
+- Sona Files is the file manager: folders open in it, and "Show in
+  folder" in a web browser does too. Another file manager can be chosen
+  in Sona Manager, Default Programs, Files and folders. Caja, MATE's file
+  manager, is no longer in Sona. In MATE, the desktop is the same plain
+  list as on the Sona desktop.
 - Notifications are said aloud when they come, and kept. Super+N opens
   the list: Enter does what the notification offers, Tab goes to its
   other buttons, Delete removes it, Escape closes the list.
