@@ -829,7 +829,10 @@ class Desktop(Gtk.Window):
         file = Gio.File.new_for_path(row[1])
         dialog = Gtk.AppChooserDialog.new(self, Gtk.DialogFlags.MODAL, file)
         dialog.set_title("Open With")
-        dialog.get_widget().set_show_all(True)
+        # The usual program first, then the others made for such files, then
+        # the rest. (show-all would be one list of everything, A to Z.)
+        for part in ("default", "recommended", "fallback", "other"):
+            dialog.get_widget().set_property("show-" + part, True)
         answer = dialog.run()
         app = dialog.get_app_info()
         dialog.destroy()
@@ -876,7 +879,8 @@ class Desktop(Gtk.Window):
         if count == 0:
             self.say("The trash is empty.")
             return
-        what = "everything in the trash" if count is None else f"the {things(count)} in the trash"
+        what = "everything in the trash" if count is None else \
+            "the one thing in the trash" if count == 1 else f"the {count} things in the trash"
         dialog = Gtk.MessageDialog(transient_for=self, modal=True, title="Empty Trash",
                                    message_type=Gtk.MessageType.WARNING,
                                    text=f"Delete {what} for good? This can't be undone.")

@@ -408,6 +408,9 @@ def desktop_file_menu():
     key("Menu", "h")
     wait_active("^Open With$", timeout=20)
     out.append(said(m, "Open With"))
+    time.sleep(3)
+    first = spoken(m)
+    assert "Appearance" not in first, f"Open With starts on a program that can't open a text file: {first}"
     key("Escape")
     time.sleep(1)
     to_desktop()
