@@ -106,8 +106,11 @@ write(newer)
 helped(False)
 assert lines(read()) == lines(newer) and not kept.exists()
 
-# Left on by a Sona from before this change (nothing kept): off, and the key no longer works.
-write(settings(["autoconnect = True", f"host = {manager['HELP_SERVER']}", "key = sona-11112222"], cert))
+# Left on by a session of a Sona from before this change: its note is there, but nothing was
+# kept. Off, and the key no longer works.
+left = settings(["autoconnect = True", f"host = {manager['HELP_SERVER']}", "key = sona-11112222"], cert)
+write(left)
+note.write_text("1\n")
 manager["clear_interrupted_assist"]()
 assert "autoconnect = False" in read() and "sona-11112222" not in read(), read()
 
@@ -140,4 +143,11 @@ assert kept.exists(), "the session still needs what was kept"
 helped(False)
 write(cases["Sona's server, with a key of their own"])
 assert not manager["help_not_carried"](str(ini))
+
+# During help, a person's own key that looks like one of Sona's is theirs too: put back.
+write(left)
+note.write_text("1\n")
+helped(True)
+helped(False)
+assert lines(read()) == lines(left) and not kept.exists() and not note.exists(), read()
 print("Sona Assist puts Linda Remote back: passed")

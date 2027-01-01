@@ -1,5 +1,6 @@
 # checks/apple-web-test.py: tests Sona Media Center's Apple Music player
-# (AppleWeb): songs play in Apple's own web player, in a Firefox window,
+# (AppleWeb): songs play in Apple's own web player, in a Firefox window (since
+# December 31, 2026 in Google Chrome, tested in Media Center's own repository),
 # driven through Firefox's remote control (WebDriver BiDi). Here a
 # stand-in "firefox" answers the remote control the way Apple's player
 # does, so no browser and no internet are needed.
@@ -22,6 +23,8 @@ import sys
 import tempfile
 import threading
 import time
+import types
+from unittest.mock import Mock, patch
 
 try:
     import websockets.sync.server  # noqa: F401
@@ -213,113 +216,124 @@ try:
 except ValueError:
     refused = True
 check("nothing to play is refused", refused)
-prefs = mc.apple_prefs_text()
-check("Firefox may play protected media (Widevine)",
-      'user_pref("media.eme.enabled", true);' in prefs
-      and 'user_pref("media.gmp-widevinecdm.enabled", true);' in prefs)
-check("the keyboard's music keys are left to Sona Media Center",
-      'user_pref("media.hardwaremediakeys.enabled", false);' in prefs)
+# Since December 31, 2026 Media Center plays Apple Music in Google Chrome, and
+# tests that with a real Chrome in its own repository (its
+# tests/apple-music-test.py). What follows, with the stand-in Firefox, is for
+# the versions before that.
+if hasattr(mc, "apple_prefs_text"):
+    prefs = mc.apple_prefs_text()
+    check("Firefox may play protected media (Widevine)",
+          'user_pref("media.eme.enabled", true);' in prefs
+          and 'user_pref("media.gmp-widevinecdm.enabled", true);' in prefs)
+    check("the keyboard's music keys are left to Sona Media Center",
+          'user_pref("media.hardwaremediakeys.enabled", false);' in prefs)
 
-# ----- the player, against the stand-in -----
-lib = mc.AppleWeb(glib, on_event, program=FAKE)
-signed, ok = wait_for("ready")
-check("Apple's player gets ready", ok and signed is False)
-args = json.loads(js_log().split("ARGS ", 1)[1].split("\n", 1)[0])
-check("Firefox runs with a profile of its own, apart from everyday Firefox",
-      "--no-remote" in args and args[args.index("--profile") + 1] == mc.APPLE_PROFILE)
-check("it opens Apple Music in the computer's country",
-      args[-1] == "https://music.apple.com/us/home")
-check("the profile is readable only by you",
-      stat.S_IMODE(os.stat(mc.APPLE_PROFILE).st_mode) == 0o700)
-with open(os.path.join(mc.APPLE_PROFILE, "user.js")) as f:
-    check("its settings are written in the profile", f.read() == prefs)
+    # ----- the player, against the stand-in -----
+    lib = mc.AppleWeb(glib, on_event, program=FAKE)
+    signed, ok = wait_for("ready")
+    check("Apple's player gets ready", ok and signed is False)
+    args = json.loads(js_log().split("ARGS ", 1)[1].split("\n", 1)[0])
+    check("Firefox runs with a profile of its own, apart from everyday Firefox",
+          "--no-remote" in args and args[args.index("--profile") + 1] == mc.APPLE_PROFILE)
+    check("it opens Apple Music in the computer's country",
+          args[-1] == "https://music.apple.com/us/home")
+    check("the profile is readable only by you",
+          stat.S_IMODE(os.stat(mc.APPLE_PROFILE).st_mode) == 0o700)
+    with open(os.path.join(mc.APPLE_PROFILE, "user.js")) as f:
+        check("its settings are written in the profile", f.read() == prefs)
 
-lib.play(["11", "12", "13"], 1)
-song, ok = wait_for("song")
-check("playing from the second song starts it",
-      ok and song["id"] == "12" and song["name"] == "Twelve" and song["by"] == "The Testers"
-      and song["index"] == 1 and song["count"] == 3)
-lib.pause()
-paused, ok = wait_for("paused")
-check("pause pauses", ok and paused is True and lib.paused)
-lib.pause()
-paused, ok = wait_for("paused")
-check("and again carries on", ok and paused is False)
-check("next song isn't the last", lib.next_song() is None)
-song, ok = wait_for("song")
-check("next song plays the next", ok and song["id"] == "13")
-time.sleep(1.5)
-check("at the last song, next says so", lib.next_song() == "This is the last song.")
-check("near a song's start, previous goes back a song", lib.previous_song() is None)
-song, ok = wait_for("song")
-check("and the one before plays", ok and song["id"] == "12")
-lib.volume(5)
-lib.sign_in()
-signed, ok = wait_for("signed_in")
-check("signing in is noticed", ok and signed is True)
-check("louder turns Apple's volume up", "MusicKit.getInstance(), 0.05)" in js_log())
-lib.add(["21", "22"], "next")
-lib.add(["23"], "later")
-time.sleep(1.5)
-check("Play next and Add to queue reach Apple's queue",
-      "m.playNext({songs: [\"21\", \"22\"]})" in js_log()
-      and "m.playLater({songs: [\"23\"]})" in js_log() and lib.count == 6)
-check("adding songs doesn't stop the song playing", lib.active and lib.song == "12")
-check("Crossfade off: the watcher is put in, idle", "})(0.0)" in js_log())
-check("Apple's Autoplay is turned off at first", "m.autoplayEnabled = false" in js_log())
-lib.set_autoplay(True)
-time.sleep(1.5)
-check("the switch turns Autoplay on", "m.autoplayEnabled = true" in js_log())
-lib.set_autoplay(False)
-lib.set_mix(6)
-time.sleep(1.5)
-check("Crossfade on reaches Apple's page", "})(6.0)" in js_log())
-lib.next_song()
-song, ok = wait_for("song")
-check("Play next's song comes right after", ok and song["id"] == "21")
-lib.play(["11", "12", "13"], 1)
-_, ok = wait_for("song", lambda d: d["id"] == "12")
-lib.seek(1000)
-song, ok = wait_for("song")
-check("the end of a song goes on to the next", ok and song["id"] == "13")
-time.sleep(1.5)
-lib.seek(1000)
-_, ok = wait_for("finished")
-check("the end of the last song is the end", ok and not lib.active)
-lib.speed(1)
-words, ok = wait_for("message")
-check("faster and slower say they can't be done", ok and "can't" in words)
-lib.sign_out()
-signed, ok = wait_for("signed_in")
-check("signing out is noticed", ok and signed is False)
-lib.stop(now=True)
-words, ok = wait_for("ended")
-check("closing the window closes Apple Music's, saying nothing",
-      ok and words is None and lib.proc.poll() is not None)
+    lib.play(["11", "12", "13"], 1)
+    song, ok = wait_for("song")
+    check("playing from the second song starts it",
+          ok and song["id"] == "12" and song["name"] == "Twelve" and song["by"] == "The Testers"
+          and song["index"] == 1 and song["count"] == 3)
+    lib.pause()
+    paused, ok = wait_for("paused")
+    check("pause pauses", ok and paused is True and lib.paused)
+    lib.pause()
+    paused, ok = wait_for("paused")
+    check("and again carries on", ok and paused is False)
+    check("next song isn't the last", lib.next_song() is None)
+    song, ok = wait_for("song")
+    check("next song plays the next", ok and song["id"] == "13")
+    time.sleep(1.5)
+    check("at the last song, next says so", lib.next_song() == "This is the last song.")
+    check("near a song's start, previous goes back a song", lib.previous_song() is None)
+    song, ok = wait_for("song")
+    check("and the one before plays", ok and song["id"] == "12")
+    lib.volume(5)
+    lib.sign_in()
+    signed, ok = wait_for("signed_in")
+    check("signing in is noticed", ok and signed is True)
+    check("louder turns Apple's volume up", "MusicKit.getInstance(), 0.05)" in js_log())
+    lib.add(["21", "22"], "next")
+    lib.add(["23"], "later")
+    time.sleep(1.5)
+    check("Play next and Add to queue reach Apple's queue",
+          "m.playNext({songs: [\"21\", \"22\"]})" in js_log()
+          and "m.playLater({songs: [\"23\"]})" in js_log() and lib.count == 6)
+    check("adding songs doesn't stop the song playing", lib.active and lib.song == "12")
+    check("Crossfade off: the watcher is put in, idle", "})(0.0)" in js_log())
+    check("Apple's Autoplay is turned off at first", "m.autoplayEnabled = false" in js_log())
+    lib.set_autoplay(True)
+    time.sleep(1.5)
+    check("the switch turns Autoplay on", "m.autoplayEnabled = true" in js_log())
+    lib.set_autoplay(False)
+    lib.set_mix(6)
+    time.sleep(1.5)
+    check("Crossfade on reaches Apple's page", "})(6.0)" in js_log())
+    lib.next_song()
+    song, ok = wait_for("song")
+    check("Play next's song comes right after", ok and song["id"] == "21")
+    lib.play(["11", "12", "13"], 1)
+    _, ok = wait_for("song", lambda d: d["id"] == "12")
+    lib.seek(1000)
+    song, ok = wait_for("song")
+    check("the end of a song goes on to the next", ok and song["id"] == "13")
+    time.sleep(1.5)
+    lib.seek(1000)
+    _, ok = wait_for("finished")
+    check("the end of the last song is the end", ok and not lib.active)
+    lib.speed(1)
+    words, ok = wait_for("message")
+    check("faster and slower say they can't be done", ok and "can't" in words)
+    lib.sign_out()
+    signed, ok = wait_for("signed_in")
+    check("signing out is noticed", ok and signed is False)
+    lib.stop(now=True)
+    words, ok = wait_for("ended")
+    check("closing the window closes Apple Music's, saying nothing",
+          ok and words is None and lib.proc.poll() is not None)
 
-# Closed by you: said.
-lib = mc.AppleWeb(glib, on_event, program=FAKE)
-_, ok = wait_for("ready")
-os.kill(lib.proc.pid, signal.SIGTERM)
-words, ok = wait_for("ended")
-check("the Apple Music window closed by hand is said", ok and "closed" in (words or ""))
+    # Closed by you: said.
+    lib = mc.AppleWeb(glib, on_event, program=FAKE)
+    _, ok = wait_for("ready")
+    os.kill(lib.proc.pid, signal.SIGTERM)
+    words, ok = wait_for("ended")
+    check("the Apple Music window closed by hand is said", ok and "closed" in (words or ""))
 
-which = mc.shutil.which
-mc.shutil.which = lambda name: None
-try:
-    mc.AppleWeb(glib, on_event)
-    missing = False
-except mc.AppleWebError as e:
-    missing = "Firefox isn't installed" in str(e)
-finally:
-    mc.shutil.which = which
-check("without Firefox, it says so", missing)
+    which = mc.shutil.which
+    mc.shutil.which = lambda name: None
+    try:
+        mc.AppleWeb(glib, on_event)
+        missing = False
+    except mc.AppleWebError as e:
+        missing = "Firefox isn't installed" in str(e)
+    finally:
+        mc.shutil.which = which
+    check("without Firefox, it says so", missing)
+else:
+    with patch.object(mc.shutil, "which", lambda name, *a, **k: None):
+        try:
+            mc.AppleWeb(glib, on_event)
+            missing = ""
+        except mc.AppleWebError as e:
+            missing = str(e)
+    check("without Chrome, it says so and where to get it", "Chrome" in missing and "Sona Manager" in missing)
 
 # ----- the window: Play next, Add to queue, Crossfade -----
 # The window's own code, without GTK, a display or a screen reader (as in
 # checks/free-sources-test.py): idle callbacks run when dispatch() says.
-import types
-from unittest.mock import Mock, patch
 
 callbacks = queue.Queue()
 

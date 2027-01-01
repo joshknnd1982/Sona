@@ -48,8 +48,8 @@
       "sona-telegram"
     ],
     "repo": "sona-linux/sona-telegram",
-    "rev": "e956572c396707705808f81bfa848f5924068659",
-    "hash": "sha256-v1DpQ+Zm5VHsjNbxAU7gs/zKEtZSe8TxunsnbmHaoyI=",
+    "rev": "44d12a658ee30e018d2c41e03670c4cc24b96081",
+    "hash": "sha256-dEoEk3I5WJu6ZeyKiB6MxxetUeMcw/EdKkwdhWhPL4M=",
     "with": "Sona Telegram and its login entry go. Your Telegram login and chats stay in ~/.local/share/sona-telegram."
   },
   "vmctl": {
@@ -137,5 +137,18 @@
     "commands": [
       "blindradio"
     ]
+  },
+  "fenrir-voice": {
+    "name": "Fenrir Voice",
+    "about": "changes the voice of Fenrir, the screen reader of the text consoles: choose a synthesizer, a language and a voice, hear it, and Fenrir speaks with it at once and keeps it",
+    "by": "Josh Kennedy",
+    "version": "1.0.0",
+    "repo": "joshknnd1982/fenrir-voice",
+    "rev": "0b9f2d1e9d932fc647f437bd4034fa5bbe8db663",
+    "hash": "sha256-QoFob7GQkKywaMosDYwWrxsSDbrBZuqqiFpelnPCJSA=",
+    "commands": [
+      "fenrir-voice"
+    ],
+    "with": "Fenrir keeps the voice you chose."
   }
 }
