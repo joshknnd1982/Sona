@@ -10,6 +10,9 @@ says.
 January 1, 2027
 ---------------
 
+- Shift+Enter shows what can be done with what you are on: on the Desktop, in
+  Sona Files and in the Main Menu. It opens the same menu as the Menu key
+  and Shift+F10, which still work. Enter alone opens, as before.
 - Sona Files, a new file manager: any folder as a plain list, with the same
   keys and the same menu as the Desktop. Enter goes into a folder, and
   Backspace goes out again. Control+F finds files by name. In the trash,
