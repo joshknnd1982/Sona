@@ -95,7 +95,10 @@ What you get
   (accessible online games, under Games in the menu), Elten (the
   EltenLink social network for blind people, Elten 3 for Linux, under
   Internet; not installed unless added: Sona Manager, Get Software, or
-  sona add elten; see "Elten" below), Tux Typing
+  sona add elten; see "Elten" below), Klango (the audio portal and social
+  network for blind people, Klango 4 for Linux, under Internet; not
+  installed unless added: Sona Manager, Get Software, or sona add klango;
+  see "Klango" below), Tux Typing
   (talking) (Tux4Kids' typing game for children, with speech added by
   Sona, under Games; see "Tux Typing (talking)" below), BrailleBlaster
   (APH's braille transcription program, under Office; not installed
@@ -3310,6 +3313,94 @@ cannot update any more.
   login and logs in ~/.local/share/elten. Removing Elten leaves both. To
   start again from a fresh download, delete ~/.local/share/sona-elten.
 
+Klango
+------
+
+Klango is an audio portal and a social network made for blind people
+(klango.online): forums, messages, voice conferences, blogs, radio,
+podcasts, a media player and many small programs. Sona gives you Klango 4
+for Linux, so Wine is not needed. Klango's makers still call it a beta
+version, so expect a fault now and then.
+
+It is not installed unless added: Sona Manager, Get Software, or sona add
+klango. The steps are below.
+
+Where to find Klango for Linux:
+
+- On Sona you don't have to look for it. Sona fetches it from Klango's own
+  website the first time you start it.
+- The website is https://klango.online/download. Under the heading Klango 4
+  there is a heading Linux, with a download for each kind of Linux.
+
+How to install it on Sona, step by step:
+
+1. Be connected to the internet, with about 1.2 gigabytes of free space.
+2. Open Sona Manager and go to Get Software.
+3. Type Klango in the search box and press Enter. It is also in the list
+   under "Internet and chat".
+4. Choose Klango and install it. If you are asked for your password, type it.
+   Or do steps 2 to 4 in a terminal: type sona add klango and press Enter.
+5. Open the Main Menu, go to Internet, and press Enter on Klango.
+6. The first time, Sona says "Downloading Klango". It is about 320
+   megabytes, so it can take a few minutes. Just wait. If you start Klango
+   again meanwhile, Sona only says that it is still being downloaded.
+7. Klango starts by itself when it is ready, and talks: "Hello. It seems
+   that you are entering Klango for the very first time." It tells you
+   the keys. Press Enter to go on.
+8. Choose Login if you have a Klango account. If not, choose Create a new
+   account, which is free. It asks before it opens your web browser.
+
+How to start it after that:
+
+- From the Main Menu: Internet, Klango. Or type klango in a terminal. It
+  downloads nothing any more.
+- The arrow keys move, Enter chooses, Escape goes back or closes, and F1
+  tells the other keys. Alt+F4 closes Klango at once.
+- Klango talks by itself, with its own voices. The screen reader has
+  nothing to read in its window, and stays quiet.
+
+Where everything is (the folders that start with a dot are hidden; in
+Files, Control+H shows them):
+
+- The program: .local/share/sona-klango/Klango4 in your home folder, about
+  800 megabytes.
+- Your settings and login, and the log for when something goes wrong
+  (klango4.log): .klango4 in your home folder.
+- Your Klango profiles: Documents/klango4.
+- The command klango and the menu entry come from Sona itself.
+
+To get the newest version by hand: close Klango, delete the folder
+.local/share/sona-klango in your home folder, and start Klango again. It
+downloads the newest one. Your settings stay.
+
+To remove it: Sona Manager, Installed Programs, or sona remove klango in a
+terminal. The three folders above stay. Delete them yourself if you want
+nothing left; deleting .klango4 also deletes your settings.
+
+If something is wrong:
+
+- "Klango could not be downloaded": check the internet, and start it again.
+- "The Klango download was damaged" or "stopped before it was finished":
+  start Klango again, and it begins anew.
+- Klango is open but says nothing: close it with Alt+F4 and open it again.
+  This can happen on an older computer when Klango has just updated itself.
+  Klango's own OpenEVV voice only works on processors with AVX2 (most since
+  about 2013). On others Sona gives it Linda's OpenEVV instead, each time
+  Klango is started from the menu or with the klango command.
+
+On another Linux, without Sona, as Klango's website says it (Sona's fix for
+older processors is not in these, so Klango may say nothing there):
+
+- Debian 12 or later, and Ubuntu 22.04 or later: download the .deb file and
+  open it with your software manager. Or in a terminal, in the folder with
+  the file: sudo apt install ./ followed at once by the file's name.
+- Arch Linux: download the file that ends in .pkg.tar.zst, and in a
+  terminal: sudo pacman -U followed by the file's name.
+- Others: download the tar.gz file, unpack it, and start Klango4 in the
+  unpacked folder. Or run install.sh in that folder: it puts Klango in
+  .local/share/klango4 in your home folder and in your menu, without a
+  password.
+
 Tux Typing (talking)
 --------------------
 
@@ -3895,7 +3986,7 @@ Installed Programs, such as linda or yaru):
 - brave, dictation, orca, talking-clock, terminal, calculator,
   developer-tools, claude-code, codex, antigravity, postroom,
   thunderbird, evolution, vlc, spotify, sona-studio, virtual-cables,
-  teamtalk, barnard (Sona Chat), barnard-terminal, rs-games, elten, tux-typing, wine, steam, appimage,
+  teamtalk, barnard (Sona Chat), barnard-terminal, rs-games, elten, klango, tux-typing, wine, steam, appimage,
   cloud-storage, iphone, onboard, space-battles.
 
 - media-center: Sona Media Center, by Josh. Your music, recordings and
