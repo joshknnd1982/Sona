@@ -6,6 +6,7 @@ a Desktop folder of its own. What counts is what then is in the folder:
   - copy, cut and paste, also from and to another program's clipboard the
     way Files (Caja) does it, and never writing over a file;
   - New folder and text document, Rename, Sort by, and that it is kept;
+  - shortcuts to a program, a web page, a file and a folder;
   - Compress, Extract, Terminal and Sona Manager start the right program
     with the right file (stand-ins that write down how they were started);
   - the menu only has what can be done with the line, and no letter twice.
@@ -85,7 +86,13 @@ for folder in (BIN, RUN, DESK):
     os.makedirs(folder, exist_ok=True)
 os.chmod(RUN, 0o700)
 STARTED, REPORT = os.path.join(WORK, "started"), os.path.join(WORK, "report")
-for name in ("engrampa", "mate-terminal", "sona", "sona-session", "sona-menu", "spd-say"):
+os.makedirs(os.path.join(WORK, "share", "applications"), exist_ok=True)
+with open(os.path.join(WORK, "share", "applications", "browser.desktop"), "w") as f:
+    f.write("[Desktop Entry]\nType=Application\nName=Browser\nExec=web %u\nNoDisplay=true\n"
+            "MimeType=x-scheme-handler/https;\n")
+with open(os.path.join(WORK, "share", "applications", "mimeapps.list"), "w") as f:
+    f.write("[Default Applications]\nx-scheme-handler/https=browser.desktop\n")
+for name in ("web", "engrampa", "mate-terminal", "sona", "sona-session", "sona-menu", "spd-say"):
     with open(os.path.join(BIN, name), "w") as f:
         f.write(f"#!{sys.executable}\nimport sys\nopen({STARTED!r}, 'a').write("
                 f"{name!r} + ' ' + ' '.join(sys.argv[1:]) + '\\n')\n")
@@ -240,7 +247,8 @@ try:
 
     env = {**X, "PATH": BIN + ":" + os.path.dirname(sys.executable), "HOME": HOME, "XDG_RUNTIME_DIR": RUN,
            "XDG_CONFIG_HOME": os.path.join(HOME, ".config"), "REPORT": REPORT,
-           "XDG_DATA_DIRS": os.environ.get("XDG_DATA_DIRS", ""), "GIO_USE_VFS": "local",
+           "XDG_DATA_DIRS": os.path.join(WORK, "share") + ":" + os.environ.get("XDG_DATA_DIRS", ""),
+           "XDG_CURRENT_DESKTOP": "Sona", "GIO_USE_VFS": "local",
            "GIO_USE_VOLUME_MONITOR": "unix", "DBUS_SESSION_BUS_ADDRESS": os.environ["DBUS_SESSION_BUS_ADDRESS"],
            "GI_TYPELIB_PATH": os.environ.get("GI_TYPELIB_PATH", ""), "PYTHONDONTWRITEBYTECODE": "1",
            "NO_AT_BRIDGE": "1", "GDK_BACKEND": "x11", "GSETTINGS_BACKEND": "memory", "LANG": "C.UTF-8"}
@@ -356,6 +364,103 @@ try:
     key("F2")
     named("Rename", "ideas.txt")
     check(wait(lambda: "ideas.txt" in here() and "notes.txt" not in here()), "F2 renames it", here())
+
+    # ----- shortcuts -----
+    with open(os.path.join(WORK, "share", "applications", "space-game.desktop"), "w") as f:
+        f.write("[Desktop Entry]\nType=Application\nName=Space Game\nName[de]=Weltraumspiel\nComment=A game\n"
+                "Exec=mate-terminal --game\nNoDisplay=false\nOnlyShowIn=Sona;\n")
+
+    def shown():
+        return [json.loads(ln[5:]) for ln in read(REPORT).splitlines() if ln.startswith("rows ")][-1]
+
+    def window_named(title):
+        wid = wait(lambda: xdo("search", "--onlyvisible", "--name", f"^{title}$"))
+        check(wid, f"the window {title} opens")
+        if wid:
+            xdo("windowfocus", "--sync", wid[-1])
+        return wid
+
+    def back():
+        time.sleep(0.5)
+        xdo("windowfocus", "--sync", window[-1])
+
+    line("Home")
+    key("Menu", "w", "s", "p")
+    if window_named("Shortcut to a program"):
+        xdo("type", "--delay", "30", "space")
+        key("Down", "Return")
+        back()
+    made = read(DESK + "/space-game.desktop")
+    check("Name=Space Game" in made and "OnlyShowIn" not in made and "Name[de]" not in made
+          and os.access(DESK + "/space-game.desktop", os.X_OK), "a shortcut to a program is made", made)
+    check("Space Game, program" in shown(), "and shown by its name", shown())
+    line("Space")
+    key("F2")
+    named("Rename", "My game")
+    check("My game, program" in shown() and "space-game.desktop" in here(),
+          "F2 on a shortcut changes the name that is shown", (shown(), here()))
+    key("Return")
+    check(wait(lambda: "mate-terminal --game" in read(STARTED)), "and it still starts the program", read(STARTED))
+    if os.path.exists(STARTED):
+        os.unlink(STARTED)
+
+    line("Home")
+    key("Menu", "w", "s", "w")
+    if window_named("Shortcut to a web page"):
+        xdo("type", "--delay", "30", "not an address")
+        key("Return")
+        check(xdo("search", "--onlyvisible", "--name", "^Shortcut to a web page$"),
+              "what is no address is not taken")
+        key("ctrl+a")
+        xdo("type", "--delay", "30", "www.example.com/a?b=1")
+        key("Tab")
+        xdo("type", "--delay", "30", "News / weather")
+        key("Return")
+        back()
+    made = read(DESK + "/News - weather.desktop")
+    check("Type=Link" in made and "URL=https://www.example.com/a?b=1" in made and "Name=News / weather" in made,
+          "a shortcut to a web page is made", (made, here()))
+    check("News / weather, web page" in shown(), "and shown as one", shown())
+    line("News")
+    key("Return")
+    check(wait(lambda: "web https://www.example.com/a?b=1" in read(STARTED)), "Enter opens it in the browser",
+          (read(STARTED), said()[-2:]))
+    if os.path.exists(STARTED):
+        os.unlink(STARTED)
+
+    far = os.path.join(HOME, "Far away")
+    os.makedirs(far)
+    with open(os.path.join(far, "recipe.txt"), "w") as f:
+        f.write("soup")
+    for letter, title, where, name in (("f", "Choose the file", far + "/recipe.txt", "recipe.txt"),
+                                       ("d", "Choose the folder", far, "Far away")):
+        line("Home")
+        key("Menu", "w", "s", letter)
+        if window_named(title):
+            xdo("type", "--delay", "30", where)     # "/" opens the box for a path
+            time.sleep(0.6)
+            key("Return")
+            time.sleep(0.4)
+            if xdo("search", "--onlyvisible", "--name", f"^{title}$"):
+                key("Return")
+            back()
+        link = os.path.join(DESK, name)
+        check(os.path.islink(link) and os.readlink(link).rstrip("/") == where, f"{title}: a link to it is made",
+              (here(), said()[-2:]))
+    check({"recipe.txt, shortcut", "Far away, folder, shortcut"} <= set(shown()), "both are shown as shortcuts", shown())
+    line("recipe")
+    key("Delete")
+    check(wait(lambda: "recipe.txt" not in here()) and read(far + "/recipe.txt") == "soup",
+          "a shortcut in the trash leaves the file where it is", here())
+    os.unlink(far + "/recipe.txt")
+    os.rmdir(far)
+    line("Home")
+    key("F5")
+    check("Far away, shortcut to something that is gone" in shown(), "a shortcut to nothing says so", shown())
+    for name in ("Far away", "News - weather.desktop", "space-game.desktop"):
+        if os.path.lexists(os.path.join(DESK, name)):
+            os.unlink(os.path.join(DESK, name))
+    time.sleep(1)
 
     def rows():
         """The files in the order of the list, as it was last filled."""

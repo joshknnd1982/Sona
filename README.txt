@@ -1171,7 +1171,8 @@ sessions has "Sona desktop" and "MATE" too.
   USB drive that is plugged in), Compress or Extract, Rename, Move to
   the trash, Properties. The trash: Empty Trash, which asks first. A
   drive: Safely remove, and Properties with its free space. On every
-  line: New (a folder or a text document), Sort by (name, date, size or
+  line: New (a folder, a text document, or a shortcut to a program, a web
+  page, a file or a folder), Sort by (name, date, size or
   kind), a terminal there, Sona Manager, and "Shut down, restart or log
   out".
   Control+C, Control+X and Control+V copy, cut and paste, also from and

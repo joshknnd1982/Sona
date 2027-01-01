@@ -15,7 +15,9 @@ January 1, 2027
   USB drive, Compress or Extract, and Properties are there, next to Rename
   and Move to the trash. The trash has Empty Trash, which asks first, and
   says how much is in it. A drive says how much space is free. On every
-  line you can make a new folder or text document, sort the Desktop by
+  line you can make a new folder or text document, or a shortcut to a
+  program, a web page, a file or a folder (New, Shortcut to). F2 on a
+  shortcut changes the name you hear. You can also sort the Desktop by
   name, date, size or kind, and open a terminal or Sona Manager. The menu
   only has what can be done with the line you are on. Control+C, Control+X
   and Control+V work too, also between the Desktop and Files. Nothing

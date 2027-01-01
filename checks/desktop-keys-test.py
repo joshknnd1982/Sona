@@ -436,6 +436,35 @@ def desktop_file_menu():
 check("The Desktop: copy, paste, Open With and Empty Trash, as Linda says them", desktop_file_menu)
 
 
+def desktop_shortcut():
+    """New, Shortcut to, A program: typed, heard, chosen and made."""
+    to_desktop()
+    key("Home")
+    time.sleep(1)
+    out = []
+    m = mark()
+    key("Menu", "w", "s", "p")
+    wait_active("^Shortcut to a program$", timeout=20)
+    out.append(said(m, "Find a program"))
+    m = mark()
+    run("xdotool type --delay 80 terminal")
+    out.append(said(m, "in the list"))
+    m = mark()
+    key("Down")
+    out.append(said(m, "Terminal"))
+    m = mark()
+    key("Return")
+    out.append(said(m, "Made a shortcut to a program"))
+    made = run("grep -l terminal /home/sona/Desktop/*.desktop").split()
+    assert made, "no shortcut was made"
+    run("rm -f " + " ".join(f"'{path}'" for path in made))
+    time.sleep(2)
+    return " / ".join(out)
+
+
+check("The Desktop: a shortcut to a program, as Linda says it", desktop_shortcut)
+
+
 def desktop_rename():
     to_desktop()
     key("End")
