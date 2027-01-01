@@ -10,6 +10,14 @@ says.
 January 1, 2027
 ---------------
 
+- The System Tray is a part of the Sona desktop now. Super+B lists the
+  programs that keep running in the background, with the menu each has in
+  the tray on Windows: Linda's own menu is there too. After them come the
+  network, the volume, the battery, Bluetooth and the time. It works from
+  your next log in. Some programs, such as Discord and Zoom, then go on
+  running in the tray when you close their window; Super+B has their Quit.
+  If you don't want that: Sona Manager, Desktops, "Offer programs the System
+  Tray". If you had switched it off, it stays off. Made by Kevin.
 - Shift+Enter shows what can be done with what you are on: on the Desktop, in
   Sona Files and in the Main Menu. It opens the same menu as the Menu key
   and Shift+F10, which still work. Enter alone opens, as before.

@@ -329,8 +329,7 @@ These work anywhere on the desktop.
   it on when you log in. On MATE, Super+Alt+M starts it, and its other
   keys work from then on; on KDE (Wayland) it does not work. It can be
   removed in Sona Manager, Installed Programs; its keys go with it.
-- Super+B: the System Tray, once it is installed (Sona Manager, Get
-  Software, Made by the Sona team, System Tray, or "sona add system-tray"). The programs that keep running in the
+- Super+B: the System Tray (by Kevin). The programs that keep running in the
   background after their window is closed (Zoom Workplace, Discord,
   Slack...). Enter, the Applications key, Shift+F10 or a right click
   opens a program's own menu, the one its tray icon has on Windows,
@@ -3899,13 +3898,6 @@ Installed Programs, such as linda or yaru):
 - sona-fan: Sona Fan, by Jessy M. While it is removed, the computer alone
   decides how fast its fan turns, and nobody warns when the water of a
   water cooling gets low.
-- system-tray: the System Tray, by Kevin. Optional: it is installed only
-  when added (Get Software, Made by the Sona team, or "sona add
-  system-tray"), and works from the next log in. Super+B, or System Tray
-  in the Main Menu, lists the programs running in the background, then
-  the network, the volume, the microphone, the battery, Bluetooth and
-  the time (see the Super+B key). Removed, Super+B does nothing and no
-  tray is offered to programs.
 
 Your choices (base, removed, added) are kept in
 /etc/nixos/sona-programs.json.

@@ -1477,8 +1477,8 @@
                 users = [ "sona" ];
                 modules = [ testMachine ];
               };
-              # The System Tray is optional; Super+B is tested with it.
-              sona.programChoice = { base = "full"; removed = [ ]; added = [ "system-tray" "cthulhu" ]; };
+              # (The System Tray, Super+B, comes with Sona: it is not added here.)
+              sona.programChoice = { base = "full"; removed = [ ]; added = [ "cthulhu" ]; };
               virtualisation.memorySize = 4096;
               virtualisation.cores = 4;
               virtualisation.diskSize = 8192;
