@@ -28,6 +28,7 @@ loader = importlib.machinery.SourceFileLoader("sona_menu", os.path.join(ROOT, "s
 spec = importlib.util.spec_from_loader("sona_menu", loader)
 menu = importlib.util.module_from_spec(spec)
 loader.exec_module(menu)
+menu.files_program = lambda: False      # Caja, whatever this computer has chosen
 
 count = 0
 failures = []
@@ -82,5 +83,18 @@ check("Files is gone (Places has Home Folder)", "Files" in text, False)
 
 for f in failures:
     print("FAIL:", f)
+
+# Folders open in Sona Files where that is chosen; Computer and Network are
+# Caja's own pages all the same.
+menu.files_program = lambda: True
+for where, want in (("/home/me/Music", ["sona-files", "/home/me/Music"]),
+                    ("sftp://box/music", ["sona-files", "sftp://box/music"]),
+                    ("computer:///", ["caja", "--no-desktop", "computer:///"]),
+                    ("network:///", ["caja", "--no-desktop", "network:///"])):
+    assert menu.open_place(where) == want, (where, menu.open_place(where))
+menu.files_program = lambda: False
+assert menu.open_place("/home/me/Music") == ["caja", "--no-desktop", "/home/me/Music"]
+print("ok   places open in the file manager that is chosen")
+
 print(f"places-test: {count - len(failures)} of {count} passed")
 sys.exit(1 if failures else 0)
