@@ -565,16 +565,53 @@ try:
             os.unlink(os.path.join(DESK, name))
     time.sleep(1)
 
+    # Shift+Enter on the Desktop: the menu, and the file is not opened.
+    if os.path.exists(STARTED):
+        os.unlink(STARTED)
+    line("apple.txt")
+    before = read(REPORT).count("\nmenu ")
+    key("shift+Return")
+    check(read(REPORT).count("\nmenu ") == before + 1 and last_menu()[0] == "apple.txt" and not read(STARTED),
+          "Shift+Enter opens the menu, not the file", (last_menu()[0], read(STARTED)))
+    key("Escape")
+
+    # ----- several files -----
+    for name in ("p1.txt", "p2.txt", "p3.txt"):
+        put(name, name)
+    time.sleep(1.5)
+    line("p1")
+    key("space", "Down", "Down", "space")
+    check(said()[-2:] == ["Picked. 1 picked.", "Picked. 2 picked."], "Space picks files and counts them", said()[-2:])
+    key("Menu")
+    several = plain(last_menu()[1])
+    key("Escape")
+    check("Copy 2 things" in several and "Rename" not in several and "Open" not in several
+          and letters(last_menu()[1])[0], "the menu is for both", several)
+    key("ctrl+c")
+    got = clipboard("x-special/mate-copied-files").stdout
+    check("p1.txt" in got and "p3.txt" in got and "p2.txt" not in got, "Control+C takes both, and only them", got)
+    key("Delete")
+    check(wait(lambda: "p2.txt" in here() and not {"p1.txt", "p3.txt"} & set(here())), "Delete takes both", here())
+    line("p2")
+    key("space", "Escape", "space", "space")
+    check(said()[-1] == "Not picked. 0 picked.", "Escape and Space let go again", said()[-4:])
+    os.unlink(os.path.join(DESK, "p2.txt"))
+    time.sleep(1)
+
     def rows():
         """The files in the order of the list, as it was last filled."""
         got = [json.loads(ln[5:]) for ln in read(REPORT).splitlines() if ln.startswith("rows ")][-1]
-        return [r for r in got if r in ("apple.txt", "Zebra.txt", "music.zip")]
+        return [r for r in got if r in ("apple.txt", "Zebra.txt", "music.zip", "Zoo, folder")]
     check(rows() == ["apple.txt", "music.zip", "Zebra.txt"], "sorted by name at first", rows())
     line("Home")
     key("Menu", "b", "d")
     check("Sorted by date, newest first." in said(), "Sort by, Date says so", said()[-2:])
     check(rows() == ["music.zip", "Zebra.txt", "apple.txt"], "and the newest is first", rows())
     check(json.loads(read(HOME + "/.config/sona/desktop.json") or "{}").get("sort") == "date", "and it is kept")
+    os.mkdir(DESK + "/Zoo")
+    check(wait(lambda: "Zoo, folder" in rows()) and rows()[0] == "Zoo, folder", "folders come before files", rows())
+    os.rmdir(DESK + "/Zoo")
+    wait(lambda: "Zoo, folder" not in rows())
     line("Home")
     key("Menu", "b", "n")
 
