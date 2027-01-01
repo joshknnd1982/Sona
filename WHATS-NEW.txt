@@ -21,6 +21,13 @@ January 1, 2027
   another synthesizer in Fenrir's own menu. If you never chose one, it
   speaks with OpenEVV as before. If you did, you hear that one now; to have
   OpenEVV again, choose it in the same menu or with Fenrir Voice.
+- Fixed: your own Linda Remote connection stays after a restart. If Linda
+  connected by itself to Sona's server (sonalinux.com) or to one Sona used
+  before, Sona took it for a help session that had been left on. At every
+  login it put another key in, switched connecting by itself off and
+  restarted Linda. Now only a real Sona Assist session is ended that way.
+  Your old key can't be brought back: set it once more in Linda's Settings,
+  Remote Access, with "Automatically connect" on, and it stays.
 
 
 December 31, 2026
