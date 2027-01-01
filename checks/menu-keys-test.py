@@ -10,7 +10,8 @@ computer.
 
 Each key is pressed on a made-up program, in the classic menu and in the
 search list; then O (Open), which only the entry's own menu has, must start
-the program.
+the program. It is also pressed on Programs itself, where G (New group) must
+open its window, and on the group Games, where R (Rename group) must.
 
     dbus-run-session -- PYTHON checks/menu-keys-test.py SONA XVFB XDOTOOL XKBCOMP XKBDIR WORK
 
@@ -124,9 +125,18 @@ try:
            "NO_AT_BRIDGE": "1", "GDK_BACKEND": "x11", "GSETTINGS_BACKEND": "memory",
            "LANG": "C.UTF-8", "XDG_CURRENT_DESKTOP": "Sona"}
 
-    def try_key(args, to_program, key):
-        """Open the menu, go to Space Game, press key (None: no key) and then
-        O. Says whether the program was started."""
+    def window(name):
+        return bool(subprocess.run([XDOTOOL, "search", "--onlyvisible", "--name", name],
+                                   env={"DISPLAY": display}, capture_output=True,
+                                   text=True).stdout.split())
+
+    def game_started():
+        return read(STARTED) == "started\n"
+
+    def try_key(args, go, key, letter="o", worked=game_started):
+        """Open the menu, go to an entry, press key (None: no key) and then
+        the letter of a line in the entry's own menu. Says whether that line
+        did its work."""
         open(STARTED, "w").close()
         menu = subprocess.Popen([sys.executable, "-I", "-B", MENU, *args], env=env,
                                 stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
@@ -138,12 +148,12 @@ try:
         if wid:
             xdo("windowfocus", "--sync", wid[-1])
         time.sleep(1.5)
-        to_program()
+        go()
         if key is not None:
             xdo("key", key)
             time.sleep(1)
-        xdo("key", "o")
-        opened = wait(lambda: read(STARTED) == "started\n", 3)
+        xdo("key", letter)
+        opened = wait(worked, 3)
         stop(menu)
         return opened
 
@@ -164,6 +174,17 @@ try:
         for name, key in KEYS:
             check(try_key(args, to_program, key),
                   f"in {where}, {name} opens the program's own menu, and O there opens it")
+
+    # The folders of the menu: Programs, and a group in it.
+    for what, go, letter, title in (
+            ("Programs", lambda: None, "g", "^New group$"),
+            ("the group Games", lambda: xdo("key", "Right"), "r", "^Rename the group Games$")):
+        def asked(title=title):
+            return window(title)
+        check(not try_key([], go, None, letter, asked), f"on {what}, {letter.upper()} alone asks nothing")
+        for name, key in KEYS:
+            check(try_key([], go, key, letter, asked),
+                  f"on {what}, {name} opens its own menu, and {letter.upper()} there works")
 finally:
     for p in reversed(started):
         stop(p)
