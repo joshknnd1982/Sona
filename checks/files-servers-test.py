@@ -39,6 +39,7 @@ def front(title, timeout=40):
             time.sleep(1)
             return
         time.sleep(0.5)
+    machine.screenshot("not-in-front")
     raise AssertionError(f"no window {title} in front, but {now!r}")
 
 
@@ -52,9 +53,10 @@ def said(since, *words, timeout=40):
         lines = machine.succeed(f"tail -c +{since + 1} {LOG} || true").splitlines()
         text = " | ".join(a or b for ln in lines if ln.startswith("Speaking [")
                           for a, b in re.findall(r"'((?:[^'\\]|\\.)*)'|\"((?:[^\"\\]|\\.)*)\"", ln))
-        if all(w.lower() in text.lower() for w in words):
+        if text and all(w.lower() in text.lower() for w in words):
             return text
-        time.sleep(0.5)
+        time.sleep(1)
+    machine.screenshot("not-said")
     raise AssertionError(f"Linda did not say {words}; she said: {text[-900:]}")
 
 
@@ -64,9 +66,18 @@ machine.wait_for_unit("test-ftp.service")
 machine.wait_for_open_port(2121)
 machine.wait_for_open_port(2122)
 machine.wait_for_open_port(22)
-machine.wait_until_succeeds("pgrep -u sona -f linda.py", timeout=240)
-machine.wait_until_succeeds(person("xdotool search --name '^Desktop$'"), timeout=120)
-time.sleep(20)
+machine.wait_for_x()
+machine.wait_until_succeeds(person("linda -k"), timeout=240)
+machine.wait_for_file("/home/sona/.Xauthority")
+machine.wait_for_window("Sona tour", timeout=240)
+time.sleep(15)
+key("Escape")
+# From here on Linda writes down what she says.
+run("linda -q")
+machine.wait_until_fails(person("linda -k"), timeout=60)
+machine.execute(person("linda --debug-logging") + " >/dev/null 2>&1 &")
+machine.wait_until_succeeds(person("linda -k"), timeout=90)
+time.sleep(8)
 run("echo mine > /home/sona/mine.txt")
 
 failures = []
