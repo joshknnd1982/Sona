@@ -49,6 +49,8 @@ let
   teamtalk = pkgs.callPackage ./teamtalk.nix { };
   rsgames = pkgs.callPackage ./rsgames.nix { };
   elten = pkgs.callPackage ./elten.nix { };
+  # With the OpenEVV library that Linda has, for older processors (klango.nix).
+  klango = pkgs.callPackage ./klango.nix { inherit (linda.packages.${pkgs.stdenv.hostPlatform.system}) openevv-libeci; };
   # Tux Typing, Tux4Kids' typing game, with Sona's speech patch.
   tuxtype-accessible = pkgs.callPackage ./tuxtype-accessible.nix { };
   brailleblaster = pkgs.callPackage ./brailleblaster.nix { };
@@ -1270,6 +1272,9 @@ in
   ++ lib.optional (have "rs-games") rsgames
   # Elten, the EltenLink client: not installed unless added (elten.nix).
   ++ lib.optional (have "elten") elten
+  # Klango 4, the Klango network's own program: not installed unless added
+  # (klango.nix).
+  ++ lib.optional (have "klango") klango
   # Tux Typing (talking): Tux4Kids' typing game for children, made to
   # speak through Speech Dispatcher (tuxtype-accessible.nix).
   ++ lib.optional (have "tux-typing") tuxtype-accessible

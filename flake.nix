@@ -2052,6 +2052,7 @@
             });
           rsgames = pkgs.callPackage ./rsgames.nix { };
           elten = pkgs.callPackage ./elten.nix { };
+          klango = pkgs.callPackage ./klango.nix { inherit (linda.packages.x86_64-linux) openevv-libeci; };
           tuxtype-accessible = pkgs.callPackage ./tuxtype-accessible.nix { };
           brailleblaster = pkgs.callPackage ./brailleblaster.nix { };
           google-voice = pkgs.callPackage ./google-voice.nix { };
@@ -2520,6 +2521,18 @@
               ${pkgs.python3.withPackages (p: [ p.numpy ])}/bin/python3 ${./checks/pockettts-addon-test.py} \
                 ${pkgs.callPackage ./pockettts-linda.nix { }}/share/linda/addons/pocketTTS \
                 ${(pkgs.callPackage ./pockettts-linda.nix { }).src}
+              # Klango's start script (klango.nix) with a stand-in download:
+              # the first start, and the voice for older processors
+              # (checks/klango-start-test.py).
+              python3 ${./checks/klango-start-test.py} ${pkgs.callPackage ./klango.nix {
+                inherit (linda.packages.x86_64-linux) openevv-libeci;
+                curl = pkgs.writeShellScriptBin "curl" ''
+                  out=; while [ $# -gt 1 ]; do [ "$1" = -o ] && out=$2; shift; done
+                  sleep "''${FAKE_SLOW:-0}"
+                  if [ -n "$out" ]; then exec cp "$FAKE_WEB/archive" "$out"; fi
+                  exec cat "$FAKE_WEB/page"
+                '';
+              }}/bin/klango "$TMPDIR/klango-start" ${linda.packages.x86_64-linux.openevv-libeci}/lib/libeci.so.1
               # Sona Media Center's Audio Vault part, against a stand-in
               # for the website (checks/audiovault-test.py).
               python3 ${./checks/audiovault-test.py} ${sonaTestRoot}

@@ -408,6 +408,19 @@
     "with": "Elten's program files (about 100 MB) and your Elten settings stay in your home folder, in .local/share/sona-elten and .local/share/elten."
   },
   {
+    "about": "The Klango network for blind people: forums, messages, conferences, blogs, radio, podcasts, a media player and many small programs. Klango 4 for Linux, a beta version, which talks by itself",
+    "by": "",
+    "commands": [
+      "klango"
+    ],
+    "id": "klango",
+    "mb": 1,
+    "minimal": false,
+    "name": "Klango",
+    "optional": true,
+    "with": "Klango's program files (about 800 MB) and your Klango settings stay in your home folder, in .local/share/sona-klango and .klango4."
+  },
+  {
     "about": "Tux4Kids' typing game for children, with speech added by Sona: menus, lessons, Fish Cascade and Comet Zap all talk",
     "by": "",
     "commands": [

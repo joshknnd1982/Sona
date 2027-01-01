@@ -95,7 +95,10 @@ What you get
   (accessible online games, under Games in the menu), Elten (the
   EltenLink social network for blind people, Elten 3 for Linux, under
   Internet; not installed unless added: Sona Manager, Get Software, or
-  sona add elten; see "Elten" below), Tux Typing
+  sona add elten; see "Elten" below), Klango (the audio portal and social
+  network for blind people, Klango 4 for Linux, under Internet; not
+  installed unless added: Sona Manager, Get Software, or sona add klango;
+  see "Klango" below), Tux Typing
   (talking) (Tux4Kids' typing game for children, with speech added by
   Sona, under Games; see "Tux Typing (talking)" below), BrailleBlaster
   (APH's braille transcription program, under Office; not installed
@@ -3261,6 +3264,35 @@ cannot update any more.
   login and logs in ~/.local/share/elten. Removing Elten leaves both. To
   start again from a fresh download, delete ~/.local/share/sona-elten.
 
+Klango
+------
+
+Klango is an audio portal and a social network made for blind people
+(klango.online): forums, messages, voice conferences, blogs, radio,
+podcasts, a media player and many small programs. It is not installed
+unless added: Sona Manager, Get Software, or sona add klango. Open it from
+Internet in the menu, or type klango in a terminal. You need a free Klango
+account; Klango can make one for you when it starts.
+
+Sona gives you Klango 4 for Linux. Klango's makers still call it a beta
+version, so expect a fault now and then.
+
+- The first start downloads Klango from klango.online (about 320 MB, and
+  800 MB when it is unpacked). Sona says so aloud, and Klango starts by
+  itself when it is ready.
+- Klango talks by itself, with its own voices and its own keys: the arrow
+  keys, Enter and Escape are the main ones, and F1 tells the others. The
+  screen reader has nothing to read while it is open, and stays quiet.
+- It also works on older computers. Klango's own OpenEVV voice only works
+  on processors with AVX2 (most since about 2013), and on others Klango
+  would say nothing at all. There Sona gives it Linda's OpenEVV instead,
+  each time Klango starts. If Klango has updated itself and is then
+  silent, close it with Alt+F4 and open it again.
+- Its program files are in ~/.local/share/sona-klango, and your settings,
+  login and logs in ~/.klango4. Removing Klango leaves both. To get the
+  newest version by hand, close Klango, delete ~/.local/share/sona-klango
+  and start Klango again. Your settings stay.
+
 Tux Typing (talking)
 --------------------
 
@@ -3846,7 +3878,7 @@ Installed Programs, such as linda or yaru):
 - brave, dictation, orca, talking-clock, terminal, calculator,
   developer-tools, claude-code, codex, antigravity, postroom,
   thunderbird, evolution, vlc, spotify, sona-studio, virtual-cables,
-  teamtalk, barnard (Sona Chat), barnard-terminal, rs-games, elten, tux-typing, wine, steam, appimage,
+  teamtalk, barnard (Sona Chat), barnard-terminal, rs-games, elten, klango, tux-typing, wine, steam, appimage,
   cloud-storage, iphone, onboard, space-battles.
 
 - media-center: Sona Media Center, by Josh. Your music, recordings and
