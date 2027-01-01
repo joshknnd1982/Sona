@@ -150,5 +150,17 @@
       "fenrir-voice"
     ],
     "with": "Fenrir keeps the voice you chose."
+  },
+  "arss": {
+    "name": "ARSS",
+    "about": "a reader for RSS and Atom feeds with a podcast player and a Czech TV and radio guide",
+    "by": "Pavel Vlček",
+    "version": "1.6.18",
+    "repo": "vlcekapps/arss-linux",
+    "rev": "7a5db0fea0d0c26398f1da7e29e3029c99f8489e",
+    "hash": "sha256-WeCyVr9Qzqtham3GhslxXVauyKPD+L7vBBk4aMl+5lU=",
+    "commands": [
+      "arss"
+    ]
   }
 }
