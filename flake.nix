@@ -2764,6 +2764,8 @@
               python3 ${./checks/repair-menu-test.py} ${sonaTestRoot}
               # The person's own Linda Remote key comes back after a help session.
               python3 ${./checks/assist-remote-test.py} ${sonaTestRoot}
+              # A person's own Linda Remote connection stays, login after login.
+              python3 ${./checks/remote-key-stays-test.py} ${sonaTestRoot}
               # Sound helpers in Sona Manager (checks/sound-helpers-test.py).
               python3 ${./checks/sound-helpers-test.py} ${sonaTestRoot}
               # Microphone effects in a private PipeWire with made-up
@@ -3155,6 +3157,28 @@
               dbus-run-session --config-file=${pkgs.dbus}/share/dbus-1/session.conf -- \
                 ${python}/bin/python3 ${./checks/menu-nvidia-test.py} ${./.} \
                 ${pkgs.xvfb}/bin/Xvfb ${pkgs.xdotool}/bin/xdotool $TMPDIR/t
+              touch $out
+            '';
+          # Alt by itself opens Sona Manager's menus, typed on a hidden display
+          # (checks/manager-alt-test.py).
+          #     nix build -L .#checks.x86_64-linux.manager-alt
+          manager-alt =
+            let python = pkgs.python3.withPackages (ps: [ ps.pygobject3 ]);
+            in pkgs.runCommand "sona-manager-alt-check" {
+              nativeBuildInputs = [ pkgs.dbus ];
+              GI_TYPELIB_PATH = lib.concatMapStringsSep ":" (x: "${x}/lib/girepository-1.0")
+                [ pkgs.gtk3 pkgs.pango.out pkgs.gdk-pixbuf pkgs.atk pkgs.harfbuzz pkgs.glib.out pkgs.gobject-introspection ];
+              XDG_DATA_DIRS = "${pkgs.adwaita-icon-theme}/share:${pkgs.hicolor-icon-theme}/share:${pkgs.gtk3}/share/gsettings-schemas/${pkgs.gtk3.name}:${pkgs.gsettings-desktop-schemas}/share/gsettings-schemas/${pkgs.gsettings-desktop-schemas.name}";
+            } ''
+              mkdir -p $TMPDIR/t
+              export HOME=$TMPDIR/t/home
+              mkdir -p $TMPDIR/etc
+              cp -r /etc/. $TMPDIR/etc/
+              printf 'ID=nixos\nNAME=NixOS\n' > $TMPDIR/etc/os-release
+              ${pkgs.bubblewrap}/bin/bwrap --dev-bind / / --bind $TMPDIR/etc /etc -- \
+                dbus-run-session --config-file=${pkgs.dbus}/share/dbus-1/session.conf -- \
+                  ${python}/bin/python3 ${./checks/manager-alt-test.py} ${./.} \
+                  ${pkgs.xvfb}/bin/Xvfb ${pkgs.xdotool}/bin/xdotool ${pkgs.xprop}/bin/xprop $TMPDIR/t
               touch $out
             '';
           # What the Desktop's menu does with files, typed on a hidden display

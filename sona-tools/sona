@@ -12283,11 +12283,13 @@ def is_help_key(key):
 
 
 def help_key_set():
-    """Whether Linda's settings are a help session's now. The look of the
-    key alone doesn't say it: a key left from an earlier help session may
-    have become the person's own, on a server of theirs."""
+    """Whether Linda's settings are a help session's now: the key looks
+    like one, and a session left its mark (the settings it kept, or Sona
+    Assist's note). The look of the key alone doesn't say it, and nor does
+    Sona's server: a key left from an earlier help session may have become
+    the person's own, and anybody may use Sona's server."""
     return is_help_key(ini_get(["remote", "controlServer"], "key")) and (
-        os.path.exists(REMOTE_BEFORE) or developer_help_on())
+        os.path.exists(REMOTE_BEFORE) or os.path.lexists(ASSIST_REMOTE_NOTE))
 
 
 def keep_remote():
@@ -12295,7 +12297,7 @@ def keep_remote():
     replaces them. A help session's there now are no settings of theirs: an
     earlier one left them, or this one asks twice, and what was there before
     is kept already. Returns whether they had a key of their own."""
-    if help_key_set():
+    if os.path.exists(REMOTE_BEFORE) and is_help_key(ini_get(["remote", "controlServer"], "key")):
         return False
     data = [[list(section), name, ini_get(list(section), name)] for section, name in REMOTE_PARTS]
     os.makedirs(os.path.dirname(REMOTE_BEFORE), exist_ok=True)
@@ -12550,22 +12552,6 @@ def assist_session_active():
         return True
 
 
-def developer_help_on():
-    """Whether Linda Remote is set to connect to Sona's help server by
-    itself: Get help from the developer, switched on before it was taken
-    out, or left on by a help session that ended badly. With a key of the
-    person's own it is their own connection, and none of Sona's business."""
-    import re
-    try:
-        with open(LINDA_INI) as f:
-            part = remote_settings(f.read())
-    except (OSError, ValueError, RuntimeError):
-        return False
-    return bool(re.search(r"^\s*autoconnect\s*=\s*True\s*$", part, re.M)
-                and re.search(rf"^\s*host\s*=\s*{HELP_HOSTS}\s*$", part, re.M)
-                and has_help_key(part))
-
-
 def has_help_key(part):
     """Whether the key in this part of Linda's settings (remote_settings)
     is a help session's."""
@@ -12575,11 +12561,13 @@ def has_help_key(part):
 
 
 def clear_interrupted_assist():
-    # Help from the developer has no Stop button any more, so if it is
-    # still switched on, it is switched off here, at login. A Sona Assist
-    # session that is running keeps its connection.
-    left_on = os.path.lexists(ASSIST_REMOTE_NOTE) or developer_help_on()
-    if left_on and not assist_session_active():
+    """At login: end a help session that the power or a crash cut short.
+    Only one that left its mark (help_key_set says which). Until January
+    2027 any automatic connection to Sona's server was taken for one, and
+    people's own keys were thrown away at every login."""
+    if not (os.path.lexists(ASSIST_REMOTE_NOTE) or os.path.exists(REMOTE_BEFORE)):
+        return
+    if not assist_session_active():
         try:
             get_help(False, lambda message: print(message, file=sys.stderr))
         except (OSError, RuntimeError) as e:
@@ -12621,7 +12609,8 @@ def get_help(on, log, key=None):
             theirs.append(True)
         else:
             set_autoconnect(False, key)
-    if on or help_key_set():
+    nothing = not on and not help_key_set()
+    if not nothing:
         was_running = restart_linda(change, log)
     # Else no help session's key is there: help never got as far as Linda's
     # settings. They are the person's own, and Linda needn't restart.
@@ -12640,6 +12629,8 @@ def get_help(on, log, key=None):
             os.unlink(left)
         except FileNotFoundError:
             pass
+    if nothing:
+        return "No help session is on. Linda Remote is as you set it up."
     if theirs:
         return ("The key you gave out no longer works. Linda Remote is set up again as it "
                 "was before the help session.")
@@ -16364,7 +16355,7 @@ on, such as Change the selected setting, Switch on or off, Uninstall and
 Try it. Tab from the list reaches them. The keys below (Enter, Space,
 Delete, T, Plus, Minus, M) are shortcuts for those same buttons.
 
-The Categories menu (F10, then the Right arrow key twice) hides categories
+The Categories menu (Alt by itself, then the Right arrow key twice) hides categories
 you don't use, and shows them again.
 
 Get Software: finds, installs and removes programs. It opens in the
@@ -16494,7 +16485,8 @@ told why.
 
 Log: everything Sona Manager has said, to read again.
 
-F10 opens the Actions menu. Other keys anywhere in the window:
+Alt, pressed and let go by itself, or F10 opens the Actions menu. Alt+A, B
+and H open Actions, Backup and Help. Other keys anywhere in the window:
 Control+F: search for new software.
 Control+U: check for updates. If there are any, you choose whether to
 install them now.
@@ -16635,6 +16627,43 @@ def run_gui(update=False, tab=None, fix=None):
             stop.grab_focus()
         return True
 
+    def alt_opens_menus(win):
+        """Alt pressed and let go, with no other key in between, opens the menu
+        bar of win at its first menu, as F10 does and as on Windows. Alt with a
+        letter, Alt+Tab, and Alt as part of a screen reader's own command do not.
+        (F10 stays. The same few lines are in Sona's other programs.)"""
+        alone = [False]
+        others = (Gdk.ModifierType.CONTROL_MASK | Gdk.ModifierType.SHIFT_MASK
+                  | Gdk.ModifierType.MOD1_MASK | Gdk.ModifierType.SUPER_MASK
+                  | Gdk.ModifierType.MOD4_MASK)
+
+        def f10(time):
+            ev = Gdk.Event.new(Gdk.EventType.KEY_PRESS)
+            ev.key.window = win.get_window()
+            ev.key.keyval = Gdk.KEY_F10
+            ev.key.send_event = True
+            ev.key.time = time
+            ev.set_device(Gdk.Display.get_default().get_default_seat().get_keyboard())
+            win.emit("key-press-event", ev)
+
+        def see(_win, event):
+            # "event" comes before the window's own key handlers, so a key that
+            # one of them uses up is seen here too.
+            kind = event.type
+            if kind == Gdk.EventType.KEY_PRESS:
+                alone[0] = (event.key.keyval in (Gdk.KEY_Alt_L, Gdk.KEY_Alt_R)
+                            and not event.key.state & others)
+            elif kind == Gdk.EventType.KEY_RELEASE:
+                opens = alone[0] and event.key.keyval in (Gdk.KEY_Alt_L, Gdk.KEY_Alt_R)
+                alone[0] = False
+                if opens:
+                    f10(event.key.time)
+                    return True
+            elif kind in (Gdk.EventType.FOCUS_CHANGE, Gdk.EventType.GRAB_BROKEN):
+                alone[0] = False
+            return False
+        win.connect("event", see)
+
     class Window(Gtk.Window):
         def __init__(self):
             super().__init__(title="Sona Manager")
@@ -16646,6 +16675,7 @@ def run_gui(update=False, tab=None, fix=None):
             self.add(vbox)
 
             menubar = Gtk.MenuBar()
+            alt_opens_menus(self)
             self.menubar = menubar
             self.page_of = {}
             vbox.pack_start(menubar, False, False, 0)
@@ -17112,7 +17142,7 @@ def run_gui(update=False, tab=None, fix=None):
                          "Install Sona to add programs and update.", speak=False)
             # Not said: the screen reader is reading the new window just now.
             self.say("Type in the search box and press Enter. Control+Page Down "
-                     "changes category. F1 for keyboard help, F10 for the menus.",
+                     "changes category. F1 for keyboard help, Alt or F10 for the menus.",
                      speak=False)
             self.go_to("get-software")
             self.sw_find.grab_focus()

@@ -58,7 +58,8 @@ What you get
   started again by itself, and so is your screen reader, and Sona says
   so aloud. On the
   text consoles (Control+Alt+F2 to F6) a third screen reader, Fenrir,
-  talks, so there is speech even if the desktop doesn't start.
+  talks, so there is speech even if the desktop doesn't start. Its voice
+  can be changed: see "Fenrir's voice".
 - Linda Remote, which Sona Assist uses when a Sona helper connects (see below).
 - Braille displays over USB and Bluetooth, with Linda (BRLTTY; see
   "Braille displays" below).
@@ -1047,6 +1048,28 @@ automatic login is off, as Sona did before December 2026, turn on the
 setting sona.textConsoleLogin (Sona Manager, Settings) and restart. After
 logging in there, Start the Sona desktop in the console menu starts the
 desktop (or type start-sona).
+
+
+Fenrir's voice
+--------------
+
+Fenrir, the screen reader of the text consoles, speaks with OpenEVV, like
+Linda. To give it another voice, add Fenrir Voice (Sona Manager, Get
+Software, Made by the Sona team, Fenrir Voice; or in a terminal: sona add
+fenrir-voice) and open it from the Main Menu.
+
+- The arrow keys choose a synthesizer. Tab goes to the language, and then
+  to the voice. Enter on a voice says something with it. The voices of
+  eSpeak NG have variants too, one Tab further.
+- Alt+E, Alt+P and Alt+O go to the speed, the pitch and the volume.
+- Alt+U, Use this voice for Fenrir, makes the change. Fenrir speaks with
+  the new voice at once, and keeps it when the computer restarts.
+
+It is one voice for the whole computer, so Sona may ask for your
+password. It does not change Linda's or Orca's voice. Voices that you add
+in Sona Manager are in the list too. At a text console you can also
+change the voice in Fenrir's own menu: Fenrir key+F (the Fenrir key is
+Insert).
 
 
 The Sona Main Menu
@@ -3021,7 +3044,7 @@ The password is kept apart from the other settings, in a file only you
 can read (~/.config/virtual-cables/stream-passwords.json), and is never
 on a command line.
 
-Set up a radio show (in the Actions menu, F10, or the button) makes
+Set up a radio show (in the Actions menu, Alt+A, or the button) makes
 three cables for a live show with TeamTalk callers. Show: your
 microphone and the music (play Sona Media Center into Show Input).
 Callers: TeamTalk plays into it, and you hear it. On air: Show and
@@ -3050,7 +3073,7 @@ sona-sonobus. It then appears in the menu under Sound and Video.
 The window has seven parts, from top to bottom: your saved Groups, the
 People in the group, Sending, Receiving, Metronome and recording, the
 Chat, and Messages. Tab goes through everything, F6 from part to part,
-and Alt+1 to Alt+7 straight to one. F10 opens the menus, where each action
+and Alt+1 to Alt+7 straight to one. Alt by itself, or F10, opens the menus, where each action
 has its key written next to it, and F1 lists every key. Every action also
 has a control you can see and click.
 
@@ -3172,8 +3195,8 @@ typing. Settings has the packet length and the incoming buffer for a
 slow connection.
 
 The window has views; Tab moves between them: Servers (the same list as
-barnard-ui), Channels and people, the Log, and the message box. F10
-opens the menus, F1 lists every key. Barnard's own keys work anywhere:
+barnard-ui), Channels and people, the Log, and the message box. Alt by
+itself, or F10, opens the menus, F1 lists every key. Barnard's own keys work anywhere:
 
 - Control+T transmits (talks) or stops. With "Remember transmission
   state" on (Settings), the next connection starts as you left it. With
@@ -3403,8 +3426,8 @@ arrow key closes it again. Tab from a group reaches a button for each of
 its categories. Control+Page Down goes to the next category, Control+Page Up to the
 one before, and Alt with a letter goes straight to one (F1 lists them).
 Tab moves around inside the category you are on; in a list, the arrow keys
-move and Tab leaves the list. The Categories menu (F10, then Right
-arrow) hides the categories you don't use.
+move and Tab leaves the list. The Categories menu (Alt by itself, then
+Right arrow twice) hides the categories you don't use.
 
 You never have to know a shortcut. After each list there are buttons for
 what you can do with the line you are on, such as Change the selected
@@ -3684,7 +3707,7 @@ shortcuts for those same buttons.
   what changed and offers to restart or log out now.
 - Log: everything Sona Manager has said (no key of its own: Alt+L is
   Get Software's).
-- F1: keyboard help. F10: the menus.
+- F1: keyboard help. Alt by itself, or F10: the menus.
 
 Installing, updating and undoing ask for your password and can take a
 few minutes. A message tells you when they are done.
@@ -3960,7 +3983,7 @@ own page on GitHub says how to get it there.
   Enter plays or shows a story, typing answers it, and New story posts a
   photo of yours. Whoever posted a story sees that you were on it.
 - Several accounts, each with its own phone number: Add an account, in the
-  main menu (F10), logs in to one more. The window shows one at a time.
+  main menu (Alt by itself, or F10), logs in to one more. The window shows one at a time.
   The main menu, or Control+Shift+1, 2 and so on, goes to another. New
   messages of all are said, with the name of the account; Settings,
   Accounts, can switch that off, and logs out of one.

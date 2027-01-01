@@ -137,5 +137,18 @@
     "commands": [
       "blindradio"
     ]
+  },
+  "fenrir-voice": {
+    "name": "Fenrir Voice",
+    "about": "changes the voice of Fenrir, the screen reader of the text consoles: choose a synthesizer, a language and a voice, hear it, and Fenrir speaks with it at once and keeps it",
+    "by": "Josh Kennedy",
+    "version": "1.0.0",
+    "repo": "joshknnd1982/fenrir-voice",
+    "rev": "0b9f2d1e9d932fc647f437bd4034fa5bbe8db663",
+    "hash": "sha256-QoFob7GQkKywaMosDYwWrxsSDbrBZuqqiFpelnPCJSA=",
+    "commands": [
+      "fenrir-voice"
+    ],
+    "with": "Fenrir keeps the voice you chose."
   }
 }

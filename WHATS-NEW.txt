@@ -24,11 +24,38 @@ January 1, 2027
 - Fixed: on the Desktop, after a letter had jumped to a name, the next keys
   did nothing for some seconds: not the Menu key, F2, nor Delete. They work
   at once now.
+- Fenrir Voice, a new program: a small window that changes the voice of
+  Fenrir, the screen reader of the text consoles (Control+Alt+F2 to F6).
+  Choose a synthesizer, a language and a voice, press Enter to hear it, and
+  press Alt+U to use it. Fenrir speaks with it at once. To get it: Sona
+  Manager, Get Software, Made by the Sona team, Fenrir Voice. By Josh
+  Kennedy. If you don't add it, nothing changes.
+- Fixed: Fenrir keeps the voice you choose for it. It went back to OpenEVV
+  each time the computer started, also when you had chosen and saved
+  another synthesizer in Fenrir's own menu. If you never chose one, it
+  speaks with OpenEVV as before. If you did, you hear that one now; to have
+  OpenEVV again, choose it in the same menu or with Fenrir Voice.
+- Fixed: your own Linda Remote connection stays after a restart. If Linda
+  connected by itself to Sona's server (sonalinux.com) or to one Sona used
+  before, Sona took it for a help session that had been left on. At every
+  login it put another key in, switched connecting by itself off and
+  restarted Linda. Now only a real Sona Assist session is ended that way.
+  Your old key can't be brought back: set it once more in Linda's Settings,
+  Remote Access, with "Automatically connect" on, and it stays.
 
 
 December 31, 2026
 -----------------
 
+- Alt opens the menus. Press Alt and let it go, with no other key, and the
+  first menu opens, as on Windows; the arrow keys go through the menus and
+  Escape closes them. It works in Sona Manager, Postroom, Sona Chat, Sona
+  Media Center, Sona Jukebox, Sona MUD, SonoBus, Virtual Cables, Sona
+  Virtual Machines and Sona Studio's Sound Editor; Sona Studio, Talking
+  Maps, Sona Telegram and Sona Broadcast Center had it already. In Postroom
+  you land on File, and Down Arrow opens it. Alt with a letter goes straight
+  to one menu, and F1 in most of these programs now says which letters. F10
+  still works. In a virtual machine's own screen, Alt goes to that machine.
 - Sona Manager has one page for programs now: Get Software. It takes the
   place of Find New Software, All Software and Community Programs. It opens
   in the search box: type what you want, press Enter, and the first program
