@@ -760,14 +760,12 @@ in
         (lib.optionals (off "dictation") [ "alt + shift + d\n    sona-dictate\n" ]
           ++ lib.optionals (off "talking-clock") [ "ctrl + alt + k\n    sona-clock now\n" ]
           ++ lib.optionals (off "calculator") [ "XF86Calculator\n    gnome-calculator\n" ]
-          ++ lib.optionals (off "system-tray") [ "super + b\n    sona-tray\n" ]
           ++ lib.optionals (off "orca") [ "ctrl + alt + o\n    sona-reader orca\n" ]
           ++ lib.optionals (off "cthulhu") [ "ctrl + alt + c\n    sona-reader cthulhu\n" ]
           ++ lib.optionals (off "magnifier") magnifierKeys)
         (lib.optionals (off "dictation") [ "" ]
           ++ lib.optionals (off "talking-clock") [ "" ]
           ++ lib.optionals (off "calculator") [ "" ]
-          ++ lib.optionals (off "system-tray") [ "" ]
           ++ lib.optionals (off "orca") [ "" ]
           ++ lib.optionals (off "cthulhu") [ "" ]
           ++ lib.optionals (off "magnifier") (map (_: "") magnifierKeys))

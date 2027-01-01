@@ -37,42 +37,10 @@ let
     install -Dm644 -t $out/share/sona-clock/sounds ${./sona-tools/clock-sounds}/*
   '';
 
-  # The System Tray (sona-tools/sona-tray): Super+B lists the programs that
-  # keep running in the background, with their menus, then the network, the
-  # volume, the microphone, the battery, Bluetooth and the time (nmcli,
-  # pactl, UPower and BlueZ, asked when the window opens). A package of its
-  # own, so that it can be installed and removed in Sona Manager (id
-  # system-tray in sona-programs.nix): sona-session starts its tray only
-  # when it is installed.
+  # The System Tray (sona-tray, Super+B) and the Task Manager need
   # python-xlib: the older X11 tray (XEmbed), for GtkStatusIcon, wxWidgets
-  # (Linda's own icon) and Wine programs.
+  # (Linda's own icon) and Wine programs, and the open windows.
   trayPython = pkgs.python3.withPackages (ps: [ ps.pygobject3 ps.xlib ]);
-  sona-tray = pkgs.stdenv.mkDerivation {
-    pname = "sona-tray";
-    version = "2026.12.25";
-    dontUnpack = true;
-    nativeBuildInputs = [ pkgs.gobject-introspection pkgs.wrapGAppsHook3 ];
-    buildInputs = [ pkgs.gtk3 trayPython ];
-    installPhase = ''
-      install -Dm755 ${./sona-tools/sona-tray} $out/bin/sona-tray
-      mkdir -p $out/share/applications
-      cat > $out/share/applications/sona-tray.desktop <<EOF
-      [Desktop Entry]
-      Type=Application
-      Name=System Tray
-      Comment=Programs running in the background, Wi-Fi, volume and battery (Super+B)
-      Exec=sona-tray
-      Icon=preferences-desktop
-      Terminal=false
-      Categories=Utility;
-      Keywords=tray;notification area;background;quit;exit;Zoom;wifi;wi-fi;network;volume;mute;microphone;battery;bluetooth;
-      EOF
-    '';
-    postFixup = ''
-      sed -i '1s|.*|#!${trayPython}/bin/python3|' $out/bin/.sona-tray-wrapped
-    '';
-    meta.mainProgram = "sona-tray";
-  };
 
   # The plugins of the microphone effects (sona-mic-effects): RNNoise's
   # noise removal (only its LADSPA part), the SWH plugins (compressor,
@@ -131,6 +99,23 @@ let
       install -Dm755 sona-desktop $out/bin/sona-desktop
       install -Dm755 sona-notify $out/bin/sona-notify
       install -Dm755 sona-switch $out/bin/sona-switch
+      # The System Tray: Super+B lists the programs that keep running in the
+      # background, with their menus, then the network, the volume, the
+      # microphone, the battery, Bluetooth and the time.
+      install -Dm755 sona-tray $out/bin/sona-tray
+      mkdir -p $out/share/applications
+      cat > $out/share/applications/sona-tray.desktop <<EOF
+      [Desktop Entry]
+      Type=Application
+      Name=System Tray
+      Comment=Programs running in the background, Wi-Fi, volume and battery (Super+B)
+      Exec=sona-tray
+      Icon=preferences-desktop
+      Terminal=false
+      OnlyShowIn=Sona;
+      Categories=Utility;
+      Keywords=tray;notification area;background;quit;exit;Zoom;wifi;wi-fi;network;volume;mute;microphone;battery;bluetooth;
+      EOF
       # Sona Task Manager (Control+Shift+Escape): the open programs, and
       # ending one that is stuck. It runs with python-xlib (postFixup).
       install -Dm755 sona-task-manager $out/bin/sona-task-manager
@@ -453,6 +438,7 @@ let
       # The Task Manager reads the windows and asks them whether their
       # programs answer with python-xlib, as the System Tray does.
       sed -i '1s|.*|#!${trayPython}/bin/python3|' $out/bin/.sona-task-manager-wrapped
+      sed -i '1s|.*|#!${trayPython}/bin/python3|' $out/bin/.sona-tray-wrapped
     '';
     meta.mainProgram = "sona";
   };
@@ -691,7 +677,6 @@ in
       environment.systemPackages = [ sona-manager pkgs.pciutils pkgs.usbutils
         pkgs.pulseaudio pkgs.alsa-utils ]
         ++ lib.optional config.sona.programs.clock-sounds.enable sona-clock-sounds
-        ++ lib.optional config.sona.programs.system-tray.enable sona-tray
         ++ lib.concatMap (name:
           let found = programFor name; in
           # A program that has left NixOS, been renamed there, or that

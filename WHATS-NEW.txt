@@ -10,16 +10,14 @@ says.
 January 1, 2027
 ---------------
 
-- The System Tray now comes with Sona. Super+B lists the programs that keep
-  running in the background, with the menu each has in the tray on Windows:
-  Linda's own menu is there too. After them come the network, the volume,
-  the battery, Bluetooth and the time. It works from your next log in. Some
-  programs, such as Discord and Zoom, then go on running in the tray when
-  you close their window; Super+B has their Quit. To have no tray: Sona
-  Manager, Desktops, "Offer programs the System Tray", or remove System Tray
-  in Installed Programs. If you had switched it off, it stays off. If you had
-  added it once and removed it, it comes back now; remove it again, and it
-  stays away.
+- The System Tray is a part of the Sona desktop now. Super+B lists the
+  programs that keep running in the background, with the menu each has in
+  the tray on Windows: Linda's own menu is there too. After them come the
+  network, the volume, the battery, Bluetooth and the time. It works from
+  your next log in. Some programs, such as Discord and Zoom, then go on
+  running in the tray when you close their window; Super+B has their Quit.
+  If you don't want that: Sona Manager, Desktops, "Offer programs the System
+  Tray". If you had switched it off, it stays off. Made by Kevin.
 - The menus know what they are on. On the Desktop, the Menu key on a file
   now has, right after Open, what fits that kind of file: the other
   programs made for it; Play the music in it, on a folder; Save just the
