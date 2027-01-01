@@ -178,6 +178,7 @@ try:
     check(wait(lambda: windows("^Your home folder - Files$"), 30), "it opens on the home folder")
     time.sleep(1)
     front()
+    check(xdo("search", "--onlyvisible", "--class", "^sona-files$"), "its window has the class its menu entry names")
     check(rows() == ["Desktop, folder", "Music, folder", "Papers, folder", "zebra.txt"], "its files are there", rows())
 
     key("m", "Return")

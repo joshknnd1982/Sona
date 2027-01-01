@@ -2982,6 +2982,7 @@ def main():
         return open_kind(sys.argv[2])
     if sys.argv[1:2] == ["files"]:
         GLib.set_prgname("sona-files")
+        Gdk.set_program_class("sona-files")     # the window's class, as its menu entry says
         GLib.set_application_name("Files")
         return run_files(sys.argv[2:])
     if sys.argv[1:]:
