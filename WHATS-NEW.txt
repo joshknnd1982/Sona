@@ -40,8 +40,14 @@ January 1, 2027
   Sona Files. F1 there lists every key. Control+Enter opens a folder in a
   separate window, and Control+Shift+Enter in another tab; Control+Tab goes
   from tab to tab, and Control+W closes one. If you want every folder in a
-  window of its own, choose that in the View menu. Your folders still open in Files
-  (Caja) as before; nothing changes until you open Sona Files yourself.
+  window of its own, choose that in the View menu.
+- Sona Files takes the place of Caja, which is gone. Your folders, USB
+  drives and "Show in folder" in a web browser open in Sona Files. Your
+  files and bookmarks are where they were. Connect to Server in the Main
+  Menu opens Sona Files' own window. Places has no Network any more: type
+  the address of the other computer in Connect to Server. In MATE, the
+  desktop is now the same plain list as on the Sona desktop. If you chose
+  another file manager yourself, it stays.
 - On the Desktop and in Sona Files, Space picks a file, so that you can copy,
   move, send or delete several at once. Control+A picks all, and Escape lets
   go of them. (Space used to open the file on the Desktop, as Enter does.)
