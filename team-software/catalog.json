@@ -142,10 +142,10 @@
     "name": "Fenrir Voice",
     "about": "changes the voice of Fenrir, the screen reader of the text consoles: choose a synthesizer, a language and a voice, hear it, and Fenrir speaks with it at once and keeps it",
     "by": "Josh Kennedy",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "repo": "joshknnd1982/fenrir-voice",
-    "rev": "0b9f2d1e9d932fc647f437bd4034fa5bbe8db663",
-    "hash": "sha256-QoFob7GQkKywaMosDYwWrxsSDbrBZuqqiFpelnPCJSA=",
+    "rev": "7f511368a4ab2afd53bfbb6d12ec1fa1848b8485",
+    "hash": "sha256-yxHFkl/fI5CYRcOQEbNsDiZyueNjX5npyrYvaQeF2o0=",
     "commands": [
       "fenrir-voice"
     ],
