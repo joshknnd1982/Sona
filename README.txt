@@ -1185,6 +1185,25 @@ sessions has "Sona desktop" and "MATE" too.
   to Files; a file that is there already is never written over, the new
   one is called "(copy)". Control+Shift+N makes a folder, Alt+Enter shows
   the properties.
+- Space picks a file, on the Desktop and in Sona Files, to do something
+  with several: copy, cut, send to a drive, compress, move to the trash.
+  Control+A picks all, Escape lets go of them.
+- Sona Files shows any other folder as the same plain list, with the same
+  keys and the same menu as the Desktop. It is in the Main Menu as Sona
+  Files. Enter goes into a folder, and Backspace goes out, onto the folder
+  you came from. Alt+Left and Alt+Right go back and forward, Alt+Home goes
+  to your home folder, and with Control+L you type the folder. Control+F
+  finds files by a part of their name, in this folder and all folders in
+  it; Escape stops it. Control+H shows hidden files. Alt+G is the Go menu:
+  your folders, the trash, the drives and Servers. In the trash, Enter puts
+  a file back where it was, and Delete deletes it for good (it asks). F1
+  lists every key.
+  Servers: Alt+G, Servers, Connect to a server. It can do SFTP, FTPS, FTP,
+  Windows shared folders and WebDAV. Type the address, or paste a whole
+  one like ftp://ftp.example.com/music. With a name it stays in the Go
+  menu. FTP without protection sends your password so that others on the
+  way can read it; Sona Files says so and asks first. A server has no
+  trash: deleting there is for good, and it asks.
 - Files is Caja, MATE's file manager. It starts in its list view, one
   file on a line. Its side pane has your folders, the trash, and USB
   sticks and drives. File, Connect to Server reaches shared folders on
