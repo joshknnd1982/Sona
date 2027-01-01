@@ -453,10 +453,32 @@ try:
     check(wait(lambda: sd.load_settings().get("each_window") is True), "a window for each folder", sd.load_settings())
     key("alt+w", "alt+s", "Down")
     check(wait(lambda: sd.load_settings().get("sort") == "date"), "the order", sd.load_settings())
-    key("Up", "Escape")
+    key("Up")
+    # Where it starts: the last folder, then one of your own.
+    key("alt+i", "End")
+    check(wait(lambda: sd.load_settings().get("start") == "last"), "start in the last folder", sd.load_settings())
+    key("alt+p")
+    check(front("^Pick the folder to start in$"), "a folder of your own can be picked")
+    xdo("type", "--delay", "40", os.path.join(HOME, "Papers"))
+    time.sleep(0.5)
+    key("Return")
+    time.sleep(0.6)
+    if windows("^Pick the folder to start in$"):
+        key("Return")
+    check(wait(lambda: sd.load_settings().get("start") == os.path.join(HOME, "Papers")), "and is kept",
+          (sd.load_settings(), said()[-2:]))
+    front("^Preferences$")
+    key("Escape")
     time.sleep(0.3)
+    check(sd.start_folder() == os.path.join(HOME, "Papers"), "a new window starts there", sd.start_folder())
+    sd.save_setting("start", "/no/such/drive")
+    check(sd.start_folder() == HOME, "one that is gone: the home folder", sd.start_folder())
+    sd.save_setting("start", "last")
+    sd.save_setting("last", os.path.join(HOME, "Music"))
+    check(sd.start_folder() == os.path.join(HOME, "Music"), "the last one", sd.start_folder())
+    kept = {k: v for k, v in sd.load_settings().items() if k not in ("start", "last")}
     front()
-    check(not windows("^Preferences$") and sd.load_settings() == {"folders_first": True, "each_window": False, "sort": "name"},
+    check(not windows("^Preferences$") and kept == {"folders_first": True, "each_window": False, "sort": "name"},
           "Escape closes it, and all of it is kept", sd.load_settings())
     os.remove(os.path.join(HOME, "apple.txt"))
     wait(lambda: "apple.txt" not in rows())

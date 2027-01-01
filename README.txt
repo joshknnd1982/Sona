@@ -312,8 +312,8 @@ These work anywhere on the desktop.
 - Control+Alt+E: email. Control+Alt+W: the web browser.
   Control+Shift+Alt+H: your home folder.
 - Super+D: the Desktop, where the Sona Manual and What's new in Sona are.
-- Super+E (Windows+E): Sona Files, on your home folder. Each press opens
-  another window.
+- Super+E (Windows+E): Sona Files, on your home folder, or the folder you
+  picked in its Preferences. Each press opens another window.
 - Super+Alt+M: the magnifier, on or off, for low vision (Sona
   Magnifier). While it is on: Super+Alt+Equals and Super+Alt+Minus
   zoom in and out (up to 32 times), Super+Alt+V switches between full
@@ -1211,8 +1211,9 @@ sessions has "Sona desktop" and "MATE" too.
   for each drive that can be unplugged. The home folder says which drives
   are plugged in.
   Preferences: Control+Comma, or the Edit menu. There you pick the order,
-  folders before files or mixed, and whether each folder opens in a window
-  of its own. The Desktop takes the order from there when you next log in.
+  folders before files or mixed, whether each folder opens in a window of
+  its own, and the folder it starts in: the home folder, another of your
+  folders, the last one you were in, or your own pick. The Desktop takes the order from there when you next log in.
   Servers: Alt+G, Servers, Connect to a server. It can do SFTP, FTPS, FTP,
   Windows shared folders and WebDAV. Type the address, or paste a whole
   one like ftp://ftp.example.com/music. With a name it stays in the Go

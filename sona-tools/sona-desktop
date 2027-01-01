@@ -323,6 +323,16 @@ def folders_first():
     return load_settings().get("folders_first") is not False
 
 
+def start_folder():
+    """Where a new window of Sona Files starts: the home folder, or what was
+    picked in Preferences. One that is not there now (a drive that was taken
+    out) is the home folder for this time."""
+    kept = load_settings()
+    place = kept.get("last") if kept.get("start") == "last" else kept.get("start")
+    return place if isinstance(place, str) and os.path.isabs(place) and os.path.isdir(place) \
+        else os.path.expanduser("~")
+
+
 def save_sort(sort):
     save_setting("sort", sort)
 
@@ -1807,15 +1817,15 @@ In the trash
 The window
   Alt by itself: the menus. F5: read the folder again.
   Control+H: show or leave out hidden files.
-  Control+Comma: Preferences: the order, folders before files or mixed, and
-  whether each folder opens in a window of its own.
+  Control+Comma: Preferences: the order, the folder to start in, folders
+  before files or mixed, and whether each folder opens in a window of its own.
   Alt+P: places and drives: your folders, the trash, every drive with its
   free space, and your servers. A letter goes to one at once. A drive can be
   removed safely there too.
   F1: this help.
 
 Windows and tabs
-  Super+E, anywhere in Sona: a new window with your home folder.
+  Super+E, anywhere in Sona: a new window, in the folder you start in.
   Control+Enter: open the folder in a separate window.
   Control+Shift+Enter: open it in another tab of this window.
   Control+N: another window, and Control+T another tab, with this folder.
@@ -1966,8 +1976,20 @@ class Files(FileList):
         if self.volumes is not None:
             for signal in ("mount-added", "mount-removed"):
                 self.volumes.connect(signal, self.drives_changed)
-        self.connect("destroy", lambda *_: self.monitor and self.monitor.cancel())
-        self.go(place or os.path.expanduser("~"), quiet=True)
+        self.connect("destroy", self.closed)
+        self.go(place or start_folder(), quiet=True)
+
+    def closed(self, *_):
+        if self.monitor:
+            self.monitor.cancel()
+        # For a start in the last folder. Not the trash, and no server: it
+        # may need its password first.
+        path = self.folder.get_path()
+        if load_settings().get("start") == "last" and not self.trash and path and not is_far(path):
+            try:
+                save_setting("last", path)
+            except OSError:
+                pass
 
     def where(self):
         return self.name()
@@ -2761,6 +2783,57 @@ class Files(FileList):
         label.set_mnemonic_widget(order)
         area.add(label)
         area.add(order)
+        label = Gtk.Label(label="Start _in:", use_underline=True, xalign=0)
+        start = Gtk.ComboBoxText()
+        label.set_mnemonic_widget(start)
+        home = os.path.expanduser("~")
+
+        def fill_starts():
+            """The usual folders, the last one, and one of the person's own."""
+            start.remove_all()
+            usual = [(name.replace("_", ""), place) for name, place in self.places(False)
+                     if os.path.isabs(place) and place != "/"]
+            for name, place in usual:
+                start.append("home" if place == home else place, name)
+            start.append("last", "The last folder I was in")
+            now = load_settings().get("start") or "home"
+            if now not in ("home", "last") and now not in [place for _, place in usual]:
+                start.append(now, f"{os.path.basename(now) or now}, {now}")
+            start.set_active_id(now)
+
+        def started(box):
+            picked = box.get_active_id()
+            if picked and picked != (load_settings().get("start") or "home"):
+                try:
+                    save_setting("start", picked)
+                except OSError as e:
+                    self.say(f"That can't be kept: {e.strerror}.")
+
+        def pick_own(_button):
+            chooser = Gtk.FileChooserDialog(title="Pick the folder to start in", transient_for=dialog, modal=True,
+                                            action=Gtk.FileChooserAction.SELECT_FOLDER)
+            chooser.add_button("_Cancel", Gtk.ResponseType.CANCEL)
+            chooser.add_button("_Start in this folder", Gtk.ResponseType.OK)
+            chooser.set_default_response(Gtk.ResponseType.OK)
+            chooser.set_current_folder(home if self.trash else self.folder.get_path())
+            answer, chosen = chooser.run(), chooser.get_filename()
+            chooser.destroy()
+            if answer == Gtk.ResponseType.OK and chosen:
+                try:
+                    save_setting("start", "home" if chosen == home else chosen)
+                except OSError as e:
+                    self.say(f"That can't be kept: {e.strerror}.")
+                    return
+                fill_starts()
+                self.say(f"Sona Files starts in {os.path.basename(chosen) or chosen}.")
+            start.grab_focus()
+        fill_starts()
+        start.connect("changed", started)
+        own = Gtk.Button(label="_Pick my own folder...", use_underline=True)
+        own.connect("clicked", pick_own)
+        area.add(label)
+        area.add(start)
+        area.add(own)
         for text, now, change in (
                 ("_Folders before files", folders_first(), self.mix_folders),
                 ("Open each folder in a _window of its own", bool(load_settings().get("each_window")),

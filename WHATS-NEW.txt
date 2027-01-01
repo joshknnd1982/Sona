@@ -17,9 +17,11 @@ January 1, 2027
   plugged in but not open yet, and Safely remove. Then your folders, the
   trash and your servers. A letter goes to one at once. When a drive is
   plugged in, your home folder says so when you open it.
-- Sona Files has Preferences (Control+Comma, or the Edit menu): the order,
-  folders before files or mixed, and whether each folder opens in a window of
-  its own. Each choice counts at once.
+- Sona Files has Preferences (Control+Comma, or the Edit menu). You pick the
+  order, folders before files or mixed, whether each folder opens in a window
+  of its own, and the folder it starts in: your home folder, one of your
+  usual folders, the last one you were in, or any folder you pick yourself.
+  Each choice counts at once.
 - The System Tray is a part of the Sona desktop now. Super+B lists the
   programs that keep running in the background, with the menu each has in
   the tray on Windows: Linda's own menu is there too. After them come the
