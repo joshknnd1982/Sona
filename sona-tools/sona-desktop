@@ -1988,6 +1988,7 @@ class Files(FileList):
                      f"{title}: {unquote(self.folder.get_uri()) if is_far(place) else place}", quiet)
         if then:
             then()
+        self.fill_go()
 
     def heading(self, title, line, quiet=False):
         self.set_title(f"{title} - Files")
@@ -2158,6 +2159,7 @@ class Files(FileList):
 
     def forget_server(self, name):
         save_servers([x for x in load_servers() if x[0] != name])
+        self.fill_go()
         self.say(f"{name} is off the list.")
 
     def to_trash(self):
@@ -2238,6 +2240,7 @@ class Files(FileList):
     def drives_changed(self, *_):
         """A drive came or went: if this folder was on it, go home."""
         path = self.folder.get_path()
+        self.fill_go()
         if not self.trash and path and not os.path.isdir(path):
             self.go(os.path.expanduser("~"))
 
@@ -2431,14 +2434,16 @@ class Files(FileList):
             top.set_submenu(menu)
             self.bar.append(top)
             if entries is None:
-                # Made anew each time: drives come and go.
-                top.connect("select", lambda _t, m=menu: self.fill_go(m))
-                self.fill_go(menu)
+                self.go_menu = menu
+                self.fill_go()
             else:
                 self.fill_menu(menu, with_letters(entries)).show_all()
 
-    def fill_go(self, menu):
+    def fill_go(self):
+        """The Go menu, made anew when a drive or a server comes or goes."""
+        menu = self.go_menu
         if menu.get_mapped():
+            GLib.timeout_add(500, lambda: self.fill_go() and False)
             return
         for child in menu.get_children():
             menu.remove(child)

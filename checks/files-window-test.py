@@ -271,6 +271,16 @@ try:
     time.sleep(0.3)
     front()
 
+    # A server that was kept is in the Go menu of a window that is open already.
+    sd.save_servers([("Zoo", "ftp://zoo.example.com/")])
+    key("alt+Home")
+    key("alt+g", "s", "z")
+    check(wait(lambda: "Connecting." in said()), "a kept server is in the Go menu at once", said()[-2:])
+    key("Escape", "Escape")
+    time.sleep(0.5)
+    sd.save_servers([])
+    front()
+
     # The menu bar: Alt alone, and Go has the folders.
     def menus_open():
         # (A menu is a window without a name or a class of its own.)
