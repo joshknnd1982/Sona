@@ -1789,6 +1789,7 @@ The window
   F1: this help.
 
 Windows and tabs
+  Super+E, anywhere in Sona: a new window with your home folder.
   Control+Enter: open the folder in a separate window.
   Control+Shift+Enter: open it in another tab of this window.
   Control+N: another window, and Control+T another tab, with this folder.

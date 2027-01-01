@@ -485,6 +485,35 @@ check("Sona Files: folders, and the trash with Put back, as Linda says them", fi
       tidy=[" - Files$"])
 
 
+def files_key():
+    """Super+E, pressed in another window: Sona Files in front, on the home
+    folder, read by Linda; and pressed again, a second window."""
+    def count():
+        return len(run("xdotool search --onlyvisible --name '^Your home folder - Files$' || true").split())
+    key("super+d")
+    time.sleep(1)
+    m = mark()
+    key("super+e")
+    wait_active("^Your home folder - Files$", timeout=40)
+    out = said(m, "Your home folder")
+    assert count() == 1, f"{count()} windows"
+    key("super+e")
+    for _ in range(20):
+        if count() == 2:
+            break
+        time.sleep(0.5)
+    assert count() == 2, f"pressed again: {count()} windows"
+    wait_active("^Your home folder - Files$", timeout=20)
+    key("ctrl+w")
+    time.sleep(1)
+    assert count() == 1, "Control+W did not close one"
+    key("ctrl+w")
+    return out
+
+
+check("Super+E opens Sona Files on the home folder", files_key, tidy=[" - Files$"])
+
+
 def desktop_shortcut():
     """New, Shortcut to, A program: typed, heard, chosen and made."""
     to_desktop()
