@@ -1,0 +1,243 @@
+#!/usr/bin/env python3
+"""checks/files-window-test.py: Sona Files (sona-desktop files), typed with the
+keyboard on a hidden display: into folders and out again, back and forward,
+typing a folder, hidden files, several files copied into another folder, a
+second window, and that Alt and Shift+F10 open the menus. (The trash needs
+GNOME's gvfs, so it is in checks/desktop-keys-test.py, in a whole Sona.)
+
+    dbus-run-session -- PYTHON checks/files-window-test.py SONA XVFB XDOTOOL WORK
+
+It is the files-window check (flake.nix), which runs it in Nix's sandbox:
+    nix build -L .#checks.x86_64-linux.files-window
+"""
+
+import importlib.machinery
+import importlib.util
+import json
+import os
+import signal
+import subprocess
+import sys
+import time
+
+if sys.argv[1] == "--inside":
+    SONA = sys.argv[2]
+    sys.dont_write_bytecode = True
+    loader = importlib.machinery.SourceFileLoader("sona_desktop", os.path.join(SONA, "sona-tools", "sona-desktop"))
+    sd = importlib.util.module_from_spec(importlib.util.spec_from_loader("sona_desktop", loader))
+    loader.exec_module(sd)
+    report = open(os.environ["REPORT"], "a", buffering=1)
+
+    def note(kind, what):
+        report.write(json.dumps([kind, what]) + "\n")
+    say, fill, build = sd.FileList.say, sd.Files.fill, sd.Files.build_menu
+    sd.FileList.say = lambda self, text: (note("said", text), say(self, text))[1]
+
+    def new_fill(self):
+        fill(self)
+        note("rows", [row[0] for row in self.store])
+        return False
+
+    def new_build(self, row, event):
+        menu = build(self, row, event)
+        note("menu", [row[0] if row else None, [i.get_label() for i in menu.get_children()
+                                               if i.get_label()]])
+        return menu
+    sd.Files.fill, sd.Files.build_menu = new_fill, new_build
+    sys.argv = ["sona-desktop", "files", *sys.argv[3:]]
+    sys.exit(sd.main())
+
+SONA, XVFB, XDOTOOL, WORK = sys.argv[1:5]
+BIN, HOME, RUN = (os.path.join(WORK, n) for n in ("bin", "home", "run"))
+for folder in (BIN, RUN, *(os.path.join(HOME, n) for n in ("Desktop", "Music/Album/Deep", "Papers", ".secret"))):
+    os.makedirs(folder, exist_ok=True)
+os.chmod(RUN, 0o700)
+for name in ("a.txt", "b.txt", "c.txt"):
+    with open(os.path.join(HOME, "Papers", name), "w") as f:
+        f.write(name)
+open(os.path.join(HOME, "zebra.txt"), "w").close()
+REPORT = os.path.join(WORK, "report")
+for name in ("spd-say", "mate-terminal", "engrampa", "sona"):
+    with open(os.path.join(BIN, name), "w") as f:
+        f.write(f"#!{sys.executable}\n")
+    os.chmod(os.path.join(BIN, name), 0o755)
+
+failures, started = [], []
+
+
+def check(ok, what, detail=""):
+    print(("ok   " if ok else "FAIL ") + what + (f" ({detail})" if detail != "" and not ok else ""), flush=True)
+    if not ok:
+        failures.append(what)
+
+
+def notes(kind):
+    try:
+        with open(REPORT) as f:
+            return [w for k, w in map(json.loads, f) if k == kind]
+    except OSError:
+        return []
+
+
+def wait(test, seconds=6.0):
+    end = time.monotonic() + seconds
+    while time.monotonic() < end and not test():
+        time.sleep(0.1)
+    return test()
+
+
+def stop(p):
+    if p.poll() is None:
+        p.send_signal(signal.SIGTERM)
+        try:
+            p.wait(5)
+        except subprocess.TimeoutExpired:
+            p.kill()
+            p.wait()
+
+
+try:
+    read_fd, write_fd = os.pipe()
+    started.append(subprocess.Popen(
+        [XVFB, "-displayfd", str(write_fd), "-screen", "0", "1280x900x24", "-nolisten", "tcp"],
+        pass_fds=(write_fd,), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL))
+    os.close(write_fd)
+    number = os.read(read_fd, 32).decode().strip()
+    os.close(read_fd)
+    assert number.isdigit() and (number != "0" or os.environ.get("NIX_BUILD_TOP")), number
+    X = {"DISPLAY": f":{number}"}
+
+    def xdo(*args):
+        out = subprocess.run([XDOTOOL, *args], env=X, capture_output=True, text=True).stdout.split()
+        time.sleep(0.15)
+        return out
+
+    def key(*names):
+        for name in names:
+            xdo("key", name)
+
+    def windows(title=" - Files$"):
+        return xdo("search", "--onlyvisible", "--name", title)
+
+    def front(title=" - Files$"):
+        found = wait(lambda: windows(title))
+        if found:
+            xdo("windowfocus", "--sync", found[-1])
+        return found
+
+    said = lambda: notes("said")  # noqa: E731
+    rows = lambda: notes("rows")[-1]  # noqa: E731
+
+    def on():
+        """The line the keyboard is on, by its menu."""
+        key("Menu")
+        got = notes("menu")[-1][0]
+        key("Escape")
+        return got
+
+    env = {**X, "PATH": BIN + ":" + os.path.dirname(sys.executable), "HOME": HOME, "XDG_RUNTIME_DIR": RUN,
+           "XDG_CONFIG_HOME": os.path.join(HOME, ".config"), "REPORT": REPORT,
+           "XDG_DATA_DIRS": os.environ.get("XDG_DATA_DIRS", ""), "GIO_USE_VFS": "local",
+           "GIO_USE_VOLUME_MONITOR": "unix", "DBUS_SESSION_BUS_ADDRESS": os.environ["DBUS_SESSION_BUS_ADDRESS"],
+           "GI_TYPELIB_PATH": os.environ.get("GI_TYPELIB_PATH", ""), "PYTHONDONTWRITEBYTECODE": "1",
+           "NO_AT_BRIDGE": "1", "GDK_BACKEND": "x11", "GSETTINGS_BACKEND": "memory", "LANG": "C.UTF-8"}
+    log = open(os.path.join(WORK, "log"), "w")
+
+    def files(*args):
+        p = subprocess.Popen([sys.executable, __file__, "--inside", SONA, *args], env=env,
+                             stdin=subprocess.DEVNULL, stdout=log, stderr=log)
+        started.append(p)
+        return p
+    app = files()
+    check(wait(lambda: windows("^Your home folder - Files$"), 30), "it opens on the home folder")
+    time.sleep(1)
+    front()
+    check(rows() == ["Desktop, folder", "Music, folder", "Papers, folder", "zebra.txt"], "its files are there", rows())
+
+    key("m", "Return")
+    check(wait(lambda: windows("^Music - Files$")) and "Music, 1 thing." in said(), "Enter goes into a folder", said()[-2:])
+    key("Return", "Return")
+    check("Deep, empty." in said(), "and deeper, and an empty one is said to be empty", said()[-2:])
+    key("Menu")
+    menu = [ln.replace("_", "") for ln in notes("menu")[-1][1]]
+    key("Escape")
+    check("New" in menu and "Out of this folder" in menu and "Open" not in menu, "its menu has what can be done there", menu)
+    key("BackSpace")
+    check(on() == "Deep, folder", "Backspace goes out, onto the folder you came from", on())
+    key("alt+Up", "alt+Up")
+    check(windows("^Your home folder - Files$") and on() == "Music, folder", "Alt+Up twice is home again", on())
+    key("alt+Left")
+    check(windows("^Music - Files$"), "Alt+Left goes back", said()[-1:])
+    key("alt+Right")
+    check(windows("^Your home folder - Files$"), "Alt+Right goes forward", said()[-1:])
+
+    key("ctrl+h")
+    check(".secret, folder" in rows(), "Control+H shows hidden files", rows())
+    key("ctrl+h")
+    check(".secret, folder" not in rows(), "and leaves them out again", rows())
+
+    key("ctrl+l")
+    front("^Go to a folder$")
+    key("ctrl+a")
+    xdo("type", "--delay", "30", "~/Papers")
+    key("Return")
+    time.sleep(0.4)
+    front()
+    check(rows() == ["a.txt", "b.txt", "c.txt"], "Control+L goes to the folder that is typed", rows())
+    key("ctrl+l")
+    front("^Go to a folder$")
+    key("ctrl+a")
+    xdo("type", "--delay", "30", "/no/such")
+    key("Return")
+    time.sleep(0.4)
+    front()
+    check("Couldn't open such: No such file or directory." in said() and windows("^Papers - Files$"),
+          "one that is not there is said, and you stay", said()[-1:])
+
+    key("Home", "space", "Down", "space", "ctrl+c")
+    check(said()[-1] == "2 things copied. Control+V pastes it.", "two files are picked and copied", said()[-3:])
+    key("alt+Home", "d", "Return", "ctrl+v")
+    desk = os.path.join(HOME, "Desktop")
+    check(wait(lambda: sorted(os.listdir(desk)) == ["a.txt", "b.txt"]), "and pasted in another folder", os.listdir(desk))
+    check(wait(lambda: "Copied 2 things to Desktop." in said()), "and it says where", said()[-1:])
+    open(os.path.join(desk, "new.txt"), "w").close()
+    check(wait(lambda: "new.txt" in rows()), "a file made by another program appears", rows())
+
+    # The menu bar: Alt alone, and Go has the folders.
+    def menus_open():
+        # (A menu is a window without a name or a class of its own.)
+        return xdo("search", "--onlyvisible", "--name", "")
+    plain = len(menus_open())
+    key("Alt_L")
+    time.sleep(0.3)
+    check(len(menus_open()) > plain, "Alt by itself opens the menus")
+    key("Escape", "Escape")
+    key("alt+g")
+    time.sleep(0.3)
+    key("h")
+    check(wait(lambda: windows("^Your home folder - Files$")), "Go, Home folder", said()[-1:])
+
+    second = files(os.path.join(HOME, "Papers", "b.txt"))
+    check(wait(lambda: len(windows()) == 2, 20), "asked again, another window opens", windows())
+    check(wait(lambda: second.poll() == 0, 10), "in the program that runs already", second.poll())
+    found = windows("^Papers - Files$")
+    if found:
+        xdo("windowfocus", "--sync", found[-1])
+        check(on() == "b.txt", "on the file it was asked for", on())
+        key("ctrl+w")
+    check(wait(lambda: len(windows()) == 1) and app.poll() is None, "Control+W closes only that window")
+    front()
+    key("ctrl+w")
+    check(wait(lambda: app.poll() == 0, 10), "and the last one ends the program", app.poll())
+finally:
+    for p in reversed(started):
+        stop(p)
+
+with open(os.path.join(WORK, "log")) as f:
+    trouble = [ln for ln in f.read().splitlines() if "Traceback" in ln or "Error" in ln or "CRITICAL" in ln]
+check(not trouble, "it had no errors of its own", trouble[:4])
+if failures:
+    with open(os.path.join(WORK, "log")) as f:
+        print("\nIts own messages:\n" + f.read()[-3500:])
+print(f"\n{len(failures)} failed" if failures else "\nall passed")
+sys.exit(1 if failures else 0)
