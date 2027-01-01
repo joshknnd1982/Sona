@@ -187,13 +187,15 @@ try:
           "a program's own action (Practice Flight) is in its menu, and starts")
 
     def music():
-        xdo("key", "p")         # on Programs: P goes on to Places
-        xdo("key", "Right")     # Home Folder, then the one folder there is
-        xdo("key", "Down")
+        # Programs, Settings, Places; in it Home Folder, then the one folder there is.
+        for name in ("Down", "Down", "Right", "Down"):
+            xdo("key", name)
 
     check(try_key([], music, "shift+F10", "t",
                   lambda: read(STARTED) == f"--working-directory={HOME}/Music\n"),
-          "Places, Music: Terminal here opens one in that folder", read(STARTED))
+          "Places, Music: Terminal here opens one in that folder",
+          read(STARTED) + subprocess.run([sys.executable, "-I", "-B", MENU, "--places"], env=env,
+                                         capture_output=True, text=True).stdout)
 
     # The folders of the menu: Programs, and a group in it.
     for what, go, letter, title in (
