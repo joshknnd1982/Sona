@@ -843,9 +843,12 @@ in
     unitConfig.ConditionPathExists = "!/var/lib/sona/first-start";
     path = [ pkgs.speechd ];
     serviceConfig = {
-      # The OpenEVV voice, like Linda.
       ExecCondition = fenrirKeyboardThere;
-      ExecStart = "${fenrir}/bin/fenrir -f -speech-module openevv";
+      # No voice is named here: an option goes before Fenrir's settings, so a
+      # voice chosen in Fenrir's menu (or with Fenrir Voice) was gone at the
+      # next start. Without a choice Fenrir has Speech Dispatcher's own voice,
+      # which is OpenEVV, like Linda's (services.speechd.config above).
+      ExecStart = "${fenrir}/bin/fenrir -f";
       Restart = "on-failure";
       RestartSec = 3;
       StateDirectory = "fenrir";   # /var/lib/fenrir, its clipboard
