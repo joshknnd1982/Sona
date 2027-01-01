@@ -1198,6 +1198,13 @@ sessions has "Sona desktop" and "MATE" too.
   your folders, the trash, the drives and Servers. In the trash, Enter puts
   a file back where it was, and Delete deletes it for good (it asks). F1
   lists every key.
+  Windows and tabs: Control+Enter opens the folder you are on in a separate
+  window, and Control+Shift+Enter in another tab. Control+N and Control+T
+  do that with the folder you are in. Control+Tab and Control+Shift+Tab go
+  from tab to tab, each with its own line and its own way back. Control+W
+  closes the tab, and with the last one the window. With View, Each folder
+  in a window of its own, Enter opens a window for every folder; choose it
+  again to turn it off.
   Servers: Alt+G, Servers, Connect to a server. It can do SFTP, FTPS, FTP,
   Windows shared folders and WebDAV. Type the address, or paste a whole
   one like ftp://ftp.example.com/music. With a name it stays in the Go

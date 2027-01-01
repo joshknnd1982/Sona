@@ -295,20 +295,31 @@ def with_letters(entries):
     return out
 
 
-def load_sort():
+def load_settings():
     try:
         with open(SETTINGS) as f:
-            kept = json.load(f).get("sort")
-    except (OSError, ValueError, AttributeError):
-        kept = None
+            kept = json.load(f)
+    except (OSError, ValueError):
+        kept = {}
+    return kept if isinstance(kept, dict) else {}
+
+
+def save_setting(name, value):
+    """Keep one choice; the others stay as they are."""
+    kept = {**load_settings(), name: value}
+    os.makedirs(os.path.dirname(SETTINGS), exist_ok=True)
+    with open(SETTINGS + ".new", "w") as f:
+        json.dump(kept, f)
+    os.replace(SETTINGS + ".new", SETTINGS)
+
+
+def load_sort():
+    kept = load_settings().get("sort")
     return kept if kept in dict(SORTS) else "name"
 
 
 def save_sort(sort):
-    os.makedirs(os.path.dirname(SETTINGS), exist_ok=True)
-    with open(SETTINGS + ".new", "w") as f:
-        json.dump({"sort": sort}, f)
-    os.replace(SETTINGS + ".new", SETTINGS)
+    save_setting("sort", sort)
 
 
 def things(n):
@@ -1775,7 +1786,15 @@ In the trash
 The window
   Alt by itself: the menus. F5: read the folder again.
   Control+H: show or leave out hidden files.
-  Control+N: another window. Control+W: close this one. F1: this help.
+  F1: this help.
+
+Windows and tabs
+  Control+Enter: open the folder in a separate window.
+  Control+Shift+Enter: open it in another tab of this window.
+  Control+N: another window, and Control+T another tab, with this folder.
+  Control+Tab and Control+Shift+Tab: the next tab, the one before.
+  Control+W: close this tab; with the last one, the window.
+  View, Each folder in a window of its own: then Enter does that too.
 """
 TRASHED = "trashed:"          # a thing in the trash: this, then its address
 
@@ -1875,6 +1894,14 @@ def find_in(folder, words, hidden, going, most=1000):
     return found
 
 
+class Tab:
+    """One folder of a window of Sona Files, also while another is in front."""
+
+    def __init__(self, place):
+        self.place, self.on, self.found = place, None, None
+        self.before, self.after = [], []      # folders for back and forward
+
+
 class Files(FileList):
     """One folder, and the way from folder to folder."""
 
@@ -1890,7 +1917,10 @@ class Files(FileList):
         inner.pack_start(self.label, False, False, 0)
         self.hidden = False
         self.trash = False
-        self.before, self.after = [], []      # folders for back and forward
+        # There is one list, and it shows the tab in front.
+        self.tabs = [Tab(None)]
+        self.front = self.tabs[0]
+        self.before, self.after = self.front.before, self.front.after
         self.asked = 0            # counts what was asked for: an older answer is dropped
         self.found = None         # what a search found: (words, rows)
         self.searching = 0        # which question is a search that goes on
@@ -1926,9 +1956,9 @@ class Files(FileList):
 
     # ----- going around -----
 
-    def go(self, place, focus=None, quiet=False, keep=True, then=None):
+    def go(self, place, focus=None, quiet=False, keep=True, then=None, otherwise=None):
         """Show another folder. place: a path, an address, or "trash:///".
-        then is done once it is there."""
+        then is done once it is there, otherwise when it can't be read."""
         self.asked += 1
         mine = self.asked
         if place.startswith("trash:"):
@@ -1939,22 +1969,26 @@ class Files(FileList):
             path = file.get_path()
             if not path or not os.path.exists(path):
                 self.connect_to(file, lambda path: mine == self.asked and
-                                self.go(path, focus, quiet, keep, then))
+                                self.go(path, focus, quiet, keep, then, otherwise))
                 return
             place = path
         place = os.path.abspath(os.path.expanduser(place))
         called = os.path.basename(place) or place
+
+        def failed(why_not):
+            self.say(f"Couldn't open {called}: {why_not}")
+            if otherwise:
+                otherwise()
         if not is_far(place):
             try:
                 with os.scandir(place):
                     pass
             except OSError as e:
-                self.say(f"Couldn't open {called}: {e.strerror}.")
+                failed(f"{e.strerror}.")
                 return
             self.arrive(place, None, focus, quiet, keep, then)
             return
-        self.read_far(place, lambda rows: self.arrive(place, rows, focus, quiet, keep, then),
-                      lambda why_not: self.say(f"Couldn't open {called}: {why_not}"))
+        self.read_far(place, lambda rows: self.arrive(place, rows, focus, quiet, keep, then), failed)
 
     def read_far(self, place, done, failed):
         """Read a folder on a server in the background. Said when it takes
@@ -2012,13 +2046,20 @@ class Files(FileList):
 
     def heading(self, title, line, quiet=False):
         self.set_title(f"{title} - Files")
-        self.label.set_text(line)
+        self.line = line
+        self.show_line()
         self.view.get_accessible().set_name(title)
         count = len(self.store)
         words = f"{title}, {things(count) if count else 'empty'}."
         self.status.set_text(words)
         if not quiet:
             self.say(words)
+
+    def show_line(self):
+        """The line above the list, with the tab when there are more."""
+        many = len(self.tabs) > 1
+        self.label.set_text((f"Tab {self.tabs.index(self.front) + 1} of {len(self.tabs)}. " if many else "")
+                            + self.line)
 
     def out(self):
         if self.found:
@@ -2254,11 +2295,16 @@ class Files(FileList):
             self.view.get_selection().unselect_all()
             self.show_rows(rows)
             self.view.set_cursor(Gtk.TreePath(0), None, False)
-            self.heading(f"Found {text}", f"Found {text} in {place}. Backspace goes back to the folder.")
+            self.show_found()
             return False
         threading.Thread(target=lambda: GLib.idle_add(
             done, find_in(place, words, self.hidden, lambda: mine == self.asked)), daemon=True).start()
         self.searching = mine
+
+    def show_found(self, quiet=False):
+        text = self.found[0]
+        self.heading(f"Found {text}", f"Found {text} in {self.folder.get_path()}. "
+                     "Backspace goes back to the folder.", quiet)
 
     def go_where_it_is(self):
         file = self.file()
@@ -2298,9 +2344,91 @@ class Files(FileList):
         if row[1].startswith(TRASHED):
             self.put_back()
         elif os.path.isdir(row[1]):
-            self.go(row[1])
+            if load_settings().get("each_window"):
+                self.another(row[1])
+            else:
+                self.go(row[1])
         else:
             super().open()
+
+    # ----- windows and tabs -----
+
+    def place_here(self):
+        return "trash:///" if self.trash else self.folder.get_path()
+
+    def folder_here(self):
+        """The folder on the line, or else the one that is shown."""
+        row = self.selected()
+        if row and not self.trash and os.path.isdir(row[1]):
+            return row[1]
+        return self.place_here()
+
+    def fitting(self, path):
+        if not os.path.isdir(path):
+            return super().fitting(path)
+        return [("Open in a _separate window", lambda: self.another(path), Gdk.KEY_Return,
+                 Gdk.ModifierType.CONTROL_MASK),
+                ("Open in anothe_r tab", lambda: self.new_tab(path), Gdk.KEY_Return,
+                 Gdk.ModifierType.CONTROL_MASK | Gdk.ModifierType.SHIFT_MASK), *super().fitting(path)]
+
+    def each_window(self):
+        """The switch in the View menu: every folder in a window of its own."""
+        want = not load_settings().get("each_window")
+        try:
+            save_setting("each_window", want)
+        except OSError as e:
+            self.say(f"That can't be kept: {e.strerror}.")
+            return
+        self.say("Each folder opens in a window of its own." if want else
+                 "Folders open in the same window.")
+
+    def show_tab(self, tab, closing=False):
+        """Bring a tab to the front, a new one too. Nothing changes until its
+        folder is there: one that can't be read leaves you where you are."""
+        leaving, row = self.front, self.selected()
+        leaving.place = self.place_here()
+        leaving.on, leaving.found = row[1] if row else None, self.found
+
+        def there():
+            if tab not in self.tabs:
+                self.tabs.insert(self.tabs.index(leaving) + 1, tab)
+            if closing:
+                self.tabs.remove(leaving)
+            self.front, self.before, self.after = tab, tab.before, tab.after
+            if tab.found:
+                self.found = tab.found
+                self.fill()
+                self.go_to(tab.on)
+                self.show_found(quiet=True)
+            self.show_line()
+            name = f"found {tab.found[0]}" if tab.found else self.name()
+            self.say(("Tab closed. " if closing else "") + (
+                f"Tab {self.tabs.index(tab) + 1} of {len(self.tabs)}, {name}." if len(self.tabs) > 1 else
+                f"{name[0].upper()}{name[1:]}."))
+
+        def home():
+            tab.place, tab.on, tab.found = os.path.expanduser("~"), None, None
+            self.show_tab(tab, closing)
+        # A tab whose folder is gone (a drive was taken out) goes home.
+        known = tab in self.tabs and tab.place != os.path.expanduser("~")
+        self.go(tab.place, focus=tab.on, quiet=True, keep=False, then=there, otherwise=home if known else None)
+
+    def new_tab(self, place=None):
+        self.show_tab(Tab(place or self.folder_here()))
+
+    def turn_tab(self, step):
+        if len(self.tabs) < 2:
+            self.say("There is only this one tab. Control+T makes another.")
+            return
+        self.show_tab(self.tabs[(self.tabs.index(self.front) + step) % len(self.tabs)])
+
+    def close_tab(self):
+        """Control+W: this tab, and with the last one the window."""
+        if len(self.tabs) < 2:
+            self.close()
+            return
+        at = self.tabs.index(self.front)
+        self.show_tab(self.tabs[at + 1 if at + 1 < len(self.tabs) else at - 1], closing=True)
 
     # ----- the list -----
 
@@ -2420,7 +2548,7 @@ class Files(FileList):
     def own_lines(self):
         if self.found:
             return [] if self.picked else [("_Jump to the folder it is in", self.go_where_it_is)]
-        return [("O_ut of this folder", self.out, Gdk.KEY_BackSpace, 0)] if not self.picked else []
+        return [("Out o_f this folder", self.out, Gdk.KEY_BackSpace, 0)] if not self.picked else []
 
     def places(self):
         """The Go menu: [(name, place)]."""
@@ -2440,10 +2568,15 @@ class Files(FileList):
     def build_bar(self):
         control, shift = Gdk.ModifierType.CONTROL_MASK, Gdk.ModifierType.SHIFT_MASK
         menus = (
-            ("_File", [("_Open", self.open), ("New _window", self.another, Gdk.KEY_n, control),
+            ("_File", [("_Open", self.open),
+                       ("Open in a _separate window", lambda: self.another(self.folder_here()), Gdk.KEY_Return, control),
+                       ("Open in anothe_r tab", self.new_tab, Gdk.KEY_Return, control | shift), None,
+                       ("New _window", self.another, Gdk.KEY_n, control),
+                       ("New ta_b", lambda: self.new_tab(self.place_here()),
+                        Gdk.KEY_t, control),
                        ("New _folder...", self.new_folder, Gdk.KEY_n, control | shift),
                        ("New _text document...", self.new_text), None,
-                       ("_Close", self.close, Gdk.KEY_w, control)]),
+                       ("_Close this tab, or the window", self.close_tab, Gdk.KEY_w, control)]),
             ("_Edit", [("Cu_t", self.cut, Gdk.KEY_x, control), ("_Copy", self.copy, Gdk.KEY_c, control),
                        ("_Paste", self.paste, Gdk.KEY_v, control), None,
                        ("P_ick this one, or let go", self.pick, Gdk.KEY_space, 0),
@@ -2453,7 +2586,10 @@ class Files(FileList):
             ("_Go", None),
             ("_View", [("Show or leave out _hidden files", self.show_hidden, Gdk.KEY_h, control),
                        *[("Sort by " + label.replace("_", "").lower(), lambda s=sort: self.sort_by(s))
-                         for sort, label in SORTS],
+                         for sort, label in SORTS], None,
+                       ("Ne_xt tab", lambda: self.turn_tab(1), Gdk.KEY_Tab, control),
+                       ("_Previous tab", lambda: self.turn_tab(-1), Gdk.KEY_Tab, control | shift),
+                       ("Each folder in a window of its _own, or not", self.each_window), None,
                        ("_Read the folder again", self.again, Gdk.KEY_F5, 0)]),
             ("_Help", [("_Keyboard help", lambda: self.show_text("Keyboard help", FILES_HELP), Gdk.KEY_F1, 0)]))
         for title, entries in menus:
@@ -2494,8 +2630,8 @@ class Files(FileList):
         self.fill()
         self.say(f"Read again: {things(len(self.store))}.")
 
-    def another(self):
-        new = Files(self.get_application(), "trash:///" if self.trash else self.folder.get_path())
+    def another(self, place=None):
+        new = Files(self.get_application(), place or self.place_here())
         new.present_now()
 
     def present_now(self):
@@ -2507,11 +2643,19 @@ class Files(FileList):
         name = Gdk.keyval_name(event.keyval)
         held = event.state & (Gdk.ModifierType.CONTROL_MASK | Gdk.ModifierType.MOD1_MASK
                               | Gdk.ModifierType.SHIFT_MASK | Gdk.ModifierType.SUPER_MASK)
-        control, alt = Gdk.ModifierType.CONTROL_MASK, Gdk.ModifierType.MOD1_MASK
+        control, alt, shift = (Gdk.ModifierType.CONTROL_MASK, Gdk.ModifierType.MOD1_MASK,
+                               Gdk.ModifierType.SHIFT_MASK)
         mine = {("BackSpace", 0): self.out, ("Up", alt): self.out, ("Left", alt): self.back,
                 ("Right", alt): lambda: self.back(True), ("Home", alt): self.home,
                 ("l", control): self.type_place, ("h", control): self.show_hidden,
-                ("n", control): self.another, ("w", control): self.close, ("F5", 0): self.again,
+                ("n", control): self.another, ("w", control): self.close_tab, ("F5", 0): self.again,
+                ("Return", control): lambda: self.another(self.folder_here()),
+                ("KP_Enter", control): lambda: self.another(self.folder_here()),
+                ("Return", control | shift): self.new_tab, ("KP_Enter", control | shift): self.new_tab,
+                ("t", control): lambda: self.new_tab(self.place_here()),
+                ("Tab", control): lambda: self.turn_tab(1), ("Page_Down", control): lambda: self.turn_tab(1),
+                ("ISO_Left_Tab", control | shift): lambda: self.turn_tab(-1),
+                ("Page_Up", control): lambda: self.turn_tab(-1),
                 ("f", control): self.search,
                 ("F1", 0): lambda: self.show_text("Keyboard help", FILES_HELP)}
         action = mine.get((name.lower() if len(name) == 1 else name, int(held)))
