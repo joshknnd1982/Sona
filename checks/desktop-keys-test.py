@@ -436,6 +436,55 @@ def desktop_file_menu():
 check("The Desktop: copy, paste, Open With and Empty Trash, as Linda says them", desktop_file_menu)
 
 
+def files_window():
+    """Sona Files with Linda: into a folder, out, and something put back
+    from the trash."""
+    run("mkdir -p '/home/sona/Plums/Jam' && echo plum > '/home/sona/Plums/recipe.txt'")
+    out = []
+    m = mark()
+    background("sona-files /home/sona/Plums")
+    wait_active("^Plums - Files$", timeout=40)
+    out.append(said(m, "Jam, folder"))
+    m = mark()
+    key("Return")
+    out.append(said(m, "Jam, empty"))
+    m = mark()
+    key("BackSpace")
+    out.append(said(m, "Jam, folder"))
+    m = mark()
+    key("Down", "Delete")
+    out.append(said(m, "Moved recipe.txt to the trash"))
+    assert not ok("test -e /home/sona/Plums/recipe.txt"), "it is still in the folder"
+    m = mark()
+    key("alt+g", "t")
+    wait_active("^The trash - Files$", timeout=20)
+    out.append(said(m, "recipe.txt, from Plums"))
+    m = mark()
+    key("Return")
+    out.append(said(m, "Put back recipe.txt in Plums"))
+    assert run("cat /home/sona/Plums/recipe.txt").strip() == "plum", "it is not back"
+    key("alt+Left")
+    wait_active("^Plums - Files$", timeout=20)
+    key("End", "Delete")
+    time.sleep(1)
+    key("alt+g", "t")
+    wait_active("^The trash - Files$", timeout=20)
+    key("Delete")
+    wait_active("^Delete for good$", timeout=20)
+    m = mark()
+    key("alt+d")
+    out.append(said(m, "Deleted recipe.txt"))
+    left = run("ls /home/sona/.local/share/Trash/files").strip()
+    assert "recipe" not in left, f"still in the trash: {left}"
+    key("ctrl+w")
+    run("rm -rf /home/sona/Plums")
+    return " / ".join(out)
+
+
+check("Sona Files: folders, and the trash with Put back, as Linda says them", files_window,
+      tidy=[" - Files$"])
+
+
 def desktop_shortcut():
     """New, Shortcut to, A program: typed, heard, chosen and made."""
     to_desktop()
