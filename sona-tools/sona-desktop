@@ -21,6 +21,10 @@ Keys in the list:
     Menu key        (or Shift+F10) what can be done with it
     Delete          move it to the trash
     F2              rename it
+    Control+C, Control+X, Control+V
+                    copy, cut and paste files, also to and from Files
+    Control+Shift+N make a new folder
+    Alt+Enter       its properties: kind, size, date; free space of a drive
     F5              read the folder again
     a letter        jump to the next name that starts with it
 The first two lines are always your home folder and the trash. After them
@@ -38,10 +42,13 @@ field of icons) only in MATE, never over this one.
 import json
 import os
 import shlex
+import shutil
 import socket
 import subprocess
 import sys
+import threading
 import time
+from urllib.parse import urlsplit
 
 import gi
 gi.require_version("Gtk", "3.0")
@@ -153,6 +160,189 @@ def open_uri(uri):
         return e.message
 
 
+# ----- files: copying, moving, and what is said about them -----
+
+# How the file managers hand files to each other on the clipboard: Caja's
+# own, then GNOME's; the first line is "copy" or "cut", then an address each.
+COPIED = ("x-special/mate-copied-files", "x-special/gnome-copied-files")
+SETTINGS = os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config"),
+                        "sona", "desktop.json")
+SORTS = (("name", "_Name"), ("date", "_Date, newest first"),
+         ("size", "Si_ze, largest first"), ("kind", "_Kind"))
+ARCHIVES = (".zip", ".7z", ".rar", ".tar", ".tgz", ".tbz2", ".txz", ".tar.gz", ".tar.bz2",
+            ".tar.xz", ".tar.zst")
+
+
+def shortcut(path):
+    """What a .desktop file is: (name, address) for a shortcut to a web page,
+    (name, None) for a program, or None if it can't be read."""
+    keys = GLib.KeyFile()
+    try:
+        keys.load_from_file(path, GLib.KeyFileFlags.NONE)
+        if keys.get_string("Desktop Entry", "Type") == "Link":
+            return (keys.get_locale_string("Desktop Entry", "Name", None),
+                    keys.get_string("Desktop Entry", "URL"))
+    except GLib.Error:
+        return None
+    try:
+        app = Gio.DesktopAppInfo.new_from_filename(path)
+    except TypeError:
+        app = None
+    return (app.get_display_name(), None) if app else None
+
+
+def web_address(text):
+    """What was typed, as the whole address of a web page, or None if it
+    can't be one: "example.com" is https://example.com."""
+    text = text.strip()
+    if "://" not in text:
+        text = "https://" + text
+    try:
+        parts = urlsplit(text)
+        good = parts.scheme in ("http", "https") and parts.hostname and \
+            ("." in parts.hostname or parts.hostname == "localhost")
+    except ValueError:
+        return None
+    return text if good and not any(c.isspace() or ord(c) < 32 for c in text) else None
+
+
+def write_shortcut(path, source=None, **words):
+    """A .desktop file: a copy of source (or a new one) with these words in
+    it. The names in other languages go, so that the one given is shown.
+    Executable, as file managers want a launcher to be before they start it
+    without asking."""
+    keys = GLib.KeyFile()
+    group = "Desktop Entry"
+    if source:
+        keys.load_from_file(source, GLib.KeyFileFlags.KEEP_COMMENTS | GLib.KeyFileFlags.KEEP_TRANSLATIONS)
+        for key in keys.get_keys(group)[0]:
+            if key in ("NoDisplay", "Hidden", "OnlyShowIn", "NotShowIn") or key.startswith("Name["):
+                keys.remove_key(group, key)
+    for key, word in words.items():
+        keys.set_string(group, key, word)
+    with open(path + ".new", "w") as f:
+        f.write(keys.to_data()[0])
+    os.chmod(path + ".new", 0o755)
+    os.replace(path + ".new", path)
+
+
+def load_sort():
+    try:
+        with open(SETTINGS) as f:
+            kept = json.load(f).get("sort")
+    except (OSError, ValueError, AttributeError):
+        kept = None
+    return kept if kept in dict(SORTS) else "name"
+
+
+def save_sort(sort):
+    os.makedirs(os.path.dirname(SETTINGS), exist_ok=True)
+    with open(SETTINGS + ".new", "w") as f:
+        json.dump({"sort": sort}, f)
+    os.replace(SETTINGS + ".new", SETTINGS)
+
+
+def things(n):
+    return "1 thing" if n == 1 else f"{n} things"
+
+
+def size_words(size):
+    return "1 byte" if size == 1 else GLib.format_size(size)
+
+
+def free_name(folder, name):
+    """A name nothing has in folder yet, so that nothing is ever written
+    over: "notes.txt", "notes (copy).txt", "notes (copy 2).txt"."""
+    target = os.path.join(folder, name)
+    stem, ending = os.path.splitext(name)
+    if stem.endswith(".tar"):
+        stem, ending = stem[:-4], ".tar" + ending
+    n = 1
+    while os.path.lexists(target):
+        target = os.path.join(folder, f"{stem} (copy{'' if n == 1 else f' {n}'}){ending}")
+        n += 1
+    return target
+
+
+def copy_one(source, target):
+    """Copy a file, a link, or a folder with all that is in it. The dates
+    are kept where the drive can keep them."""
+    if os.path.islink(source):
+        os.symlink(os.readlink(source), target)
+        return
+    if os.path.isdir(source):
+        os.mkdir(target)
+        for name in os.listdir(source):
+            copy_one(os.path.join(source, name), os.path.join(target, name))
+    elif os.path.isfile(source):
+        with open(source, "rb") as a, open(target, "xb") as b:
+            shutil.copyfileobj(a, b, 1024 * 1024)
+    else:
+        raise OSError(0, f"{os.path.basename(source)} is not a file or a folder")
+    try:
+        shutil.copystat(source, target)
+    except OSError:
+        pass
+
+
+def remove_one(path):
+    if os.path.isdir(path) and not os.path.islink(path):
+        shutil.rmtree(path)
+    elif os.path.lexists(path):
+        os.unlink(path)
+
+
+def bring(source, folder, move):
+    """Copy or move source into folder. Gives the new place. What was there
+    stays as it was; a copy that fails is taken away again, and a source is
+    only removed when all of it has been copied."""
+    source = os.path.abspath(source)
+    if not os.path.lexists(source):
+        raise OSError(0, f"{os.path.basename(source)} is no longer there")
+    if os.path.isdir(source) and not os.path.islink(source) and \
+            (os.path.realpath(folder) + "/").startswith(os.path.realpath(source) + "/"):
+        raise OSError(0, "a folder can't be put inside itself")
+    if move and os.path.realpath(os.path.dirname(source)) == os.path.realpath(folder):
+        return source
+    target = free_name(folder, os.path.basename(source))
+    if move:
+        try:
+            os.rename(source, target)
+            return target
+        except OSError:
+            pass                  # another drive: copied, then removed
+    try:
+        copy_one(source, target)
+    except FileExistsError:
+        raise                     # somebody else's, made just now: not ours to remove
+    except BaseException:
+        remove_one(target)
+        raise
+    if move:
+        try:
+            remove_one(source)
+        except OSError as e:
+            raise OSError(0, f"it was copied, but the old one couldn't be removed: {e.strerror}") from e
+    return target
+
+
+def why(error):
+    return getattr(error, "strerror", None) or getattr(error, "message", None) or str(error)
+
+
+def folder_size(path):
+    """How many files are in a folder, and how large they are together."""
+    count = size = 0
+    for where, _folders, files in os.walk(path):
+        for name in files:
+            count += 1
+            try:
+                size += os.lstat(os.path.join(where, name)).st_size
+            except OSError:
+                pass
+    return count, size
+
+
 class Desktop(Gtk.Window):
     def __init__(self):
         super().__init__(title="Desktop")
@@ -177,8 +367,11 @@ class Desktop(Gtk.Window):
         self.view = Gtk.TreeView(model=self.store, headers_visible=False)
         # Lines tall enough to hit with a finger.
         self.view.append_column(Gtk.TreeViewColumn("Name", Gtk.CellRendererText(ypad=8), text=0))
-        self.view.set_enable_search(True)
-        self.view.set_search_column(0)
+        # Letters jump to a name (jump, below). GTK's own search opens a small
+        # box that keeps the keyboard for some seconds: after a letter, the
+        # Menu key, F2, Delete and the others did nothing.
+        self.view.set_enable_search(False)
+        self.typed, self.typed_at = "", 0.0
         self.view.get_accessible().set_name("Desktop")
         label.set_mnemonic_widget(self.view)
         scroll = Gtk.ScrolledWindow()
@@ -210,6 +403,19 @@ class Desktop(Gtk.Window):
         except GLib.Error:
             self.monitor = None
         self.filling = 0
+        self.sort = load_sort()
+        self.working = False      # files are being copied or moved
+        self.holding = None       # ("copy" or "cut", addresses) given to the clipboard
+        self.clipboard = Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD)
+        # The view hands the files over when a program asks for them.
+        for n, name in enumerate((*COPIED, "text/uri-list", "UTF8_STRING")):
+            Gtk.selection_add_target(self.view, Gdk.SELECTION_CLIPBOARD,
+                                     Gdk.Atom.intern(name, False), n)
+        self.view.connect("selection-get", self.hand_over)
+        self.view.connect("selection-clear-event", self.taken)
+        self.files_waiting = False      # whether there are files to paste
+        self.clipboard.connect("owner-change", self.look_at_clipboard)
+        self.look_at_clipboard()
         # USB sticks and drives.
         self.began = time.monotonic()
         self.mounts = {}          # where its files are -> the drive, for the list
@@ -256,27 +462,31 @@ class Desktop(Gtk.Window):
         rows = []
         try:
             children = self.folder.enumerate_children(
-                "standard::name,standard::display-name,standard::is-hidden,standard::type",
+                "standard::name,standard::display-name,standard::is-hidden,standard::type,"
+                "standard::size,standard::content-type,standard::is-symlink,time::modified",
                 Gio.FileQueryInfoFlags.NONE, None)
             for info in children:
                 if info.get_is_hidden() or info.get_name().endswith("~"):
                     continue
                 path = os.path.join(self.folder.get_path(), info.get_name())
                 name = info.get_display_name()
-                if info.get_file_type() == Gio.FileType.DIRECTORY:
+                folder = info.get_file_type() == Gio.FileType.DIRECTORY
+                order = {"date": -info.get_attribute_uint64("time::modified"),
+                         "size": 0 if folder else -info.get_size(),
+                         "kind": "" if folder else info.get_content_type() or "~"}.get(self.sort, 0)
+                if folder:
                     name += ", folder"
                 elif name.endswith(".desktop"):
-                    # A shortcut to a program is shown by the program's name.
-                    try:
-                        app = Gio.DesktopAppInfo.new_from_filename(path)
-                    except TypeError:
-                        app = None
-                    if app:
-                        name = app.get_display_name() + ", program"
-                rows.append((name, path))
+                    # A shortcut is shown by the name that is in it.
+                    what = shortcut(path)
+                    if what:
+                        name = what[0] + (", web page" if what[1] else ", program")
+                if info.get_is_symlink():
+                    name += ", shortcut" if os.path.exists(path) else ", shortcut to something that is gone"
+                rows.append((order, name, path))
         except GLib.Error:
             pass
-        rows.sort(key=lambda r: r[0].lower())
+        rows = [r[1:] for r in sorted(rows, key=lambda r: (r[0], r[1].lower()))]
         self.store.clear()
         self.store.append(("Home folder", HOME))
         self.store.append(("Trash", TRASH))
@@ -409,6 +619,8 @@ class Desktop(Gtk.Window):
             problem = open_uri("trash:///")
         elif what.startswith(DRIVE):
             problem = open_uri(what[len(DRIVE):])
+        elif what.endswith(".desktop") and (shortcut(what) or ("", None))[1]:
+            problem = open_uri(shortcut(what)[1])
         elif what.endswith(".desktop"):
             try:
                 app = Gio.DesktopAppInfo.new_from_filename(what)
@@ -458,27 +670,20 @@ class Desktop(Gtk.Window):
         if not row or row[1] in (HOME, TRASH) or row[1].startswith(DRIVE):
             self.say("This one can't be renamed.")
             return
-        old = os.path.basename(row[1])
-        dialog = Gtk.Dialog(title="Rename", transient_for=self, modal=True)
-        dialog.add_button("_Cancel", Gtk.ResponseType.CANCEL)
-        dialog.add_button("_Rename", Gtk.ResponseType.OK)
-        dialog.set_default_response(Gtk.ResponseType.OK)
-        label = Gtk.Label(label="_New name:", use_underline=True, xalign=0)
-        entry = Gtk.Entry(text=old, activates_default=True)
-        label.set_mnemonic_widget(entry)
-        area = dialog.get_content_area()
-        area.set_spacing(6)
-        area.set_border_width(12)
-        area.add(label)
-        area.add(entry)
-        dialog.show_all()
-        answer = dialog.run()
-        new = entry.get_text().strip()
-        dialog.destroy()
-        if answer != Gtk.ResponseType.OK or not new or new == old:
+        known = shortcut(row[1]) if row[1].endswith(".desktop") and not os.path.islink(row[1]) else None
+        old = known[0] if known else os.path.basename(row[1])
+        new = self.ask_name("Rename", "_New name:", old, "_Rename")
+        if not new or new == old:
             return
-        if "/" in new:
-            self.say("A name can't have a slash in it.")
+        if known:
+            # The name that is shown is in the file; the file's own stays.
+            try:
+                write_shortcut(row[1], row[1], Name=new)
+            except (OSError, GLib.Error) as e:
+                self.say(f"Couldn't rename it: {why(e)}")
+                return
+            self.fill()
+            self.say(f"Renamed to {new}.")
             return
         target = os.path.join(os.path.dirname(row[1]), new)
         if os.path.lexists(target):
@@ -490,37 +695,604 @@ class Desktop(Gtk.Window):
             self.say(f"Couldn't rename it: {e.strerror}")
             return
         self.fill()
-        for i, r in enumerate(self.store):
-            if r[1] == target:
-                self.view.set_cursor(Gtk.TreePath(i), None, False)
+        self.go_to(target)
         self.say(f"Renamed to {new}.")
+
+    def ask_name(self, title, label_text, text, button):
+        """A small window that asks for a name. None if it was cancelled, or
+        if it can't be a name (that is said)."""
+        dialog = Gtk.Dialog(title=title, transient_for=self, modal=True)
+        dialog.add_button("_Cancel", Gtk.ResponseType.CANCEL)
+        dialog.add_button(button, Gtk.ResponseType.OK)
+        dialog.set_default_response(Gtk.ResponseType.OK)
+        label = Gtk.Label(label=label_text, use_underline=True, xalign=0)
+        entry = Gtk.Entry(text=text, activates_default=True)
+        label.set_mnemonic_widget(entry)
+        area = dialog.get_content_area()
+        area.set_spacing(6)
+        area.set_border_width(12)
+        area.add(label)
+        area.add(entry)
+        dialog.show_all()
+        answer = dialog.run()
+        new = entry.get_text().strip()
+        dialog.destroy()
+        if answer != Gtk.ResponseType.OK or not new:
+            return None
+        if "/" in new or new in (".", ".."):
+            self.say("A name can't have a slash in it." if "/" in new else "That can't be a name.")
+            return None
+        return new
+
+    def go_to(self, path):
+        for i, row in enumerate(self.store):
+            if row[1] == path:
+                self.view.set_cursor(Gtk.TreePath(i), None, False)
+
+    def file(self):
+        """The name and path of the line, if it is a file or folder of the
+        Desktop: not the home folder, the trash or a drive."""
+        row = self.selected()
+        return None if not row or row[1] in (HOME, TRASH) or row[1].startswith(DRIVE) else row
+
+    # ----- new things -----
+
+    def new_folder(self):
+        self.new("New folder", "_Name of the folder:", "New folder", os.mkdir)
+
+    def new_text(self):
+        def make(path):
+            with open(path, "x"):
+                pass
+        self.new("New text document", "_Name of the document:", "New document.txt", make)
+
+    def new(self, title, label, name, make):
+        name = self.ask_name(title, label, name, "_Make")
+        if not name:
+            return
+        path = os.path.join(self.folder.get_path(), name)
+        if os.path.lexists(path):
+            self.say(f"There is already something called {name} here.")
+            return
+        try:
+            make(path)
+        except OSError as e:
+            self.say(f"Couldn't make {name}: {e.strerror}")
+            return
+        self.fill()
+        self.go_to(path)
+        self.say(f"Made {name}. Enter opens it.")
+
+    # ----- shortcuts -----
+
+    def made_shortcut(self, path, name, what):
+        self.fill()
+        self.go_to(path)
+        self.say(f"Made a shortcut to {what}: {name}. Enter opens it.")
+
+    def shortcut_file(self, folder=False):
+        """A shortcut to a file or a folder is a link to it."""
+        kind = "folder" if folder else "file"
+        dialog = Gtk.FileChooserDialog(
+            title=f"Choose the {kind}", transient_for=self, modal=True,
+            action=Gtk.FileChooserAction.SELECT_FOLDER if folder else Gtk.FileChooserAction.OPEN)
+        dialog.add_button("_Cancel", Gtk.ResponseType.CANCEL)
+        dialog.add_button("_Make the shortcut", Gtk.ResponseType.OK)
+        dialog.set_default_response(Gtk.ResponseType.OK)
+        dialog.set_current_folder(os.path.expanduser("~"))
+        answer, chosen = dialog.run(), dialog.get_filename()
+        dialog.destroy()
+        if answer == Gtk.ResponseType.OK and chosen:
+            self.link_to(chosen)
+
+    def link_to(self, chosen):
+        desk = self.folder.get_path()
+        name = os.path.basename(os.path.normpath(chosen)) or "Whole computer"
+        if os.path.realpath(os.path.dirname(chosen)) == os.path.realpath(desk):
+            self.say(f"{name} is on the Desktop already.")
+            return
+        path = free_name(desk, name)
+        try:
+            os.symlink(chosen, path)
+        except OSError as e:
+            self.say(f"Couldn't make the shortcut: {e.strerror}")
+            return
+        self.made_shortcut(path, os.path.basename(path), "a folder" if os.path.isdir(chosen) else "a file")
+
+    def shortcut_web(self):
+        dialog = Gtk.Dialog(title="Shortcut to a web page", transient_for=self, modal=True)
+        dialog.add_button("_Cancel", Gtk.ResponseType.CANCEL)
+        dialog.add_button("_Make the shortcut", Gtk.ResponseType.OK)
+        dialog.set_default_response(Gtk.ResponseType.OK)
+        area = dialog.get_content_area()
+        area.set_spacing(6)
+        area.set_border_width(12)
+        entries = []
+        for text in ("_Address of the page, like example.com:", "_Name (empty: the address):"):
+            label = Gtk.Label(label=text, use_underline=True, xalign=0)
+            entry = Gtk.Entry(activates_default=True, width_chars=50)
+            label.set_mnemonic_widget(entry)
+            area.add(label)
+            area.add(entry)
+            entries.append(entry)
+        dialog.show_all()
+        address = None
+        while dialog.run() == Gtk.ResponseType.OK:
+            address = web_address(entries[0].get_text())
+            if address:
+                break
+            dialog.get_accessible().emit("announcement", "That is not the address of a web page.")
+            entries[0].grab_focus()
+        name = " ".join(entries[1].get_text().split())
+        dialog.destroy()
+        if not address:
+            return
+        name = name or urlsplit(address).hostname.removeprefix("www.")
+        path = free_name(self.folder.get_path(), name.replace("/", "-").lstrip(".")[:80] + ".desktop")
+        try:
+            write_shortcut(path, Type="Link", Name=name, URL=address, Icon="text-html")
+        except (OSError, GLib.Error) as e:
+            self.say(f"Couldn't make the shortcut: {why(e)}")
+            return
+        self.made_shortcut(path, name, "a web page")
+
+    def shortcut_program(self):
+        """A box to type in, and the programs that fit below it."""
+        apps = sorted((a for a in Gio.AppInfo.get_all() if a.should_show() and a.get_filename()),
+                      key=lambda a: a.get_display_name().lower())
+        dialog = Gtk.Dialog(title="Shortcut to a program", transient_for=self, modal=True,
+                            default_width=480, default_height=420)
+        dialog.add_button("_Cancel", Gtk.ResponseType.CANCEL)
+        dialog.add_button("_Make the shortcut", Gtk.ResponseType.OK)
+        dialog.set_default_response(Gtk.ResponseType.OK)
+        label = Gtk.Label(label="_Find a program, then Down Arrow for the list:", use_underline=True, xalign=0)
+        entry = Gtk.Entry(activates_default=True)
+        label.set_mnemonic_widget(entry)
+        store = Gtk.ListStore(str, int)
+        view = Gtk.TreeView(model=store, headers_visible=False, enable_search=False)
+        view.append_column(Gtk.TreeViewColumn("Name", Gtk.CellRendererText(ypad=6), text=0))
+        view.get_accessible().set_name("Programs")
+        view.connect("row-activated", lambda *_: dialog.response(Gtk.ResponseType.OK))
+        scroll = Gtk.ScrolledWindow(vexpand=True)
+        scroll.add(view)
+        timer = [0]
+
+        def tell():
+            timer[0] = 0
+            count = len(store)
+            dialog.get_accessible().emit("announcement", "No program fits." if not count else
+                                         f"{store[0][0]}. {count} in the list." if count > 1 else store[0][0])
+            return False
+
+        def fit(*_):
+            words = entry.get_text().lower().split()
+            store.clear()
+            # Names that begin with what was typed first, then names with
+            # it, then programs that only tell of it.
+            typed, found = " ".join(words), []
+            for n, app in enumerate(apps):
+                name = app.get_display_name().lower()
+                if all(w in f"{name} {app.get_description() or ''}".lower() for w in words):
+                    found.append((0 if name.startswith(typed) else
+                                  1 if all(w in name for w in words) else 2, n))
+            for _, n in sorted(found):
+                store.append((apps[n].get_display_name(), n))
+            if len(store):
+                view.set_cursor(Gtk.TreePath(0), None, False)
+            if timer[0]:
+                GLib.source_remove(timer[0])
+            # Said when the typing pauses, not after each letter.
+            timer[0] = GLib.timeout_add(600, tell) if words else 0
+
+        def down(_entry, event):
+            if event.keyval in (Gdk.KEY_Down, Gdk.KEY_KP_Down) and len(store):
+                view.grab_focus()
+                return True
+            return False
+        entry.connect("changed", fit)
+        entry.connect("key-press-event", down)
+        area = dialog.get_content_area()
+        area.set_spacing(6)
+        area.set_border_width(12)
+        for widget in (label, entry, scroll):
+            area.add(widget)
+        fit()
+        dialog.show_all()
+        answer = dialog.run()
+        model, it = view.get_selection().get_selected()
+        app = apps[model[it][1]] if it else None
+        if timer[0]:
+            GLib.source_remove(timer[0])
+        dialog.destroy()
+        if answer != Gtk.ResponseType.OK or app is None:
+            return
+        name = app.get_display_name()
+        path = os.path.join(self.folder.get_path(), os.path.basename(app.get_filename()))
+        if os.path.lexists(path):
+            self.go_to(path)
+            self.say(f"{name} is on the Desktop already.")
+            return
+        try:
+            write_shortcut(path, app.get_filename(), Name=name)
+        except (OSError, GLib.Error) as e:
+            self.say(f"Couldn't make the shortcut: {why(e)}")
+            return
+        self.made_shortcut(path, name, "a program")
+
+    # ----- cut, copy and paste -----
+
+    def copy(self):
+        self.hold_files("copy")
+
+    def cut(self):
+        self.hold_files("cut")
+
+    def hold_files(self, how):
+        row = self.file()
+        if not row:
+            self.say("This one can't be copied from here." if how == "copy" else
+                     "This one can't be cut.")
+            return
+        self.holding = (how, [Gio.File.new_for_path(row[1]).get_uri()])
+        if not Gtk.selection_owner_set(self.view, Gdk.SELECTION_CLIPBOARD,
+                                       Gtk.get_current_event_time()):
+            self.holding = None
+            self.say("The clipboard is in use. Try again.")
+            return
+        self.say(f"{row[0]} copied. Control+V pastes it." if how == "copy" else
+                 f"{row[0]} cut. It moves when you paste it.")
+
+    def hand_over(self, _view, data, info, _time):
+        if not self.holding:
+            return
+        how, uris = self.holding
+        if info < len(COPIED):
+            words = "\n".join([how, *uris])
+        elif info == len(COPIED):
+            words = "".join(u + "\r\n" for u in uris)
+        else:
+            words = "\n".join(Gio.File.new_for_uri(u).get_path() or u for u in uris)
+        data.set(data.get_target(), 8, words.encode())
+
+    def taken(self, *_):
+        self.holding = None       # another program has the clipboard now
+        return False
+
+    def look_at_clipboard(self, *_):
+        """Asked when the clipboard changes, not when the menu opens: a
+        program that doesn't answer must not hold up the menu."""
+        def answered(_clipboard, data):
+            # Nothing on the clipboard: asking for the targets then ends
+            # the program (a crash in GTK's Python side).
+            known, targets = data.get_targets() if data.get_length() > 0 else (False, [])
+            names = {t.name() for t in targets} if known else set()
+            self.files_waiting = bool(names & {*COPIED, "text/uri-list"})
+        self.clipboard.request_contents(Gdk.Atom.intern("TARGETS", False), answered)
+
+    def on_clipboard(self):
+        """("copy" or "cut", addresses) of the files on the clipboard, or None."""
+        if self.holding:
+            return self.holding
+        for name in COPIED:
+            got = self.clipboard.wait_for_contents(Gdk.Atom.intern(name, False))
+            words = (got.get_data() or b"").decode("utf-8", "replace").split() if got else []
+            if len(words) > 1 and words[0] in ("copy", "cut"):
+                return words[0], words[1:]
+        uris = self.clipboard.wait_for_uris()
+        return ("copy", list(uris)) if uris else None
+
+    def paste(self):
+        got = self.on_clipboard()
+        if not got:
+            self.say("There are no files to paste.")
+            return
+        how, uris = got
+        paths = [Gio.File.new_for_uri(u).get_path() for u in uris]
+        if None in paths:
+            self.say("These files are on a server. Paste them in Files instead.")
+            return
+        self.carry(paths, self.folder.get_path(), "the Desktop", how == "cut")
+
+    def carry(self, paths, folder, where, move, after=""):
+        """Copy or move files into folder, without keeping the Desktop busy."""
+        if self.working:
+            self.say("Files are still being copied. Wait until that is done.")
+            return
+        self.working = True
+        what = os.path.basename(paths[0]) if len(paths) == 1 else things(len(paths))
+        self.say(f"{'Moving' if move else 'Copying'} {what} to {where}.")
+
+        def work():
+            made, trouble = [], []
+            for path in paths:
+                try:
+                    made.append(bring(path, folder, move))
+                except OSError as e:          # shutil's errors are OSErrors too
+                    trouble.append(f"{os.path.basename(path)}: {why(e)}")
+            GLib.idle_add(done, made, trouble)
+
+        def done(made, trouble):
+            self.working = False
+            if move and made and not trouble:
+                self.holding = None           # cut files can be pasted only once
+                self.files_waiting = False
+            self.fill()
+            if made:
+                self.go_to(made[0])
+            if trouble:
+                self.say(f"Couldn't {'move' if move else 'copy'} {'; '.join(trouble)}.")
+            else:
+                name = os.path.basename(made[0]) if len(made) == 1 else things(len(made))
+                self.say(f"{'Moved' if move else 'Copied'} {name} to {where}.{after}")
+            return False
+        threading.Thread(target=work, daemon=True).start()
+
+    def send_to(self, uri):
+        row, mount = self.file(), self.mounts.get(uri)
+        folder = mount.get_root().get_path() if mount else None
+        if not row or not folder:
+            self.say("That drive is no longer there.")
+            return
+        # (A shortcut: what it points to. A USB drive can't hold the link.)
+        self.carry([os.path.realpath(row[1])], folder, mount.get_name(), False,
+                   " Before you unplug it, choose Safely remove." if unpluggable(mount) else "")
+
+    # ----- other programs -----
+
+    def start(self, *command):
+        try:
+            subprocess.Popen(command, stdin=subprocess.DEVNULL, start_new_session=True)
+        except OSError as e:
+            self.say(f"Couldn't start {command[0]}: {e.strerror}")
+
+    def open_with(self):
+        row = self.file()
+        if not row:
+            return
+        file = Gio.File.new_for_path(row[1])
+        dialog = Gtk.AppChooserDialog.new(self, Gtk.DialogFlags.MODAL, file)
+        dialog.set_title("Open With")
+        # The usual program first, then the others made for such files, then
+        # the rest. (show-all would be one list of everything, A to Z.)
+        for part in ("default", "recommended", "fallback", "other"):
+            dialog.get_widget().set_property("show-" + part, True)
+        answer = dialog.run()
+        app = dialog.get_app_info()
+        dialog.destroy()
+        if answer != Gtk.ResponseType.OK or app is None:
+            return
+        try:
+            app.launch([file], None)
+        except GLib.Error as e:
+            self.say(f"Couldn't open {row[0]}: {e.message}")
+
+    def compress(self):
+        self.start("engrampa", "--add", os.path.realpath(self.file()[1]))
+
+    def extract(self):
+        self.say("Extracting to the Desktop.")
+        self.start("engrampa", "--extract-here", self.file()[1])
+
+    def terminal(self):
+        row = self.selected()
+        what = row[1] if row else ""
+        folder = self.folder.get_path()
+        if what == HOME:
+            folder = os.path.expanduser("~")
+        elif what.startswith(DRIVE):
+            folder = Gio.File.new_for_uri(what[len(DRIVE):]).get_path() or folder
+        elif os.path.isdir(what):
+            folder = what
+        self.start("mate-terminal", "--working-directory=" + folder)
+
+    # ----- the trash -----
+
+    def trash_count(self):
+        """How many things are in the trash, or None if it can't be said."""
+        try:
+            info = Gio.File.new_for_uri("trash:///").query_info("trash::item-count",
+                                                                Gio.FileQueryInfoFlags.NONE, None)
+        except GLib.Error:
+            return None
+        return info.get_attribute_uint32("trash::item-count") \
+            if info.has_attribute("trash::item-count") else None
+
+    def empty_trash(self):
+        count = self.trash_count()
+        if count == 0:
+            self.say("The trash is empty.")
+            return
+        what = "everything in the trash" if count is None else \
+            "the one thing in the trash" if count == 1 else f"the {count} things in the trash"
+        dialog = Gtk.MessageDialog(transient_for=self, modal=True, title="Empty Trash",
+                                   message_type=Gtk.MessageType.WARNING,
+                                   text=f"Delete {what} for good? This can't be undone.")
+        dialog.add_button("_Cancel", Gtk.ResponseType.CANCEL)
+        dialog.add_button("_Empty Trash", Gtk.ResponseType.OK)
+        dialog.set_default_response(Gtk.ResponseType.CANCEL)
+        answer = dialog.run()
+        dialog.destroy()
+        if answer != Gtk.ResponseType.OK:
+            self.say("Nothing was deleted.")
+            return
+        self.say("Emptying the trash.")
+
+        def work():
+            left = 0
+            trouble = None
+            trash = Gio.File.new_for_uri("trash:///")
+            try:
+                for info in trash.enumerate_children("standard::name", Gio.FileQueryInfoFlags.NOFOLLOW_SYMLINKS,
+                                                     None):
+                    try:
+                        trash.get_child(info.get_name()).delete(None)
+                    except GLib.Error as e:
+                        left, trouble = left + 1, e.message
+            except GLib.Error as e:
+                trouble = e.message
+            GLib.idle_add(done, left, trouble)
+
+        def done(left, trouble):
+            self.say("The trash is empty now." if not trouble else
+                     f"Not everything could be deleted: {things(left) + ' left, ' if left else ''}{trouble}")
+            return False
+        threading.Thread(target=work, daemon=True).start()
+
+    # ----- properties -----
+
+    def properties(self):
+        row = self.selected()
+        if not row:
+            return
+        name, what = row
+        lines = [f"Name: {name.rsplit(', ', 1)[0] if what.startswith(DRIVE) else name}"]
+        count_in = None
+        if what == TRASH:
+            count = self.trash_count()
+            lines.append("In it: " + ("not known" if count is None else things(count)))
+        elif what.startswith(DRIVE) or what == HOME:
+            path = os.path.expanduser("~") if what == HOME else \
+                Gio.File.new_for_uri(what[len(DRIVE):]).get_path()
+            try:
+                space = shutil.disk_usage(path)
+                lines += [f"Free space: {size_words(space.free)} of {size_words(space.total)}",
+                          f"Used: {size_words(space.used)}"]
+            except (OSError, TypeError):
+                lines.append("Free space: not known")
+            lines.append(f"Where: {path}")
+        else:
+            try:
+                info = Gio.File.new_for_path(what).query_info(
+                    "standard::type,standard::size,standard::content-type,time::modified",
+                    Gio.FileQueryInfoFlags.NONE, None)
+            except GLib.Error as e:
+                self.say(f"Couldn't read {name}: {e.message}")
+                return
+            lines.append("Kind: " + Gio.content_type_get_description(
+                info.get_content_type() or "application/octet-stream"))
+            if info.get_file_type() == Gio.FileType.DIRECTORY:
+                count_in = what
+                lines.append("In it: counting")
+            else:
+                lines.append(f"Size: {size_words(info.get_size())}")
+            when = GLib.DateTime.new_from_unix_local(info.get_attribute_uint64("time::modified"))
+            lines.append("Changed: " + when.format("%A, %B %-d, %Y, %-I:%M %p"))
+            lines.append(f"Where: {os.path.dirname(what)}")
+        dialog = Gtk.Dialog(title="Properties", transient_for=self, modal=True,
+                            default_width=520, default_height=260)
+        dialog.add_button("_Close", Gtk.ResponseType.CLOSE)
+        view = Gtk.TextView(editable=False, wrap_mode=Gtk.WrapMode.WORD, accepts_tab=False)
+        view.get_accessible().set_name("Properties")
+        view.get_buffer().set_text("\n".join(lines))
+        view.get_buffer().place_cursor(view.get_buffer().get_start_iter())
+        scroll = Gtk.ScrolledWindow(vexpand=True)
+        scroll.add(view)
+        dialog.get_content_area().add(scroll)
+        view.grab_focus()
+        open_now = [True]
+        if count_in:
+            def counted(files, size):
+                if open_now[0]:
+                    words = "1 file" if files == 1 else f"{files} files"
+                    buffer = view.get_buffer()
+                    at = lines.index("In it: counting")
+                    start, end = buffer.get_iter_at_line(at), buffer.get_iter_at_line(at)
+                    end.forward_to_line_end()
+                    buffer.delete(start, end)
+                    buffer.insert(start, f"In it: {words}, {size_words(size)}")
+                    dialog.get_accessible().emit("announcement", f"{words}, {size_words(size)}")
+                return False
+            threading.Thread(target=lambda: GLib.idle_add(counted, *folder_size(count_in)),
+                             daemon=True).start()
+        dialog.show_all()
+        dialog.run()
+        open_now[0] = False
+        dialog.destroy()
+
+    def sort_by(self, sort):
+        self.sort = sort
+        try:
+            save_sort(sort)
+        except OSError as e:
+            self.say(f"The order is changed, but it can't be kept: {e.strerror}")
+        self.fill()
+        self.say("Sorted by " + dict(SORTS)[sort].replace("_", "").lower() + ".")
 
     def leave(self):
         subprocess.Popen(["sona-session", "quit", "shutdown"], stdin=subprocess.DEVNULL)
 
-    def menu(self, event=None):
-        menu = Gtk.Menu()
-        row = self.selected()
-        if row and row[1].startswith(DRIVE):
-            entries = (("_Open", self.open),
-                       ("Safely _remove", self.safely_remove),
-                       ("_Shut down, restart or log out", self.leave))
-        else:
-            entries = (("_Open", self.open),
-                       ("Open the Desktop _folder in Files", self.show_in_files),
-                       ("Re_name", self.rename),
-                       ("Move to the _trash", self.to_trash),
-                       ("Read the Desktop _again", self.fill),
-                       ("_Shut down, restart or log out", self.leave))
+    def build_menu(self, row, event):
+        """Only what can be done with this line, then what always can. A
+        line is (text, action) or (text, action, key, what is held with it);
+        a list of lines in place of the action is a menu in the menu; None
+        is a line between them."""
+        control, alt, shift = (Gdk.ModifierType.CONTROL_MASK, Gdk.ModifierType.MOD1_MASK,
+                               Gdk.ModifierType.SHIFT_MASK)
+        what = row[1] if row else ""
+        file = self.file()
+        about = ("Prop_erties", self.properties, Gdk.KEY_Return, alt)
+        paste = [("_Paste", self.paste, Gdk.KEY_v, control)] if self.files_waiting else []
+        entries = [("_Open", self.open)]
         if event is not None:
             # Opened by the mouse or a finger, which can't press Super:
-            # the Main Menu is here too. (The keyboard's menu, Menu key or
-            # Shift+F10, stays as it was.)
-            entries = entries[:1] + (("Open the Sona _Main Menu", self.main_menu),) + entries[1:]
-        for label, action in entries:
+            # the Main Menu is here too.
+            entries.append(("Open the Sona _Main Menu", self.main_menu))
+        if what.startswith(DRIVE):
+            entries += [("Safely _remove", self.safely_remove), about]
+        elif what == TRASH:
+            count = self.trash_count()
+            entries += [("Empt_y Trash..." if count is None else f"Empt_y Trash, {things(count)}...",
+                         self.empty_trash), about]
+        elif file:
+            drives = [(name.rsplit(", ", 1)[0].replace("_", "__"), lambda u=where[len(DRIVE):]: self.send_to(u))
+                      for name, where in self.drive_rows()]
+            plain = not what.endswith(".desktop")
+            entries += [("Open Wit_h...", self.open_with)] if plain else []
+            entries += [None, ("C_ut", self.cut, Gdk.KEY_x, control),
+                        ("_Copy", self.copy, Gdk.KEY_c, control), *paste]
+            entries += [("Sen_d to", drives)] if drives else []
+            if plain and shutil.which("engrampa"):
+                entries += [("E_xtract here", self.extract)] if what.lower().endswith(ARCHIVES) else \
+                    [("Compress (_zip)...", self.compress)]
+            entries += [None, ("Re_name", self.rename, Gdk.KEY_F2, 0),
+                        ("Move to the _trash", self.to_trash, Gdk.KEY_Delete, 0), about]
+            paste = []
+        else:
+            entries.append(about)
+        entries += [None, *paste,
+                    ("Ne_w", [("_Folder...", self.new_folder, Gdk.KEY_n, control | shift),
+                              ("_Text document...", self.new_text),
+                              ("_Shortcut to", [("A _program...", self.shortcut_program),
+                                                ("A _web page...", self.shortcut_web),
+                                                ("A _file...", self.shortcut_file),
+                                                ("A fol_der...", lambda: self.shortcut_file(True))])]),
+                    ("Sort _by", [(label + (", now" if sort == self.sort else ""), lambda s=sort: self.sort_by(s))
+                                  for sort, label in SORTS]),
+                    ("Open the Desktop _folder in Files", self.show_in_files),
+                    ("Term_inal here", self.terminal),
+                    ("Sona Mana_ger: settings and programs", lambda: self.start("sona")),
+                    ("Read the Desktop _again", self.fill, Gdk.KEY_F5, 0), None,
+                    ("_Shut down, restart or log out", self.leave)]
+        return self.fill_menu(Gtk.Menu(), entries)
+
+    def fill_menu(self, menu, entries):
+        for entry in entries:
+            if entry is None:
+                menu.append(Gtk.SeparatorMenuItem())
+                continue
+            label, action, *key = entry
             item = Gtk.MenuItem(label=label, use_underline=True)
-            item.connect("activate", lambda _i, a=action: a())
+            if isinstance(action, list):
+                item.set_submenu(self.fill_menu(Gtk.Menu(), action))
+            else:
+                item.connect("activate", lambda _i, a=action: a())
+            if key:
+                item.get_child().set_accel(*key)
             menu.append(item)
+        return menu
+
+    def menu(self, event=None):
+        menu = self.build_menu(self.selected(), event)
         menu.show_all()
         menu.attach_to_widget(self.view)
         if event is not None:
@@ -557,7 +1329,16 @@ class Desktop(Gtk.Window):
 
     def key(self, _view, event):
         name = Gdk.keyval_name(event.keyval)
-        if name in ("Delete", "KP_Delete"):
+        held = event.state & (Gdk.ModifierType.CONTROL_MASK | Gdk.ModifierType.MOD1_MASK
+                              | Gdk.ModifierType.SHIFT_MASK | Gdk.ModifierType.SUPER_MASK)
+        files = {"c": self.copy, "x": self.cut, "v": self.paste}
+        if held == Gdk.ModifierType.CONTROL_MASK and name.lower() in files:
+            files[name.lower()]()
+        elif held == Gdk.ModifierType.CONTROL_MASK | Gdk.ModifierType.SHIFT_MASK and name.lower() == "n":
+            self.new_folder()
+        elif held == Gdk.ModifierType.MOD1_MASK and name in ("Return", "KP_Enter"):
+            self.properties()
+        elif name in ("Delete", "KP_Delete"):
             self.to_trash()
         elif name == "F2":
             self.rename()
@@ -566,8 +1347,36 @@ class Desktop(Gtk.Window):
             self.say("Desktop read again.")
         elif name == "Menu":
             self.menu()
+        elif not held & ~Gdk.ModifierType.SHIFT_MASK:
+            return self.jump(event.keyval)
         else:
             return False
+        return True
+
+    def jump(self, keyval):
+        """A letter goes to the next name that starts with it; letters typed
+        quickly one after another make a longer beginning, and the same
+        letter again goes on to the next name."""
+        letter = chr(Gdk.keyval_to_unicode(keyval) or 0).lower()
+        now = time.monotonic()
+        going_on = bool(self.typed) and now - self.typed_at < 1.0
+        if not letter.isprintable() or (letter == " " and not going_on):
+            self.typed = ""        # an arrow key, say: the next letter begins anew
+            return False
+        again = going_on and set(self.typed) == {letter}
+        self.typed = self.typed + letter if going_on else letter
+        self.typed_at = now
+        names = [row[0].lower() for row in self.store]
+        model, it = self.view.get_selection().get_selected()
+        at = model.get_path(it).get_indices()[0] if it else -1
+        # A longer beginning may fit the line you are on; one letter goes on.
+        for start, first in ((self.typed, at), (letter, at + 1)) if again else \
+                ((self.typed, at if going_on else at + 1),):
+            for n in range(len(names)):
+                place = (first + n) % len(names)
+                if names[place].startswith(start):
+                    self.view.set_cursor(Gtk.TreePath(place), None, False)
+                    return True
         return True
 
 

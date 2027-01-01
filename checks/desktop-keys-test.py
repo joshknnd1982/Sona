@@ -388,6 +388,83 @@ def desktop_menu():
 check("The Desktop's menu opens with the Menu key and Shift+F10", desktop_menu)
 
 
+def desktop_file_menu():
+    """Copy and paste, Open With, and emptying the trash, as Linda says them."""
+    desk = "/home/sona/Desktop"
+    run(f"echo hello > '{desk}/Quince.txt'")
+    to_desktop()
+    time.sleep(2)
+    out = []
+    key("Home", "q")
+    time.sleep(1)
+    m = mark()
+    key("ctrl+c")
+    out.append(said(m, "copied"))
+    m = mark()
+    key("ctrl+v")
+    out.append(said(m, "Copied Quince"))
+    assert ok(f"test -e '{desk}/Quince (copy).txt'"), "nothing was pasted"
+    m = mark()
+    key("Menu", "h")
+    wait_active("^Open With$", timeout=20)
+    out.append(said(m, "Open With"))
+    time.sleep(3)
+    first = spoken(m)
+    assert "Appearance" not in first, f"Open With starts on a program that can't open a text file: {first}"
+    key("Escape")
+    time.sleep(1)
+    to_desktop()
+    key("Home", "q")
+    time.sleep(1)
+    key("Delete")
+    time.sleep(2)
+    key("Home", "Down")
+    time.sleep(1)
+    m = mark()
+    key("Menu", "y")
+    wait_active("^Empty Trash$", timeout=20)
+    out.append(said(m, "for good"))
+    m = mark()
+    key("alt+e")
+    out.append(said(m, "The trash is empty now"))
+    left = run("ls /home/sona/.local/share/Trash/files").strip()
+    assert not left, f"still in the trash: {left}"
+    run(f"rm -f '{desk}/Quince.txt' '{desk}/Quince (copy).txt'")
+    return " / ".join(out)
+
+
+check("The Desktop: copy, paste, Open With and Empty Trash, as Linda says them", desktop_file_menu)
+
+
+def desktop_shortcut():
+    """New, Shortcut to, A program: typed, heard, chosen and made."""
+    to_desktop()
+    key("Home")
+    time.sleep(1)
+    out = []
+    m = mark()
+    key("Menu", "w", "s", "p")
+    wait_active("^Shortcut to a program$", timeout=20)
+    out.append(said(m, "Find a program"))
+    m = mark()
+    run("xdotool type --delay 80 terminal")
+    out.append(said(m, "in the list"))
+    m = mark()
+    key("Down")
+    out.append(said(m, "Terminal"))
+    m = mark()
+    key("Return")
+    out.append(said(m, "Made a shortcut to a program"))
+    made = run("grep -l terminal /home/sona/Desktop/*.desktop").split()
+    assert made, "no shortcut was made"
+    run("rm -f " + " ".join(f"'{path}'" for path in made))
+    time.sleep(2)
+    return " / ".join(out)
+
+
+check("The Desktop: a shortcut to a program, as Linda says it", desktop_shortcut)
+
+
 def desktop_rename():
     to_desktop()
     key("End")

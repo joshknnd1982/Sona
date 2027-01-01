@@ -1164,10 +1164,21 @@ sessions has "Sona desktop" and "MATE" too.
 
 - The Desktop (Super+D) is one plain list of what is in your Desktop
   folder, with your home folder and the trash at the top. Enter opens
-  the selected one. The Menu key or Shift+F10 shows what else can be
-  done, and has "Shut down, restart or log out" too. Delete moves it
-  to the trash, F2 renames it, and a letter jumps to the next name that
-  starts with it.
+  the selected one. Delete moves it to the trash, F2 renames it, and a
+  letter jumps to the next name that starts with it.
+  The Menu key or Shift+F10 shows what else can be done with the line
+  you are on. A file or folder: Open With, Cut, Copy, Paste, Send to (a
+  USB drive that is plugged in), Compress or Extract, Rename, Move to
+  the trash, Properties. The trash: Empty Trash, which asks first. A
+  drive: Safely remove, and Properties with its free space. On every
+  line: New (a folder, a text document, or a shortcut to a program, a web
+  page, a file or a folder), Sort by (name, date, size or
+  kind), a terminal there, Sona Manager, and "Shut down, restart or log
+  out".
+  Control+C, Control+X and Control+V copy, cut and paste, also from and
+  to Files; a file that is there already is never written over, the new
+  one is called "(copy)". Control+Shift+N makes a folder, Alt+Enter shows
+  the properties.
 - Files is Caja, MATE's file manager. It starts in its list view, one
   file on a line. Its side pane has your folders, the trash, and USB
   sticks and drives. File, Connect to Server reaches shared folders on
