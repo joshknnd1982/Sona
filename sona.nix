@@ -1050,10 +1050,11 @@ in
       "video/3gpp"
     ] (t: "vlc.desktop"))
     // {
-    # PDFs open in Atril, the document viewer, and folders in Caja, the
-    # file manager.
+    # PDFs open in Atril, the document viewer.
     "application/pdf" = "atril.desktop";
-    "inode/directory" = "caja-folder-handler.desktop";
+  } // lib.optionalAttrs (with config.sona.desktops; sona || mate || lindeck) {
+    # Folders open in Sona Files. (In KDE, in its own file manager.)
+    "inode/directory" = "sona-files.desktop";
   } // lib.optionalAttrs (have "postroom") {
     # Postroom is the email program: Control+Alt+E and mail links open it.
     # People can pick Evolution or Thunderbird in Default Programs instead.

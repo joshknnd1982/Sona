@@ -19,7 +19,7 @@
 # take them), and a tap of the Super key against Super with another key.
 #
 # And the Main Menu's Places (each place said, a bookmark and a USB stick
-# among them; Home Folder and Connect to Server open in Caja), and Sona
+# among them; Home Folder and Connect to Server open in Sona Files), and Sona
 # Manager's Keyboard Shortcuts page: a new key pressed, a taken key
 # refused, back to Sona's key, and a shortcut of one's own, each working
 # at once.
@@ -596,14 +596,14 @@ def desktop_enter():
     time.sleep(1)
     m = mark()
     key("Return")
-    wait_active("caja", by_class=True, timeout=60)
-    got = said(m, "sona")
+    wait_active("^Your home folder - Files$", timeout=60)
+    got = said(m, "Your home folder")
     key("alt+F4")
     wait_active("^Desktop$")
     return got
 
 
-check("Enter on Home folder opens it in the file manager", desktop_enter, tidy=["^sona"])
+check("Enter on Home folder opens it in the file manager", desktop_enter, tidy=[" - Files$"])
 
 
 def editor_open():
@@ -912,7 +912,7 @@ check("Super+Alt+M starts the magnifier; its keys work and Linda says them", mag
 # ----- Places in the Sona Main Menu -----
 # As MATE's Places menu: Home Folder, Desktop, Documents and the other
 # folders, the person's bookmarks, Computer, the drives plugged in,
-# Network and Connect to Server; each opens in Caja, and Linda says each.
+# and Connect to Server; each opens in Sona Files, and Linda says each.
 
 def plug_stick():
     """A USB stick called STICK, plugged in (with a file system on it,
@@ -968,7 +968,7 @@ def places_read():
     plug_stick()
     names = places_names()
     for want in ("Home Folder", "Desktop", "Documents", "Downloads", "Music", "Pictures",
-                 "Videos", "Projects folder", "Computer", "STICK", "Network",
+                 "Videos", "Projects folder", "Computer", "STICK",
                  "Connect to Server"):
         assert want in names, f"{want} is not in Places: {names}"
     got = open_places()
@@ -988,17 +988,15 @@ def places_home():
     open_places()
     m = mark()
     key("Return")
-    wait_active("caja", by_class=True, timeout=60)
-    got = said(m, "sona")
-    # Caja did not put its own Desktop over the Sona desktop's.
-    assert not ok("xdotool search --classname desktop_window"), "Caja drew its own Desktop"
+    wait_active("^Your home folder - Files$", timeout=60)
+    got = said(m, "Your home folder")
     key("alt+F4")
     wait_active("^Desktop$")
     return got
 
 
-check("Places: Home Folder opens in Caja, and Caja draws no Desktop of its own",
-      places_home, tidy=["^sona"])
+check("Places: Home Folder opens in Sona Files",
+      places_home, tidy=[" - Files$"])
 
 
 def places_connect():
@@ -1009,16 +1007,16 @@ def places_connect():
     said(m, "Connect to Server")
     m = mark()
     key("Return")
-    wait_active("Connect to Server", timeout=60)
-    got = said(m, "Connect to Server", timeout=30)
+    wait_active("^Connect to a server$", timeout=60)
+    got = said(m, "Connect to a server", timeout=30)
     key("Escape")
     time.sleep(2)
-    close_all(["Connect to Server"])
+    close_all(["Connect to a server", " - Files$"])
     return got
 
 
-check("Places: Connect to Server opens Caja's window for it", places_connect,
-      tidy=["Connect to Server"])
+check("Places: Connect to Server opens Sona Files' window for it", places_connect,
+      tidy=["Connect to a server", " - Files$"])
 
 
 # ----- Sona Manager's Keyboard Shortcuts page -----
@@ -1770,28 +1768,28 @@ def home_folder():
     to_desktop()
     m = mark()
     key("ctrl+shift+alt+h")
-    wait_active("caja", by_class=True, timeout=60)
-    got = said(m, "sona")
+    wait_active("^Your home folder - Files$", timeout=60)
+    got = said(m, "Your home folder")
     key("alt+F4")
     wait_active("^Desktop$")
     return got
 
 
-check("Control+Shift+Alt+H opens the home folder", home_folder, tidy=["^sona"])
+check("Control+Shift+Alt+H opens the home folder", home_folder, tidy=[" - Files$"])
 
 
 def explorer_key():
     to_desktop()
     m = mark()
     key("XF86Explorer")
-    wait_active("caja", by_class=True, timeout=60)
-    got = said(m, "sona")
+    wait_active("^Your home folder - Files$", timeout=60)
+    got = said(m, "Your home folder")
     key("alt+F4")
     wait_active("^Desktop$")
     return got
 
 
-check("The keyboard's Explorer key opens the home folder", explorer_key, tidy=["^sona"])
+check("The keyboard's Explorer key opens the home folder", explorer_key, tidy=[" - Files$"])
 
 
 def calculator():
