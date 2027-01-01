@@ -13113,8 +13113,8 @@ TOUR = [
      "chooses, Escape closes. Alt+F1 opens it too. Hold Alt and press Tab "
      "to go to another window: each Tab reads the next one, and letting go "
      "of Alt goes there. Super+D (the Windows key and D) shows the desktop, where "
-     "the Sona Manual and What's new in Sona are. Control+Alt+T opens a "
-     "terminal."),
+     "the Sona Manual and What's new in Sona are. Super+E opens your files "
+     "in Sona Files. Control+Alt+T opens a terminal."),
     ("Sona Manager",
      "Sona Manager is the control panel: System, Administration, Sona "
      "Manager. Its categories are in a list on the left: software, sound, "

@@ -312,6 +312,8 @@ These work anywhere on the desktop.
 - Control+Alt+E: email. Control+Alt+W: the web browser.
   Control+Shift+Alt+H: your home folder.
 - Super+D: the Desktop, where the Sona Manual and What's new in Sona are.
+- Super+E (Windows+E): Sona Files, on your home folder. Each press opens
+  another window.
 - Super+Alt+M: the magnifier, on or off, for low vision (Sona
   Magnifier). While it is on: Super+Alt+Equals and Super+Alt+Minus
   zoom in and out (up to 32 times), Super+Alt+V switches between full
@@ -1189,8 +1191,8 @@ sessions has "Sona desktop" and "MATE" too.
   with several: copy, cut, send to a drive, compress, move to the trash.
   Control+A picks all, Escape lets go of them.
 - Sona Files shows any other folder as the same plain list, with the same
-  keys and the same menu as the Desktop. It is in the Main Menu as Sona
-  Files. Enter goes into a folder, and Backspace goes out, onto the folder
+  keys and the same menu as the Desktop. Super+E opens it, and it is in the
+  Main Menu as Sona Files. Enter goes into a folder, and Backspace goes out, onto the folder
   you came from. Alt+Left and Alt+Right go back and forward, Alt+Home goes
   to your home folder, and with Control+L you type the folder. Control+F
   finds files by a part of their name, in this folder and all folders in

@@ -324,6 +324,12 @@ let
     ctrl + alt + d
         sona-switch desktop
 
+    # Super+E: Sona Files, on your home folder, as Windows+E does there.
+    # Whichever file manager is chosen, this key is for Sona Files;
+    # Control+Shift+Alt+H (below) opens the chosen one.
+    super + e
+        sona-files
+
     # Super+H: hide (minimize) the window you are in, as on Windows.
     # Alt+F9 does the same (the window manager's own key).
     super + h
@@ -521,6 +527,8 @@ let
     { key = "<Mod4><Alt>m"; run = "sona-magnifier --toggle"; when = on "magnifier"; }
     # Control+Shift+Escape: the Task Manager, as on Windows.
     { key = "<Primary><Shift>Escape"; run = "sona-task-manager"; when = true; }
+    # Super+E: Sona Files, as Windows+E on Windows.
+    { key = "<Mod4>e"; run = "sona-files"; when = true; }
   ];
   numbered = lib.imap1 (n: c: c // { inherit n; }) commands;
 
