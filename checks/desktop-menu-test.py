@@ -112,7 +112,7 @@ with open(os.path.join(WORK, "share", "applications", "mimeinfo.cache"), "w") as
             "text/plain=writer.desktop;\n")
 for name, does in (("tesseract", "print('Exit to the left\\n\\nMind the step')"),
                    ("pdftotext", "open(sys.argv[-1], 'w').write('' if 'scan' in sys.argv[-2] else 'page one')"),
-                   ("ffmpeg", "sys.exit('no sound in it') if 'silent' in ' '.join(sys.argv) else "
+                   ("ffmpeg", "sys.exit('Stream map matches no streams.\\nInvalid argument') if 'silent' in ' '.join(sys.argv) else "
                               "open(sys.argv[-1], 'w').write('sound')"),
                    ("lpstat", "print('system default destination: Kitchen')"), ("lp", "pass")):
     with open(os.path.join(BIN, name), "w") as f:
@@ -354,7 +354,7 @@ try:
           "Save just the sound makes the file and says so", (here(), said()[-2:]))
     line("silent")
     key("Menu", "v")
-    check(wait(lambda: "Couldn't make a sound file: no sound in it" in said()) and "silent film.mp3" not in here(),
+    check(wait(lambda: "Couldn't make a sound file: there is no sound in it" in said()) and "silent film.mp3" not in here(),
           "a film without sound: said, and nothing is left", (said()[-2:], here()))
     line("page")
     key("Menu", "l")

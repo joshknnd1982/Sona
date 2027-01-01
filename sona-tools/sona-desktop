@@ -1214,6 +1214,7 @@ class Desktop(Gtk.Window):
                 got = subprocess.run(command, stdin=subprocess.DEVNULL, capture_output=True, text=True,
                                      errors="replace", timeout=3600)
                 trouble = None if got.returncode == 0 else \
+                    "there is no sound in it" if "matches no streams" in got.stderr else \
                     (got.stderr.strip().splitlines() or ["no reason was given"])[-1][:200]
             except (OSError, subprocess.TimeoutExpired) as e:
                 got, trouble = None, why(e)
