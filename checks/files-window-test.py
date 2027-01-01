@@ -226,6 +226,7 @@ try:
     check(wait(lambda: windows("^Your home folder - Files$"), 30), "it opens on the home folder")
     time.sleep(1)
     front()
+    check(xdo("search", "--onlyvisible", "--class", "^sona-files$"), "its window has the class its menu entry names")
     check(rows() == ["Desktop, folder", "Music, folder", "Papers, folder", "zebra.txt"], "its files are there", rows())
 
     key("m", "Return")
@@ -490,6 +491,41 @@ try:
     time.sleep(0.3)
     key("h")
     check(wait(lambda: windows("^Your home folder - Files$")), "Go, Home folder", said()[-1:])
+
+    # ----- "Show in folder", as a web browser asks for it -----
+    bus = sd.Gio.bus_get_sync(sd.Gio.BusType.SESSION, None)
+
+    def show(method, *paths):
+        uris = [p if "://" in p else sd.Gio.File.new_for_path(p).get_uri() for p in paths]
+        bus.call_sync("org.freedesktop.FileManager1", "/org/freedesktop/FileManager1",
+                      "org.freedesktop.FileManager1", method, sd.GLib.Variant("(ass)", (uris, "")),
+                      None, sd.Gio.DBusCallFlags.NO_AUTO_START, 8000, None)
+    papers = os.path.join(HOME, "Papers")
+    show("ShowItems", os.path.join(papers, "b.txt"), os.path.join(papers, "c.txt"))
+    check(front("^Papers - Files$") and len(windows()) == 2 and on() == "b.txt",
+          "Show in folder: one window, on the file", (windows(), on()))
+    key("ctrl+w")
+    show("ShowItems", papers)
+    check(wait(lambda: len(windows("^Your home folder - Files$")) == 2), "a folder is shown in the one it is in", windows())
+    front("^Your home folder - Files$")
+    check(on() == "Papers, folder", "and the keyboard is on it", on())
+    key("ctrl+w")
+    show("ShowFolders", papers)
+    check(front("^Papers - Files$") and rows() == ["a.txt", "b.txt", "c.txt"], "Open the folder: what is in it", rows())
+    key("ctrl+w")
+    wait(lambda: len(windows()) == 1)
+    files("computer:///")
+    check(front("^The whole computer - Files$"), "the address of Computer opens the whole computer", windows())
+    key("ctrl+w")
+    wait(lambda: len(windows()) == 1)
+    files("network:///")
+    check(front("^Connect to a server$"), "the address of Network opens Connect to a server", windows())
+    key("Escape")
+    time.sleep(0.4)
+    front()
+    key("ctrl+w")
+    check(wait(lambda: len(windows()) == 1), "one window is left", windows())
+    front()
 
     second = files(os.path.join(HOME, "Papers", "b.txt"))
     check(wait(lambda: len(windows()) == 2, 20), "asked again, another window opens", windows())

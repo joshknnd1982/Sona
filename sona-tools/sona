@@ -3581,7 +3581,7 @@ class MateLock:
 DESKTOP_CHOICES = [
     ("sona", "Sona desktop",
      "Sona's own desktop: the Sona Main Menu on the Super key, no panel, "
-     "Alt+Tab read aloud, and Caja for files"),
+     "Alt+Tab read aloud, and Sona Files for files"),
     ("mate", "MATE",
      "MATE's desktop, with its panel, menu and Desktop icons, and Sona's "
      "keys as MATE keyboard shortcuts"),
