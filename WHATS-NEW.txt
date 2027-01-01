@@ -10,6 +10,20 @@ says.
 January 1, 2027
 ---------------
 
+- Shift+Enter shows what can be done with what you are on: on the Desktop, in
+  Sona Files and in the Main Menu. It opens the same menu as the Menu key
+  and Shift+F10, which still work. Enter alone opens, as before.
+- Sona Files, a new file manager: any folder as a plain list, with the same
+  keys and the same menu as the Desktop. Enter goes into a folder, and
+  Backspace goes out again. Control+F finds files by name. In the trash,
+  Enter puts a file back where it was. Alt+G has your folders, the trash,
+  your drives, and Servers: FTP, FTPS, SFTP, Windows shared folders and
+  WebDAV, with the same keys as your own folders. It is in the Main Menu as
+  Sona Files. F1 there lists every key. Your folders still open in Files
+  (Caja) as before; nothing changes until you open Sona Files yourself.
+- On the Desktop and in Sona Files, Space picks a file, so that you can copy,
+  move, send or delete several at once. Control+A picks all, and Escape lets
+  go of them. (Space used to open the file on the Desktop, as Enter does.)
 - The menus know what they are on. On the Desktop, the Menu key on a file
   now has, right after Open, what fits that kind of file: the other
   programs made for it; Play the music in it, on a folder; Save just the
