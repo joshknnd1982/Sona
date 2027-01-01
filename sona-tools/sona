@@ -11081,7 +11081,7 @@ def set_infovox_version(version):
 def infovox_preview(version):
     """Hear a version before it is chosen."""
     speechd_say(f"This is Infovox 230, synth version {version}.",
-                voice=f"English (American) Male+synth version {version}",
+                voice=f"American English Male+synth version {version}",
                 DefaultModule="infovox230")
 
 

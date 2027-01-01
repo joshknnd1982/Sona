@@ -420,7 +420,7 @@ try:
     time.sleep(1.5)
     key("Down")
     key("alt+p")
-    check(wait(lambda: "-y English (American) Male+synth version 1.12 This is Infovox 230, "
+    check(wait(lambda: "-y American English Male+synth version 1.12 This is Infovox 230, "
                        "synth version 1.12." in calls(), 10),
           "Preview says a sentence in the version in the box", calls()[-400:])
     check(open(version).read() == "2.2", "and changes nothing yet")
