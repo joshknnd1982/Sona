@@ -38,9 +38,10 @@ let
     install -Dm644 -t $out/share/sona-clock/sounds ${./sona-tools/clock-sounds}/*
   '';
 
-  # The System Tray (sona-tray, Super+B) and the Task Manager need
-  # python-xlib: the older X11 tray (XEmbed), for GtkStatusIcon, wxWidgets
-  # (Linda's own icon) and Wine programs, and the open windows.
+  # The System Tray (sona-tray, Super+B), the Task Manager and the Desktop
+  # need python-xlib: the older X11 tray (XEmbed), for GtkStatusIcon, wxWidgets
+  # (Linda's own icon) and Wine programs, the open windows, and the room
+  # that the Start button's bar takes.
   trayPython = pkgs.python3.withPackages (ps: [ ps.pygobject3 ps.xlib ]);
 
   # The plugins of the microphone effects (sona-mic-effects): RNNoise's
@@ -463,13 +464,15 @@ let
       install -Dm644 sona-welcome.desktop $out/etc/xdg/autostart/sona-welcome.desktop
     '';
     postFixup = ''
-      for f in .sona-wrapped .sona-claude-wrapped .sona-codex-wrapped .sona-antigravity-wrapped .sona-gemini-wrapped .sona-gpt-wrapped .sona-grok-wrapped .sona-clock-wrapped .sona-agent-speech-wrapped .sona-menu-wrapped .sona-sound-wrapped .sona-wifi-wrapped .sona-repair-wrapped .sona-tune-wrapped .sona-mic-effects-wrapped .sona-keyring-wrapped .sona-session-wrapped .sona-settings-wrapped .sona-desktop-wrapped .sona-notify-wrapped .sona-switch-wrapped .sona-password-wrapped; do
+      for f in .sona-wrapped .sona-claude-wrapped .sona-codex-wrapped .sona-antigravity-wrapped .sona-gemini-wrapped .sona-gpt-wrapped .sona-grok-wrapped .sona-clock-wrapped .sona-agent-speech-wrapped .sona-menu-wrapped .sona-sound-wrapped .sona-wifi-wrapped .sona-repair-wrapped .sona-tune-wrapped .sona-mic-effects-wrapped .sona-keyring-wrapped .sona-session-wrapped .sona-settings-wrapped .sona-notify-wrapped .sona-switch-wrapped .sona-password-wrapped; do
         [ -e $out/bin/$f ] && sed -i '1s|.*|#!${python}/bin/python3|' $out/bin/$f
       done
       # The Task Manager reads the windows and asks them whether their
       # programs answer with python-xlib, as the System Tray does.
       sed -i '1s|.*|#!${trayPython}/bin/python3|' $out/bin/.sona-task-manager-wrapped
       sed -i '1s|.*|#!${trayPython}/bin/python3|' $out/bin/.sona-tray-wrapped
+      # So does the Desktop, to keep windows off the Start button's bar.
+      sed -i '1s|.*|#!${trayPython}/bin/python3|' $out/bin/.sona-desktop-wrapped
     '';
     meta.mainProgram = "sona";
   };

@@ -1249,6 +1249,12 @@ def run_gui(argv):
                 self.menu = self.build_classic()
             # A small window for the menu to hang from, so the menu belongs
             # to the window that has the keyboard and screen readers read it.
+            # Right above the Start button's bar (sona-desktop), if there is one.
+            display = Gdk.Display.get_default()
+            monitor = display.get_primary_monitor() or display.get_monitor(0)
+            if monitor is not None:
+                area = monitor.get_workarea()
+                self.anchor.move(area.x, area.y + area.height - 30)
             self.anchor.show_all()
             self.front(self.anchor)
             self.opening = True
@@ -1501,8 +1507,8 @@ def run_gui(argv):
         # ----- the window -----
 
         def build(self):
-            # The classic menu's small window, in the bottom left corner
-            # where the Start button was.
+            # The classic menu's small window, in the bottom left corner by
+            # the Start button.
             # Plain windows, not GtkApplicationWindows: one of those shown
             # again after its X window was destroyed from outside crashes
             # in GTK (it reads its menu bar's model, which is gone).
@@ -1521,8 +1527,6 @@ def run_gui(argv):
             self.anchor_label.set_margin_bottom(4)
             anchor.add(self.anchor_label)
             anchor.connect("delete-event", lambda *a: self.close_classic() or True)
-            anchor.connect("realize", lambda w: w.move(
-                0, Gdk.Screen.get_default().get_height() - 30))
             self.anchor = anchor
 
             win = Gtk.Window(title=TITLE)
