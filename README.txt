@@ -169,6 +169,13 @@ What you get
   Manager's Get Software, under Speech and accessibility, or sona add reloq-c; to
   hear it, Sona Manager, Speech, Speech Dispatcher engine; its own settings:
   reloq-settings),
+  Infovox 330 (sixteen voices
+  in twelve languages, from the original engine of Babel-Infovox, for
+  Linda's Speech Dispatcher choice, Orca and Fenrir; freeware; not
+  installed unless added: in Sona Manager's Get Software, under Speech and
+  accessibility, or sona add infovox-330; to hear it, Sona Manager, Speech,
+  Speech Dispatcher engine; voices of your own: infovox330-voices; its
+  settings: infovox330-settings),
   Pocket TTS (Kyutai's small neural voice, which runs on the processor,
   as a voice for Linda itself: after the pocket-tts program is added in
   Sona Manager's Get Software, Pocket TTS is in Linda's Select

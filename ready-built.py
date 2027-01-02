@@ -55,7 +55,7 @@ SONA = "https://sonalinux.com/sona-cache"
 # lock on that door. A part with one of these words in its name is left
 # out, and so is every part that needs it.
 NEVER = ("nvidia", "vmware", "spotify", "steam", "claude", "codex", "teamtalk",
-         "rsgames", "windows-xp", "xp-theme", "unrar", "mbrola", "zoom", "discord",
+         "rsgames", "infovox", "windows-xp", "xp-theme", "unrar", "mbrola", "zoom", "discord",
          "brave", "chrome", "antigravity", "sangre", "nightjar", "audio-defence", "the-killer", "mega-city",
          "nfl-football-4",
          "dectalk", "dtpc1", "reloq",
