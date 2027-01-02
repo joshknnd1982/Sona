@@ -4927,6 +4927,15 @@ then Enter.
 Good to know
 ------------
 
+- Every program is told at login to be readable, also when it starts
+  before the screen reader. Two settings do that: ACCESSIBILITY_ENABLED,
+  for web browsers and programs made like them (Discord, VSCodium), and
+  QT_LINUX_ACCESSIBILITY_ALWAYS_ON, for programs made with Qt. Of a
+  program that draws its own window and gives screen readers nothing,
+  Linda says only the title all the same. To go without the two, add
+  these lines to /etc/nixos/configuration.nix and update:
+    environment.sessionVariables.ACCESSIBILITY_ENABLED = null;
+    environment.sessionVariables.QT_LINUX_ACCESSIBILITY_ALWAYS_ON = null;
 - sudo asks for your password.
 - Zsh is the default terminal shell on Sona, with full tab completion
   (including the sona command, Nix commands, and standard tools),
