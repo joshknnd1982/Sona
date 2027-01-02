@@ -7,6 +7,17 @@ If you don't want something, it can be turned off or changed as each entry
 says.
 
 
+January 2, 2027
+---------------
+
+- When ssh or git needs a password, a passphrase or a user name, the window
+  that asks for it is read out now. Until now a window came up that gave
+  screen readers nothing, not even that it was there, and it kept the
+  keyboard to itself. git opened it from a terminal too, for instance at
+  git push. Enter answers and Escape cancels. It works from your next log
+  in. On a computer with KDE it is KDE's own window, as before.
+
+
 January 1, 2027
 ---------------
 
