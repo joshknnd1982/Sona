@@ -1178,7 +1178,7 @@ def make_quit_window(Gtk, app, what, chosen):
         choices.insert(3 if windows else 2, ("windows", "Restart into _Windows"))
     if what not in dict(choices):
         what = "shutdown"
-    text = "Shut down, restart, log out or sleep?"
+    text = "Turn off, restart, log off or stand by?" if windows else "Shut down, restart, log out or sleep?"
     busy = unsaved()
     talking = login_mode() == "talking"
     more = (("Log out closes every program and goes to the login screen. "
@@ -1188,6 +1188,9 @@ def make_quit_window(Gtk, app, what, chosen):
     if busy:
         more = ("Careful: " + "; ".join(f"{app}: {reason}" for app, reason in busy)
                 + ". Shutting down, restarting or logging out closes it. " + more)
+    if windows:
+        more = more.replace("Log out closes", "Log Off closes").replace("Shutting down", "Turning off").replace(
+            "logging out closes", "logging off closes")
     dialog = Gtk.MessageDialog(message_type=Gtk.MessageType.QUESTION,
                                buttons=Gtk.ButtonsType.NONE, text=text)
     dialog.set_application(app)

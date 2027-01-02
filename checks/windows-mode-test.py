@@ -332,6 +332,11 @@ def windows(name):
     return xdo("search", "--onlyvisible", "--name", f"^{name}$")
 
 
+def front():
+    """The name of the window that has the keyboard."""
+    return " ".join(xdo("getactivewindow", "getwindowname"))
+
+
 def tree():
     got = subprocess.run(me("tree"), env=env, capture_output=True, text=True, timeout=60)
     return json.loads(got.stdout or "[]")
@@ -389,6 +394,9 @@ try:
     wait(lambda: windows("Desktop"), 30)
     time.sleep(1.5)
     check(windows("Start bar") and not windows("Taskbar"), "without the mode, the plain Desktop with its Start button")
+    # Sona Manager, where it is switched on, is such a window in front.
+    manager = start(me("window", "Manager"), env=env, stderr=log)
+    wait(lambda: front() == "Manager")
     words = tool("sona-desktop", "windows-mode", "on")
     check(words.startswith("Windows desktop mode is on. "), "switched on, in words", words)
     check(json.loads(read(SETTINGS) or "{}").get("windows_mode") is True, "the choice is kept")
@@ -397,6 +405,8 @@ try:
     check(wait(lambda: windows("Taskbar"), 20), "the Desktop that runs becomes the other one, with a taskbar")
     check(desktop.poll() is None, "in the same program")
     time.sleep(2)
+    check(front() == "Manager", "the keyboard stays in the window it was in", front())
+    stop(manager)
     check(tool("sona-desktop", "windows-mode", "on") == "Windows desktop mode is on already.", "twice is said")
     left, top = 1000, 500
     click(left, top)
@@ -588,13 +598,10 @@ try:
     check(on("Sona Files"), "Left Arrow closes it, and Up Arrow goes on in the column")
     key("Right")
     time.sleep(0.5)
-    spot = last_on()
-    while spot != "Control Panel" and len(heard()) < 2000:
-        key("Down")
-        if last_on() == spot:
-            break
-        spot = last_on()
-    check(spot == "Control Panel", "Down Arrow reaches the Control Panel", spot)
+    for _ in range(14):
+        if last_on() != "Control Panel":
+            key("Down")
+    check(last_on() == "Control Panel", "Down Arrow reaches the Control Panel", last_on())
     key("Right")
     time.sleep(0.5)
     check(last_on() == "Open the Control Panel", "Right Arrow opens it", last_on())
@@ -636,6 +643,8 @@ try:
         now = f.read()
     with open(LOOK, "w") as f:
         f.write(now.replace("theme-name='windows-xp'", "theme-name='mine'"))
+    wid = windows("First Letter")[-1]
+    tool(XDOTOOL, "windowactivate", "--sync", wid)
     words = tool("sona-desktop", "windows-mode", "off")
     check(words.startswith("Windows desktop mode is off. "), "switched off, in words", words)
     check("gtk-theme='HighContrast'" in read(LOOK) and "icon-theme" not in read(LOOK),
@@ -644,6 +653,7 @@ try:
     check(wait(lambda: not windows("Taskbar"), 20), "the taskbar is gone")
     time.sleep(3)
     check(desktop.poll() is None and windows("Desktop") and windows("Start bar"), "the plain Desktop is back")
+    check(front() == "First Letter", "and the keyboard stays where it was", front())
     rows = [name for what, name, _f, _p in tree() if what in ("table cell", "tree table", "table")]
     check("Home folder" in rows and "Trash" in json.dumps(rows) and "My Computer" not in rows, "and is the plain list", rows)
     picture("switched-off")
