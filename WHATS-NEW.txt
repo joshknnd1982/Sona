@@ -10,6 +10,16 @@ says.
 January 2, 2027
 ---------------
 
+- Windows desktop mode, for anyone who knows Windows XP. Switch it on in
+  Sona Manager, Desktops, "Windows desktop mode". The Desktop then has icons
+  such as My Documents, My Computer and the Recycle Bin, and at the bottom
+  of the screen is the taskbar: the Start button, a button for each open
+  window, and the network, the volume, the battery and the time. The Windows
+  key opens the Start menu of Windows XP, and the keys of Windows XP work,
+  such as Super+R for Run and Super+E for My Computer. All of it works with
+  the keyboard, a screen reader and the mouse. It is off until you switch it
+  on. Switched off again, the Sona desktop is as it was, with your look, your
+  sounds and your keys. README.txt has all the keys. By Josh Kennedy.
 - The Killer and Mega City are no longer in Sona, and their game servers on
   sonalinux.com have been shut down. If you had either installed, your
   computer leaves it out at its next update, and your saved files stay in

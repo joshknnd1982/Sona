@@ -1215,6 +1215,10 @@ def run_gui(argv):
     menu.xp-start > menuitem.xp-head label { color: #ffffff; font-weight: bold; font-size: 130%; }
     menu.xp-start > menuitem.xp-below label { color: #ffffff; }
     menu.xp-start > menuitem.xp-below:hover { background-color: #12378f; }
+    menu.xp-start > menuitem.xp-head:disabled label { color: #ffffff; opacity: 1; }
+    menu.xp-start > menuitem.xp-head:disabled image { -gtk-icon-effect: none; opacity: 1; }
+    menu.xp-start > separator { background: none; border: none; min-height: 1px; margin: 0;
+      box-shadow: inset 0 1px #aca899; }
     menu.xp-start .xp-strong { font-weight: bold; }
     """
 
@@ -1327,6 +1331,8 @@ def run_gui(argv):
                 self.menu = None
                 self.anchor.set_title("Start menu" if windows else TITLE)
                 self.anchor_label.set_text("Start menu" if windows else TITLE)
+                self.anchor_label.set_margin_start(0 if windows else 8)
+                self.anchor_label.set_margin_bottom(0 if windows else 4)
             # Places change as drives come and go and bookmarks are made:
             # read them each time, and build the menu again if they changed.
             now = places()
@@ -1365,7 +1371,8 @@ def run_gui(argv):
             monitor = display.get_primary_monitor() or display.get_monitor(0)
             if monitor is not None:
                 area = monitor.get_workarea()
-                self.anchor.move(area.x, area.y + area.height - 30)
+                high = self.anchor.get_preferred_height()[1] if self.windows else 30
+                self.anchor.move(area.x, area.y + area.height - high)
             self.anchor.show_all()
             self.front(self.anchor)
             self.opening = True
@@ -1376,8 +1383,10 @@ def run_gui(argv):
             if not self.anchor.get_visible() or not self.opening:
                 self.opening = False
                 return False
+            # (The Start menu ends where the taskbar begins, over that window.)
             self.menu.popup_at_widget(self.anchor_label, Gdk.Gravity.SOUTH_WEST,
-                                      Gdk.Gravity.NORTH_WEST, self.trigger())
+                                      Gdk.Gravity.SOUTH_WEST if self.windows else Gdk.Gravity.NORTH_WEST,
+                                      self.trigger())
             if not self.menu.get_mapped():
                 # GTK shows no menu when it can't have the keyboard, and a
                 # key that opens the menu holds the keyboard until it is let
@@ -1473,9 +1482,18 @@ def run_gui(argv):
                     break
                 shell.select_item(mi)
                 if n < len(chain) - 1:
-                    shell.emit("move-current", Gtk.MenuDirectionType.CHILD)
+                    self.open_submenu(shell)
                     shell = mi.get_submenu()
             return False
+
+        def open_submenu(self, shell):
+            """What Right Arrow does on an entry with a submenu. In the two
+            columns of the Start menu GTK's Right Arrow only goes to the other
+            column; what Enter does opens it there."""
+            if self.windows and shell is self.menu:
+                shell.emit("activate-current", False)
+            else:
+                shell.emit("move-current", Gtk.MenuDirectionType.CHILD)
 
         def close_classic(self):
             self.editing = False
@@ -1599,6 +1617,8 @@ def run_gui(argv):
                 box = Gtk.Box(spacing=8)
                 image = Gtk.Image.new_from_gicon(icon, size) if isinstance(icon, Gio.Icon) else \
                     Gtk.Image.new_from_icon_name(icon, size)
+                # (Not every icon comes in every size.)
+                image.set_pixel_size(32 if size == Gtk.IconSize.DND else 24)
                 words = Gtk.Label(label=letter_name, use_underline=True, xalign=0)
                 words.set_mnemonic_widget(mi)
                 box.pack_start(image, False, False, 0)
@@ -1739,7 +1759,8 @@ def run_gui(argv):
             if name == "ISO_Left_Tab" or name == "Tab" and mods:
                 name = "Back"
             if name == "Right" and sub is not None:
-                return False
+                self.open_submenu(self.menu)
+                return True
             to = start_menu_move(self.columns, on, name)
             if to is None:
                 return False

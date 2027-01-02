@@ -61,7 +61,7 @@ CSS = b"""
 .xp-icon label { color: #ffffff; text-shadow: 1px 1px 2px #000000; padding: 1px 3px; }
 .xp-icon.xp-picked label { background-color: #316ac5; text-shadow: none; }
 .xp-icon:focus label {
-  background-color: #316ac5; text-shadow: none; outline: 1px dotted #ffffff; outline-offset: 0;
+  background-color: #316ac5; text-shadow: none; outline: 1px solid #ffffff; outline-offset: 0;
 }
 .xp-icon:focus image, .xp-icon.xp-picked image { -gtk-icon-effect: dim; }
 
@@ -93,6 +93,7 @@ CSS = b"""
 }
 .xp-taskbar .xp-tray button { padding: 3px 4px; }
 .xp-taskbar .xp-tray button:hover { background-color: #0a579f; }
+.xp-volume scale value { color: #000000; }
 """
 
 
@@ -858,7 +859,8 @@ class VolumeWindow(Gtk.Window):
         self.slider = Gtk.Scale.new_with_range(Gtk.Orientation.VERTICAL, 0, 100, 5)
         self.slider.set_inverted(True)            # louder is up
         self.slider.set_digits(0)
-        self.slider.set_size_request(-1, 130)
+        self.slider.set_size_request(130, 130)        # (as wide as the title needs)
+        self.get_style_context().add_class("xp-volume")
         self.slider.set_value(min(line.facts["level"], 100))
         self.slider.get_accessible().set_name("Volume")
         label.set_mnemonic_widget(self.slider)
@@ -924,17 +926,12 @@ class Computer(Gtk.Window):
     def __init__(self, app, desk):
         super().__init__(title="My Computer", application=app, default_width=560, default_height=440, border_width=8)
         self.desk = desk
-        self.lines = Gtk.ListStore(Gio.Icon, str, str)        # picture, name, what it opens
-        # (GTK's own search would open a box that keeps the keyboard for some
-        # seconds: a letter goes to the next line with it, in key_pressed.)
-        self.view = Gtk.TreeView(model=self.lines, headers_visible=False, enable_search=False)
-        column = Gtk.TreeViewColumn("Name")
-        image, words = Gtk.CellRendererPixbuf(stock_size=Gtk.IconSize.DND), Gtk.CellRendererText(ypad=6)
-        column.pack_start(image, False)
-        column.pack_start(words, True)
-        column.add_attribute(image, "gicon", 0)
-        column.add_attribute(words, "text", 1)
-        self.view.append_column(column)
+        # A list whose lines have names of their own. With the plain role
+        # "list", Linda leaves the letters to this window (own_letter_keys in
+        # Sona Manager): one goes to the next line that begins with it.
+        self.view = Gtk.ListBox(activate_on_single_click=False)
+        self.view.set_selection_mode(Gtk.SelectionMode.BROWSE)
+        self.view.get_accessible().set_role(Atk.Role.LIST)
         self.view.get_accessible().set_name("My Computer")
         self.view.connect("row-activated", lambda *_: self.open())
         scroll = Gtk.ScrolledWindow(vexpand=True)
@@ -959,7 +956,7 @@ class Computer(Gtk.Window):
             self.volumes.connect(signal, lambda *_: self.fill())
         self.fill()
         desk.to_front(self)
-        self.view.grab_focus()
+        self.put_on(0)
 
     @staticmethod
     def space(path):
@@ -996,22 +993,35 @@ class Computer(Gtk.Window):
 
     def fill(self):
         """Read again when a drive comes or goes; the keyboard stays on its line."""
-        keep = self.chosen()
-        self.lines.clear()
+        keep, had = self.chosen(), self.get_focus() in self.view.get_children()
+        for row in self.view.get_children():
+            row.destroy()
         place = 0
-        for n, line in enumerate(self.found()):
-            self.lines.append(line)
-            if line[2] == keep:
+        for n, (icon, name, opens) in enumerate(self.found()):
+            row = Gtk.ListBoxRow()
+            row.said, row.opens = name, opens
+            box = Gtk.Box(spacing=8, border_width=3)
+            box.pack_start(Gtk.Image(gicon=icon, pixel_size=32), False, False, 0)
+            box.pack_start(Gtk.Label(label=name, xalign=0), True, True, 0)
+            row.add(box)
+            row.get_accessible().set_name(name)
+            self.view.add(row)
+            if opens == keep:
                 place = n
-        self.put_on(place)
+        self.view.show_all()
+        if had:
+            self.put_on(place)
+        else:
+            self.view.select_row(self.view.get_row_at_index(place))
 
     def put_on(self, n):
-        column = self.view.get_column(0)
-        self.view.set_cursor_on_cell(Gtk.TreePath(n), column, column.get_cells()[1], False)
+        row = self.view.get_row_at_index(n)
+        self.view.select_row(row)
+        row.grab_focus()
 
     def chosen(self):
-        model, line = self.view.get_selection().get_selected()
-        return model[line][2] if line else None
+        row = self.view.get_selected_row()
+        return row.opens if row else None
 
     def open(self):
         what = self.chosen()
@@ -1041,10 +1051,10 @@ class Computer(Gtk.Window):
             return True
         letter = chr(Gdk.keyval_to_unicode(event.keyval) or 0).lower()
         held = event.state & Gtk.accelerator_get_default_mod_mask() & ~Gdk.ModifierType.SHIFT_MASK
-        if held or not letter.isalnum() or not self.view.is_focus():
+        rows = self.view.get_children()
+        if held or not letter.isalnum() or self.get_focus() not in rows:
             return False
-        names = [line[1].lower() for line in self.lines]
-        at = next((n for n, line in enumerate(self.lines) if line[2] == self.chosen()), -1)
+        names, at = [row.said.lower() for row in rows], rows.index(self.get_focus())
         for n in range(1, len(names) + 1):
             if names[(at + n) % len(names)].startswith(letter):
                 self.put_on((at + n) % len(names))

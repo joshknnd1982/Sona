@@ -968,6 +968,147 @@ check("The Start button can be switched off and on, and the Windows key works ei
       start_off_and_on, tidy=["^Sona Main Menu$"])
 
 
+# ----- Windows desktop mode -----
+
+def windows_mode(want):
+    run("sona-desktop windows-mode " + ("on" if want else "off"))
+    if want:
+        machine.wait_until_succeeds(person("xdotool search --onlyvisible --name '^Taskbar$'"), timeout=30)
+    else:
+        wait_gone("^Taskbar$", timeout=30)
+        machine.wait_until_succeeds(person("xdotool search --onlyvisible --name '^Start bar$'"), timeout=30)
+    time.sleep(3)
+
+
+def windows_desktop():
+    """The icons, with the keyboard: each one is said."""
+    windows_mode(True)
+    to_desktop()
+    wait_active("^Desktop$", timeout=10)
+    key("End")
+    time.sleep(1)
+    out = []
+    for press_it, words in (("Home", "My Documents"), ("Down", "My Computer"), ("r", "Recycle Bin")):
+        m = mark()
+        key(press_it)
+        out.append(said(m, words))
+    m = mark()
+    key("Menu")
+    out.append(said(m, "Open"))
+    key("Escape")
+    return " / ".join(out)
+
+
+check("Windows desktop mode: the icons on the Desktop are said", windows_desktop)
+
+
+def windows_taskbar():
+    """Tab: the Start button, the open windows, the notification area, and back. Enter brings a
+    window to the front; Super+Tab goes to the window buttons from a window."""
+    editor_open()
+    to_desktop()
+    key("Home")
+    time.sleep(1)
+    out = []
+    m = mark()
+    key("Tab")
+    out.append(said(m, "Start", "button"))
+    m = mark()
+    key("Tab")
+    out.append(said(m, "keys-test"))
+    m = mark()
+    key("Tab")
+    out.append(said(m, "System Tray"))
+    m = mark()
+    key("End")
+    out.append(said(m, "20"))             # (the time, with the year)
+    m = mark()
+    key("Tab")
+    out.append(said(m, "My Documents"))
+    key("Tab", "Tab", "Return")
+    wait_active("keys-test", timeout=10)
+    time.sleep(1)
+    m = mark()
+    key("super+Tab")
+    out.append(said(m, "keys-test", "button"))
+    wait_active("^Taskbar$", timeout=10)
+    m = mark()
+    key("Escape")
+    wait_active("^Desktop$", timeout=10)
+    return " / ".join(out)
+
+
+check("Windows desktop mode: Tab and Super+Tab go through the taskbar", windows_taskbar, tidy=["keys-test"])
+
+
+def windows_start_menu():
+    """The Windows key opens the Start menu; the arrow keys go through both columns."""
+    to_desktop()
+    out = []
+    m = mark()
+    machine.send_key("meta_l")
+    out.append(said(m, "Internet"))
+    for press_it, words in (("Right", "My Documents"), ("Up", "Turn Off Computer"), ("Left", "Log Off"),
+                            ("Up", "All Programs")):
+        m = mark()
+        key(press_it)
+        out.append(said(m, words))
+    m = mark()
+    key("Right")
+    time.sleep(2)
+    out.append("All Programs: " + said(m))
+    key("Escape", "Escape")
+    wait_gone("^Start menu$")
+    return " / ".join(out)
+
+
+check("Windows desktop mode: the Windows key opens the Start menu, and it is said", windows_start_menu,
+      tidy=["^Start menu$"])
+
+
+def windows_keys():
+    """Super+R and Super+E do what they do on Windows XP."""
+    out = []
+    m = mark()
+    key("super+r")
+    wait_active("^Run$", timeout=15)
+    out.append(said(m, "Run"))
+    key("Escape")
+    wait_gone("^Run$")
+    m = mark()
+    key("super+e")
+    wait_active("^My Computer$", timeout=15)
+    out.append(said(m, "My Computer", "Home folder"))
+    key("Escape")
+    wait_gone("^My Computer$")
+    return " / ".join(out)
+
+
+check("Windows desktop mode: Super+R opens Run and Super+E opens My Computer", windows_keys,
+      tidy=["^Run$", "^My Computer$"])
+
+
+def windows_mode_off():
+    """Switched off, all is as it was: the plain list, the Main Menu and Sona's keys."""
+    windows_mode(False)
+    to_desktop()
+    key("End")
+    time.sleep(1)
+    m = mark()
+    key("Home")
+    out = [said(m, "Home folder")]
+    m = mark()
+    machine.send_key("meta_l")
+    out.append(said(m, "Programs"))
+    menu_closes()
+    return " / ".join(out)
+
+
+check("Windows desktop mode: switched off, the Sona desktop is as it was", windows_mode_off,
+      tidy=["^Sona Main Menu$"])
+run("sona-desktop windows-mode off")
+
+
 # ----- Sona Magnifier: the Super+Alt keys -----
 # The desktop owns the keys (sona-desktop.nix); the first press starts the
 # magnifier. Its messages are said by Linda (the agent speech socket), not
