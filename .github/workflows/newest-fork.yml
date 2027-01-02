@@ -1,0 +1,25 @@
+name: Checks of the newest state (my fork only)
+on: { push: { branches: [ newest-ocr ] } }
+permissions: { contents: read }
+concurrency: { group: "${{ github.ref }}", cancel-in-progress: true }
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        what:
+          - build -L --no-link .#checks.x86_64-linux.programs
+          - build -L --no-link .#checks.x86_64-linux.hardware
+          - build -L --no-link .#checks.x86_64-linux.installer
+          - build -L --no-link .#checks.x86_64-linux.linda-sources
+          - eval --raw .#sona-system.drvPath
+          - eval --raw .#nixosConfigurations.sona-iso.config.system.build.toplevel.drvPath
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/nix-computer
+      - run: |
+          set -o pipefail
+          nix ${{ matrix.what }} 2>&1 | tail -40
+        shell: bash
