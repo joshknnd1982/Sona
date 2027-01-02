@@ -1045,11 +1045,11 @@ in
       "text/x-makefile" "text/x-moc" "text/x-pascal" "text/x-tcl" "text/x-tex"
       "text/x-python" "text/x-log" "text/markdown" "text/csv" "application/json"
     ] (t: "sona-editor.desktop")
-    # Pictures open in the picture viewer, not the web browser.
+    # Pictures open in Sona Picture Viewer, not the web browser.
     // lib.genAttrs [
       "image/jpeg" "image/png" "image/gif" "image/webp" "image/bmp" "image/tiff"
       "image/svg+xml"
-    ] (t: "eom.desktop")
+    ] (t: "sona-pictures.desktop")
     # Music and video open in VLC, and stay with it if another program that
     # plays them is installed later.
     // lib.optionalAttrs (have "vlc") (lib.genAttrs [
