@@ -61,7 +61,10 @@ for a in "$@"; do
 done
 
 command -v gh >/dev/null || { echo "sync-mirrors: needs gh (GitHub's command line)" >&2; exit 2; }
-gh auth status >/dev/null 2>&1 || { echo "sync-mirrors: gh is not logged in (gh auth login, or GH_TOKEN)" >&2; exit 2; }
+# A GH_TOKEN counts as logged in by itself: the mirror token belongs to
+# the organization and is scoped to the mirror repositories, so it has no
+# account for "gh auth status" to approve, even though it can push.
+[ -n "${GH_TOKEN:-}" ] || gh auth status >/dev/null 2>&1 || { echo "sync-mirrors: gh is not logged in (gh auth login, or GH_TOKEN)" >&2; exit 2; }
 mkdir -p "$cache"
 
 # git, with gh's login for github.com, and never asking on a terminal.
