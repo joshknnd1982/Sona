@@ -1372,8 +1372,10 @@ def run_gui(argv):
             monitor = display.get_primary_monitor() or display.get_monitor(0)
             if monitor is not None:
                 area = monitor.get_workarea()
-                self.anchor_label.show()          # (without it, it has no height)
-                high = self.anchor_label.get_preferred_height()[1] if self.windows else 30
+                high = 30
+                if self.windows:
+                    self.anchor_label.show()      # (without it, it has no height)
+                    high = self.anchor_label.get_preferred_height()[1]
                 self.anchor.move(area.x, area.y + area.height - high)
             self.anchor.show_all()
             self.front(self.anchor)
