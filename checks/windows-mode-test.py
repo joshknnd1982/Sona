@@ -48,7 +48,7 @@ if sys.argv[1] == "listen":
                 out.write(json.dumps({"kind": "said", "name": str(event.any_data)}) + "\n")
             elif event.detail1 == 1:
                 out.write(json.dumps({"kind": "on", "name": event.source.name or "",
-                                      "role": event.source.getRoleName()}) + "\n")
+                                      "role": event.source.getRoleName().replace("push button", "button")}) + "\n")
         except Exception as e:                # it can go away in the middle
             out.write(json.dumps({"kind": "error", "name": str(e)}) + "\n")
     pyatspi.Registry.registerEventListener(heard, "object:state-changed:focused",
@@ -78,7 +78,8 @@ if sys.argv[1] == "tree":
             for child in acc:
                 walk(child, deep + 1)
     walk(pyatspi.Registry.getDesktop(0), 0)
-    print(json.dumps(found))
+    # (AT-SPI calls a button "button" now, and "push button" before.)
+    print(json.dumps([["button" if line[0] == "push button" else line[0], *line[1:]] for line in found]))
     sys.exit(0)
 
 if sys.argv[1] == "picture":
@@ -104,6 +105,7 @@ if sys.argv[1] == "window":
     Gtk.main()
     sys.exit(0)
 
+BUTTON = "button"
 SONA, XVFB, XDOTOOL, DBUS, ATSPI, WORK, MARCO = sys.argv[1:8]
 PICTURES = sys.argv[8] if len(sys.argv) > 8 else None
 TOOLS = os.path.join(SONA, "sona-tools")
@@ -463,7 +465,7 @@ try:
     wait(lambda: windows("Second Letter"))
     time.sleep(1)
     named("the taskbar")
-    bar = [n for w, n, f, _ in tree() if w == "push button" and f]
+    bar = [n for w, n, f, _ in tree() if w == BUTTON and f]
     check(bar[:3] == ["Start", "First Letter", "Second Letter"] and "System Tray" in bar, "the buttons of the taskbar", bar)
     check(any(n.startswith("Wi-Fi: connected to Home Net") for n in bar) and
           any(n.startswith("Volume: 40 percent") for n in bar) and any(":" in n and "2" in n for n in bar[-1:]),
@@ -472,24 +474,24 @@ try:
     wid = windows("Second Letter")[-1]
     tool(XDOTOOL, "windowactivate", "--sync", wid)
     time.sleep(0.5)
-    click_on("Second Letter", "push button", button=3)
+    click_on("Second Letter", BUTTON, button=3)
     check(click_on("Maximize", "menu item"), "a right click on a window button opens its menu")
     time.sleep(1.5)
     area = dict(part.split("=") for part in xdo("getwindowgeometry", "--shell", wid) if "=" in part)
-    bottom = (middle("Start", "push button") or (0, 0))[1]
+    bottom = (middle("Start", BUTTON) or (0, 0))[1]
     check(int(area["Y"]) + int(area["HEIGHT"]) < bottom and int(area["WIDTH"]) > 1200,
           "a maximized window ends above the taskbar", (area, bottom))
     picture("maximized")
-    click_on("Second Letter", "push button")
-    check(wait(lambda: middle("Second Letter, minimized", "push button")), "a click on the front window's button minimizes it")
+    click_on("Second Letter", BUTTON)
+    check(wait(lambda: middle("Second Letter, minimized", BUTTON)), "a click on the front window's button minimizes it")
     began("-", 0)
-    click_on("Second Letter, minimized", "push button")
+    click_on("Second Letter, minimized", BUTTON)
     check(began("front Second Letter"), "and the next click brings it back")
-    click_on("First Letter", "push button")
+    click_on("First Letter", BUTTON)
     check(began("front First Letter"), "a click on another button brings that window to the front")
 
     tool("sona-switch", "taskbar", "next")
-    check(on("First Letter", "push button"), "Super+Tab goes to the first window button")
+    check(on("First Letter", BUTTON), "Super+Tab goes to the first window button")
     mark = len(heard())
     tool("sona-switch", "taskbar", "next")
     check(on("Second Letter"), "again: the next one")
@@ -505,13 +507,13 @@ try:
     key("Menu")
     check(on("Restore", seconds=1) or on("Minimize"), "the Menu key opens the window's menu")
     key("n")
-    check(wait(lambda: middle("Second Letter, minimized", "push button")), "N minimizes the window")
+    check(wait(lambda: middle("Second Letter, minimized", BUTTON)), "N minimizes the window")
     tool("sona-switch", "taskbar", "previous")
     mark = len(heard())
     stop(second)
-    check(on("First Letter", "push button"), "when its window closes, the keyboard goes to the button beside it")
+    check(on("First Letter", BUTTON), "when its window closes, the keyboard goes to the button beside it")
     key("Tab")
-    check(on("System Tray", "push button"), "Tab goes to the notification area")
+    check(on("System Tray", BUTTON), "Tab goes to the notification area")
     key("Right")
     check(on("Wi-Fi: connected to Home Net*"), "then the network")
     began("-", 0)
@@ -540,7 +542,7 @@ try:
     key("Escape")
     check(on("*", "list item"), "Escape goes to the Desktop")
     key("Tab")
-    check(on("Start", "push button"), "Tab goes to the Start button")
+    check(on("Start", BUTTON), "Tab goes to the Start button")
     key("Menu")
     check(on("Open the Start menu", "menu item"), "its menu", last_on())
     lines = [name for what, name, _f, _p in tree() if what == "menu item"]
@@ -557,7 +559,7 @@ try:
     picture("start-menu")
     lines = [name for what, name, _f, _p in tree() if what in ("menu item", "menu")]
     for want in ("Internet, Browser", "All Programs", "My Documents", "My Recent Documents", "My Computer",
-                 "Control Panel", "Printers and Faxes", "Help and Support", "Search", "Run", "Log Off", "Turn Off Computer"):
+                 "Control Panel", "Printers and Faxes", "Help and Support", "Search", "Run...", "Log Off", "Turn Off Computer"):
         check(want in lines, f"in the Start menu: {want}", lines)
     key("Right")
     check(on("My Documents"), "Right Arrow goes to the other column")
@@ -570,7 +572,7 @@ try:
     key("Right")
     check(on("Turn Off Computer"), "and Right Arrow to Turn Off Computer")
     key("Up")
-    check(on("Run"), "Up Arrow goes to the column above it")
+    check(on("Run..."), "Up Arrow goes to the column above it")
     key("End", "Tab", "Tab")
     check(on("Internet, Browser"), "Tab goes round its parts")
     key("End")
@@ -578,10 +580,24 @@ try:
     key("Right")
     time.sleep(1)
     picture("all-programs")
-    inside = last_on()
-    check(inside not in ("", "All Programs"), "Right Arrow opens All Programs", inside)
+    check(last_on() in ("Accessories", "Internet", "Multimedia", "Office", "Sound and Video", "Sound & Video"),
+          "Right Arrow opens All Programs, on its first group", last_on())
     key("Left")
     time.sleep(0.5)
+    key("Up")
+    check(on("Sona Files"), "Left Arrow closes it, and Up Arrow goes on in the column")
+    key("Right")
+    time.sleep(0.5)
+    spot = last_on()
+    while spot != "Control Panel" and len(heard()) < 2000:
+        key("Down")
+        if last_on() == spot:
+            break
+        spot = last_on()
+    check(spot == "Control Panel", "Down Arrow reaches the Control Panel", spot)
+    key("Right")
+    time.sleep(0.5)
+    check(last_on() == "Open the Control Panel", "Right Arrow opens it", last_on())
     key("Escape")
     time.sleep(1)
     began("-", 0)
@@ -593,10 +609,15 @@ try:
 
     # ----- My Computer -----
     time.sleep(1)
+    check(last_on() == "Home folder", "it opens on its first line", last_on())
     named("My Computer")
     picture("my-computer")
     key("Down")
-    check(on("My Documents*", seconds=3) or "My Documents" in json.dumps(heard()[mark:]), "its lines are said", heard()[mark:])
+    check(on("My Documents", "list item"), "Down Arrow goes to the next line")
+    key("l")
+    check(on("Local Disk*"), "a letter goes to a line")
+    key("Home")
+    check(on("Home folder"), "Home goes to the first one")
     began("-", 0)
     key("Return")
     check(began("sona-files ") and wait(lambda: not windows("My Computer")), "Enter opens a folder, and the window goes")
