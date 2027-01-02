@@ -1540,11 +1540,11 @@ a virtual machine.
   the right files, fetch from it with substitutes off
   (nix build --rebuild --option substitute false ...src), because a copy
   already in the store is never fetched again.
-- A mirror only moves when tools/sync-mirrors.sh runs: twice a day, by a
-  timer on Chase's computer (sona-mirror-sync.timer). The daily version
+- A mirror only moves when tools/sync-mirrors.sh runs: twice a day, on
+  GitHub (sync-mirrors.yml), with a token that runs out. The daily version
   refresh (refresh-versions.yml) reads the mirrors, so if the sync stops,
   Linda and the other mirrored programs stop getting newer, without any
-  error. If a refresh finds nothing new for weeks, look at that timer, or
+  error. If a refresh finds nothing new for weeks, look at that job, or
   run the sync by hand.
 - What stands between a new version and the computers must be about those
   computers. The check of the installer stood before every daily refresh,
