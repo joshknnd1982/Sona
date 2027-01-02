@@ -17,4 +17,4 @@ jobs:
       - shell: bash
         run: |
           set -o pipefail
-          nix build -L --no-link .#sona-desktop-keys-test 2>&1 | grep -v '^copying\|^ *[/]nix' | tail -900
+          nix build -L --no-link .#sona-desktop-keys-test 2>&1 | grep -a -v '^copying\|^ *[/]nix' | tail -5000
