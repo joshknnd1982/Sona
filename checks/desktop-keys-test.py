@@ -985,6 +985,7 @@ def windows_mode(want):
 def windows_desktop():
     """The icons, with the keyboard: each one is said."""
     windows_mode(True)
+    wait_active("^Desktop$", timeout=10)      # the keyboard goes along
     to_desktop()
     wait_active("^Desktop$", timeout=10)
     key("End")
@@ -1093,6 +1094,7 @@ check("Windows desktop mode: Super+R opens Run and Super+E opens My Computer", w
 def windows_mode_off():
     """Switched off, all is as it was: the plain list, the Main Menu and Sona's keys."""
     windows_mode(False)
+    wait_active("^Desktop$", timeout=10)      # the keyboard goes along
     to_desktop()
     key("End")
     time.sleep(1)
