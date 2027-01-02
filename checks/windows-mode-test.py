@@ -26,6 +26,8 @@ windows-mode check (flake.nix), which runs it in Nix's sandbox:
     nix build -L .#checks.x86_64-linux.windows-mode
 """
 
+import importlib.machinery
+import importlib.util
 import json
 import os
 import shutil
@@ -361,12 +363,30 @@ def named(where):
     check(not bad, f"{where}: every control has a name", bad)
 
 
+# ----- where the arrow keys go in the Start menu, without a window -----
+loader = importlib.machinery.SourceFileLoader("sona_menu", os.path.join(TOOLS, "sona-menu"))
+sm = importlib.util.module_from_spec(importlib.util.spec_from_loader("sona_menu", loader))
+sys.dont_write_bytecode = True
+loader.exec_module(sm)
+COLUMNS = ([("internet", 1), ("e-mail", 2), ("program", 4), ("all", 12)],
+           [("documents", 1), ("recent", 2), ("pictures", 3), ("run", 12)], [("log off", 13), ("turn off", 13)])
+wrong = [(at, name, got, want) for at, name, want in (
+    (None, "Down", "internet"), ("internet", "Down", "e-mail"), ("internet", "Up", "log off"),
+    ("log off", "Down", "internet"), ("log off", "Up", "all"), ("turn off", "Up", "run"), ("all", "Down", "log off"),
+    ("run", "Down", "turn off"), ("documents", "Up", "turn off"), ("recent", "Left", "e-mail"),
+    ("program", "Right", "pictures"), ("documents", "Right", "documents"), ("log off", "Right", "turn off"),
+    ("turn off", "Left", "log off"), ("all", "Tab", "documents"), ("documents", "Tab", "log off"),
+    ("turn off", "Tab", "internet"), ("internet", "Back", "log off"), ("documents", "Back", "internet"),
+    ("log off", "Back", "documents"), ("internet", "End", "all"), ("run", "Home", "documents"),
+    ("internet", "a", None)) for got in [sm.start_menu_move(COLUMNS, at, name)] if got != want]
+check(not wrong, "where each key goes in the Start menu", wrong)
+
 try:
     # ----- the plain Desktop, and then the mode -----
     desktop = start([sys.executable, "-B", os.path.join(TOOLS, "sona-desktop")], env=env, stderr=log, stdout=log)
     wait(lambda: windows("Desktop"), 30)
     time.sleep(1.5)
-    check(windows("Start button") or len(windows("Taskbar")) == 0, "without the mode there is no taskbar of it")
+    check(windows("Start bar") and not windows("Taskbar"), "without the mode, the plain Desktop with its Start button")
     words = tool("sona-desktop", "windows-mode", "on")
     check(words.startswith("Windows desktop mode is on. "), "switched on, in words", words)
     check(json.loads(read(SETTINGS) or "{}").get("windows_mode") is True, "the choice is kept")
@@ -602,7 +622,7 @@ try:
     check("theme-name='mine'" in read(LOOK), "what was chosen meanwhile stays", read(LOOK))
     check(wait(lambda: not windows("Taskbar"), 20), "the taskbar is gone")
     time.sleep(3)
-    check(desktop.poll() is None and windows("Desktop"), "the Desktop runs on")
+    check(desktop.poll() is None and windows("Desktop") and windows("Start bar"), "the plain Desktop is back")
     rows = [name for what, name, _f, _p in tree() if what in ("table cell", "tree table", "table")]
     check("Home folder" in rows and "Trash" in json.dumps(rows) and "My Computer" not in rows, "and is the plain list", rows)
     picture("switched-off")

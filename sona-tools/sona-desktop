@@ -2708,9 +2708,10 @@ class WindowsDesktop(Desktop):
             word = self.WORDS.get(entry[0], entry[0]) if entry else None
             if entry is None or word is not None:
                 out.append(entry and (word, *entry[1:]))
-        if row is None:
-            # Between the icons: last, as on Windows, the look of the Desktop.
-            out += [None, ("Prop_erties", lambda: self.start("sona", "gui", "--tab", "display"))]
+        # Last, as on Windows between the icons, the look of the Desktop. It is
+        # in every icon's menu too, for the keyboard.
+        out += [None, ("Prop_erties" if row is None else "Desktop Properties",
+                       lambda: self.start("sona", "gui", "--tab", "display"))]
         # (No line between parts at the top, or two together.)
         return [e for n, e in enumerate(out) if e or (n and out[n - 1])]
 

@@ -1364,6 +1364,67 @@ sessions has "Sona desktop" and "MATE" too.
   for you.
 
 
+Windows desktop mode
+--------------------
+
+For anyone who knows Windows XP, the Sona desktop can look and work like it.
+Switch it on in Sona Manager, Desktops, "Windows desktop mode: the Sona
+desktop looks and works like Windows XP" (in a terminal: sona-desktop
+windows-mode on). It is off until you do, and it counts at once. Switch it off in the same place (sona-desktop
+windows-mode off), and the Sona desktop is as it was before: the plain list,
+the Main Menu, Sona's keys, and the look and the sounds you had. What you
+changed of those while the mode was on stays as you changed it.
+
+All of it works with the keyboard, with a screen reader and with the mouse.
+
+- The Desktop has icons: My Documents, My Computer, My Network Places, the
+  Recycle Bin, your drives, and what is in your Desktop folder. The arrow
+  keys go from icon to icon, a letter goes to a name, and Enter or a double
+  click opens. The Menu key, Shift+F10 or a right click shows what can be
+  done. All the keys of the plain Desktop work: F2 renames, Delete moves to
+  the Recycle Bin, Space picks. New, Arrange Icons By and Desktop
+  Properties are in the menu of every icon, and a right click beside the
+  icons has them too.
+- The taskbar is at the bottom of the screen. Tab goes from the Desktop to
+  the Start button, then to the buttons of the open windows, then to the
+  notification area, then back to the Desktop. Shift+Tab goes the other
+  way. Left and Right Arrow go from button to button, Enter or a click
+  presses it, and Escape goes back to the Desktop. Super+Tab goes straight
+  to the window buttons from anywhere.
+- A window button brings its window to the front. Its name ends with
+  "minimized" when the window is. A click on the button of the window in
+  front minimizes it. The Menu key or a right click has Restore, Minimize,
+  Maximize and Close.
+- The notification area has the System Tray, the network, the volume, the
+  battery, Bluetooth and the time. Enter on the volume opens a small
+  window with a slider and Mute. Enter on the others opens their page in
+  Sona Manager.
+- The Start menu opens with a tap of the Windows key, Control+Escape or the
+  Start button. On the left are Internet, E-mail, the programs you start
+  most, and All Programs. On the right are My Documents, My Recent
+  Documents, My Pictures, My Music, My Computer, My Network Places, Control
+  Panel, Printers and Faxes, Help and Support, Search and Run. Below are Log
+  Off and Turn Off Computer. Up and Down Arrow go through a column, Right
+  and Left Arrow go to the other one, and Right Arrow on All Programs or
+  Control Panel opens it. Control Panel has Sona Manager and its pages.
+- My Computer (Super+E) lists your folders, the drives with their free
+  space, the network and the Control Panel. Folders open in Sona Files.
+- The keys of Windows XP: Super+R Run, Super+E My Computer, Super+F Search,
+  Super+D the Desktop, Super+M minimizes all windows and Super+Shift+M
+  brings them back, Super+L locks the screen, Super+Tab goes through the
+  window buttons, Super+Pause System Properties, Super+F1 Help and Support.
+  Finding the mouse pointer moves from Super+F to Super+Alt+F meanwhile.
+  Sona's other keys stay, and a key that you chose yourself wins. Sona
+  Manager, Keyboard Shortcuts, lists them all.
+
+The colors are those of the Windows XP look. If you choose another look,
+such as High contrast, while the mode is on, the icons, the taskbar and the
+Start menu take its colors. The mode is for the Sona desktop only: MATE, KDE
+Plasma and LinDeck Classic don't change. LinDeck Classic, below, is a desktop
+of its own with its own programs. This mode is the Sona desktop, with the
+programs you have.
+
+
 LinDeck Classic
 ---------------
 
@@ -3703,7 +3764,8 @@ shortcuts for those same buttons.
   Install the selected desktop and Remove the selected desktop (or
   Delete) rebuild Sona with only the desktops you keep. In a terminal:
   sona desktop, sona desktop mate, sona desktop add kde, sona desktop
-  remove mate.
+  remove mate. "Windows desktop mode" is here too (see "Windows desktop
+  mode").
 - Keyboard Shortcuts: every key of the Sona desktop, to change, switch
   off or put back, and shortcuts of your own (see "The Sona desktop").
 - Printers and Scanners (Alt+C): add a printer (most printers on your
