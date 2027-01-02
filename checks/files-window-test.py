@@ -406,6 +406,7 @@ os.unlink(link)
 class Waiting:
     """What a window does when it waits for an account itself."""
     picked, unfinished, did, begun, keep_running = set(), {}, [], [], lambda self: lambda: self.did.append("ended")  # noqa: E731
+    bin = sd.FileList.bin
     files = lambda self: [(path[-1], path) for path in paths]  # noqa: E731
     after_menu = lambda self, done: done()  # noqa: E731
     show_done = lambda self, words, gone: self.did.append((words, [path[-1] for path in gone]))  # noqa: E731
