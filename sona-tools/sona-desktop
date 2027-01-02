@@ -247,6 +247,21 @@ def is_far(path):
     return path.startswith(os.path.join(os.environ.get("XDG_RUNTIME_DIR") or "/run/user/0", "gvfs") + "/")
 
 
+def is_cloud(path):
+    """Whether a file is in a cloud account (~/Cloud/<account>): a folder
+    here, but every look at it goes to the service, so it can take as long
+    as a server folder. ~/Cloud itself is on this computer."""
+    cloud = os.path.join(os.path.expanduser("~"), "Cloud")
+    return path.startswith(cloud + "/")
+
+
+def is_slow(path):
+    """Whether reading a folder can take a while: a server, or a cloud
+    account. Those are read in the background, so a slow answer does not
+    lock the desktop up while it waits."""
+    return is_far(path) or is_cloud(path)
+
+
 def music_in(folder, most=1000):
     """The sound files in a folder and the folders in it, in order. Only a
     first look is taken (most files), so that a large drive is no wait."""
@@ -2154,7 +2169,7 @@ class Files(FileList):
             self.say(f"Couldn't open {called}: {why_not}")
             if otherwise:
                 otherwise()
-        if not is_far(place):
+        if not is_slow(place):
             try:
                 with os.scandir(place):
                     pass
@@ -2166,11 +2181,12 @@ class Files(FileList):
         self.read_far(place, lambda rows: self.arrive(place, rows, focus, quiet, keep, then), failed)
 
     def read_far(self, place, done, failed):
-        """Read a folder on a server in the background. Said when it takes
+        """Read a slow folder (a server, a cloud account) in the
+        background. Said when it takes
         long; an answer that came too late (something else was asked for
         meanwhile) is dropped."""
         mine, sort, hidden, first = self.asked, self.sort, self.hidden, folders_first()
-        waiting = GLib.timeout_add(1200, lambda: self.say("Still reading from the server.") and False)
+        waiting = GLib.timeout_add(1200, lambda: self.say("Still reading.") and False)
 
         def finish(rows, trouble):
             GLib.source_remove(waiting) if GLib.main_context_default().find_source_by_id(waiting) else None
@@ -2198,7 +2214,7 @@ class Files(FileList):
         self.picked.clear()
         self.typed = ""
         self.view.get_selection().unselect_all()
-        if self.trash or not is_far(place):
+        if self.trash or not is_slow(place):
             self.watch()
         elif self.monitor is not None:
             self.monitor.cancel()
@@ -2612,7 +2628,7 @@ class Files(FileList):
             self.filling = 0
             self.show_rows([row for row in self.found[1] if os.path.lexists(row[1])])
             return False
-        if not self.trash and is_far(self.folder.get_path()):
+        if not self.trash and is_slow(self.folder.get_path()):
             self.filling = 0
             self.read_far(self.folder.get_path(), self.show_rows,
                           lambda why_not: self.say(f"Couldn't read the folder: {why_not}"))
