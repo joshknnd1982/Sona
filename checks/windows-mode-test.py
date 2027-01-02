@@ -598,13 +598,10 @@ try:
     check(on("Sona Files"), "Left Arrow closes it, and Up Arrow goes on in the column")
     key("Right")
     time.sleep(0.5)
-    spot = last_on()
-    while spot != "Control Panel" and len(heard()) < 2000:
-        key("Down")
-        if last_on() == spot:
-            break
-        spot = last_on()
-    check(spot == "Control Panel", "Down Arrow reaches the Control Panel", spot)
+    for _ in range(14):
+        if last_on() != "Control Panel":
+            key("Down")
+    check(last_on() == "Control Panel", "Down Arrow reaches the Control Panel", last_on())
     key("Right")
     time.sleep(0.5)
     check(last_on() == "Open the Control Panel", "Right Arrow opens it", last_on())
