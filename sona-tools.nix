@@ -10,7 +10,8 @@
 { config, options, lib, pkgs, ... }:
 
 let
-  python = pkgs.python3.withPackages (ps: [ ps.pygobject3 ]);
+  # pyyaml: what a snap package says about itself (sona_package_files.py).
+  python = pkgs.python3.withPackages (ps: [ ps.pygobject3 ps.pyyaml ]);
 
   # A stand-in winmm.dll for Windows games whose anti-cheat calls Wine a
   # "speed hack" (Ambush does). The game checks whether the Windows timing
@@ -82,6 +83,10 @@ let
       # Maker Tuning (sona-tune) opens the maker's Windows driver to read
       # it; these only unpack files, nothing in the driver is run.
       gappsWrapperArgs+=(--suffix PATH : "${lib.makeBinPath [ pkgs.innoextract pkgs.cabextract pkgs._7zz ]}")
+      # Package Files (sona_package_files.py): what opens the packages of
+      # other Linuxes.
+      gappsWrapperArgs+=(--suffix PATH : "${lib.makeBinPath (with pkgs; [
+        libarchive squashfsTools zstd xz gzip bzip2 ])}")
       # Microphone effects (sona-mic-effects): the plugins, and PipeWire's
       # own programs after the system's (which match the running PipeWire).
       gappsWrapperArgs+=(--prefix SONA_LADSPA_PATH : "${micEffectsLadspa}")
@@ -97,6 +102,7 @@ let
         --replace-fail "@libX11@" "${pkgs.libX11}/lib/libX11.so.6" \
         --replace-fail "@libXss@" "${pkgs.libXScrnSaver}/lib/libXss.so.1"
       install -Dm755 sona-password $out/bin/sona-password
+      install -Dm755 sona-askpass $out/bin/sona-askpass
       install -Dm755 sona-desktop $out/bin/sona-desktop
       install -Dm755 sona-files $out/bin/sona-files
       install -Dm644 sona-files.desktop $out/share/applications/sona-files.desktop
@@ -160,6 +166,15 @@ let
       # (Community in Sona Manager's Get Software, sona community;
       # checks/community-test.py).
       install -Dm644 sona_community.py $out/share/sona/sona_community.py
+      # Package Files: programs from package files, made for any common
+      # Linux (sona package; checks/package-files-test.py). Its desktop
+      # file and the kinds of files let the file manager open them with it
+      # (the default for them is in sona.nix).
+      install -Dm644 sona_package_files.py $out/share/sona/sona_package_files.py
+      install -Dm644 -t $out/share/sona/package-files package-files/*.nix package-files/*.json
+      install -Dm644 package-files/sona-package-files.xml \
+        $out/share/mime/packages/sona-package-files.xml
+      install -Dm644 package-files/sona-package.desktop $out/share/applications/sona-package.desktop
       install -Dm755 sona-keyring $out/bin/sona-keyring
       install -Dm755 sona-super-tap $out/bin/sona-super-tap
       install -Dm755 sona-keyboard $out/bin/sona-keyboard
@@ -450,7 +465,7 @@ let
       install -Dm644 sona-welcome.desktop $out/etc/xdg/autostart/sona-welcome.desktop
     '';
     postFixup = ''
-      for f in .sona-wrapped .sona-claude-wrapped .sona-codex-wrapped .sona-antigravity-wrapped .sona-gemini-wrapped .sona-gpt-wrapped .sona-grok-wrapped .sona-clock-wrapped .sona-agent-speech-wrapped .sona-menu-wrapped .sona-sound-wrapped .sona-wifi-wrapped .sona-repair-wrapped .sona-tune-wrapped .sona-mic-effects-wrapped .sona-keyring-wrapped .sona-session-wrapped .sona-settings-wrapped .sona-notify-wrapped .sona-switch-wrapped .sona-password-wrapped; do
+      for f in .sona-wrapped .sona-claude-wrapped .sona-codex-wrapped .sona-antigravity-wrapped .sona-gemini-wrapped .sona-gpt-wrapped .sona-grok-wrapped .sona-clock-wrapped .sona-agent-speech-wrapped .sona-menu-wrapped .sona-sound-wrapped .sona-wifi-wrapped .sona-repair-wrapped .sona-tune-wrapped .sona-mic-effects-wrapped .sona-keyring-wrapped .sona-session-wrapped .sona-settings-wrapped .sona-notify-wrapped .sona-switch-wrapped .sona-password-wrapped .sona-askpass-wrapped; do
         [ -e $out/bin/$f ] && sed -i '1s|.*|#!${python}/bin/python3|' $out/bin/$f
       done
       # The Task Manager reads the windows and asks them whether their
@@ -694,6 +709,11 @@ in
       # on "plugged in" (sona-sound).
       # Offered ready-built (ready-built.nix).
       sona.readyBuilt = [ sona-manager ];
+      # The window in which ssh and git ask for a password. NixOS's own
+      # choice gives screen readers nothing, and git opens it in a terminal
+      # too. KDE brings a window of its own, which goes first.
+      programs.ssh.askPassword = lib.mkIf (!config.services.desktopManager.plasma6.enable)
+        (lib.mkDefault "${sona-manager}/bin/sona-askpass");
       environment.systemPackages = [ sona-manager pkgs.pciutils pkgs.usbutils
         pkgs.pulseaudio pkgs.alsa-utils ]
         ++ lib.optional config.sona.programs.clock-sounds.enable sona-clock-sounds
