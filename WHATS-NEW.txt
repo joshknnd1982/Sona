@@ -19,6 +19,9 @@ January 1, 2027
   programs you add yourself. It works from your next log in. Of a
   program that gives screen readers nothing at all, Linda still says only
   the title. To go without it, see "Good to know" in the manual.
+- Fenrir Voice says what it only showed before: that it looks for voices,
+  and that a synthesizer does not say which voices it has. This comes by
+  itself if you have added Fenrir Voice. Nothing else changes.
 - ARSS reads RSS and Atom feeds, plays podcasts and lists Czech TV and
   radio programmes, including Nova Sport 3 to 6 and Oneplay Sport 1 to 4.
   With two or more feeds or podcasts, open All to read articles or
