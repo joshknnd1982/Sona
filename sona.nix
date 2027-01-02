@@ -1035,16 +1035,16 @@ in
   #
   # A Windows program (.exe, .msi, .bat, shortcuts) runs with Wine.
   xdg.mime.defaultApplications = lib.optionalAttrs (have "wine") (lib.genAttrs windows-program-types (t: "sona-wine.desktop"))
-    # Text files, scripts and program source open in Pluma, the plain text
-    # editor. Left to itself the desktop picked gVim, the first program in
-    # its list that says it reads text, which is no editor to land in by
-    # accident. A script opens to be read, not run.
+    # Text files, scripts and program source open in Sona Text Editor
+    # (sona-editor.desktop). Left to itself the desktop picked gVim, the first
+    # program in its list that says it reads text, which is no editor to land
+    # in by accident. A script opens to be read, not run.
     // lib.genAttrs [
       "text/plain" "text/english" "application/x-shellscript" "text/x-c" "text/x-c++"
       "text/x-c++hdr" "text/x-c++src" "text/x-chdr" "text/x-csrc" "text/x-java"
       "text/x-makefile" "text/x-moc" "text/x-pascal" "text/x-tcl" "text/x-tex"
       "text/x-python" "text/x-log" "text/markdown" "text/csv" "application/json"
-    ] (t: "pluma.desktop")
+    ] (t: "sona-editor.desktop")
     # Pictures open in the picture viewer, not the web browser.
     // lib.genAttrs [
       "image/jpeg" "image/png" "image/gif" "image/webp" "image/bmp" "image/tiff"
@@ -1075,10 +1075,17 @@ in
       "application/x-sona-arch-package" "application/x-sona-void-package"
       "application/x-sona-nix-closure" "text/x-nix"
     ] (t: "sona-package.desktop")
-    // lib.optionalAttrs (with config.sona.desktops; sona || mate || lindeck) {
-    # Folders open in Sona Files. (In KDE, in its own file manager.)
-    "inode/directory" = "sona-files.desktop";
-  } // lib.optionalAttrs (have "postroom") {
+    // lib.optionalAttrs (with config.sona.desktops; sona || mate || lindeck) (
+      {
+        # Folders open in Sona Files. (In KDE, in its own file manager.)
+        "inode/directory" = "sona-files.desktop";
+      } // lib.genAttrs [
+        "application/zip" "application/x-tar" "application/gzip"
+        "application/x-compressed-tar" "application/x-bzip-compressed-tar"
+        "application/x-xz-compressed-tar" "application/x-zstd-compressed-tar"
+        "application/x-7z-compressed" "application/vnd.rar" "application/x-rar"
+      ] (t: "sona-files.desktop")
+    ) // lib.optionalAttrs (have "postroom") {
     # Postroom is the email program: Control+Alt+E and mail links open it.
     # People can pick Evolution or Thunderbird in Default Programs instead.
     "x-scheme-handler/mailto" = "io.github.postroom.Postroom.desktop";

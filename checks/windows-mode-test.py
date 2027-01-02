@@ -461,6 +461,20 @@ def icons():
     key("Escape", "Delete")
     check(said("Moved zebra.txt to the Recycle Bin.") and not os.path.exists(DESK + "/zebra.txt"),
           "Delete moves to the Recycle Bin")
+    key("l", "Menu")
+    wait(lambda: middle("Compress (zip)...", "menu item"))
+    key("z")
+    check(wait(lambda: windows("Compress")), "a file can be compressed from its menu")
+    key("Return")
+    check(said("Created letter.zip, ") and os.path.exists(DESK + "/letter.zip") and on("letter.zip"),
+          "the archive gets an icon, and the keyboard is on it", last_on())
+    key("Menu")
+    wait(lambda: middle("Extract here", "menu item"))
+    menu = [name for what, name, _f, _p in tree() if what in ("menu item", "menu")]
+    check("Extract here" in menu and "Extract to..." in menu and "Delete" in menu, "the lines of an archive", menu)
+    key("Escape")
+    os.unlink(DESK + "/letter.zip")
+    wait(lambda: not any(n == "letter.zip" for _, n, _f, _p in tree()))
     for n in range(40):
         open(os.path.join(DESK, f"many {n:02}.txt"), "w").close()
     wait(lambda: any(n == "many 39.txt" for _, n, _f, _p in tree()))
@@ -715,7 +729,8 @@ def switched_off():
     wait(lambda: not windows("Desktop"))
     broken = os.path.join(WORK, "broken")
     os.makedirs(broken)
-    shutil.copy(os.path.join(TOOLS, "sona-desktop"), broken)
+    for name in ("sona-desktop", "sona_archives.py"):
+        shutil.copy(os.path.join(TOOLS, name), broken)
     with open(os.path.join(broken, "sona_windows_mode.py"), "w") as f:
         f.write("raise RuntimeError('broken for the test')\n")
     with open(SETTINGS, "w") as f:
