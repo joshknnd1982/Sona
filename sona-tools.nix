@@ -108,6 +108,8 @@ let
       install -Dm644 sona-files.desktop $out/share/applications/sona-files.desktop
       install -Dm755 sona-editor $out/bin/sona-editor
       install -Dm644 sona-editor.desktop $out/share/applications/sona-editor.desktop
+      install -Dm755 sona-pictures $out/bin/sona-pictures
+      install -Dm644 sona-pictures.desktop $out/share/applications/sona-pictures.desktop
       install -Dm644 sona-desktop-mate.desktop $out/share/applications/sona-desktop-mate.desktop
       install -Dm755 sona-notify $out/bin/sona-notify
       install -Dm755 sona-switch $out/bin/sona-switch
