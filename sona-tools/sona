@@ -10758,6 +10758,7 @@ SPEECHD_ENGINES = {"openevv": "OpenEVV (Eloquence, the same voice as Linda)",
                    "openorpheus": "Orpheus (reborn)",
                    "klattara": "Klattara",
                    "reloq": "ReLoq C",
+                   "infovox330": "Infovox 330",
                    # DECtalk PC (dectalk-pc-module.nix): one engine for each
                    # release of the card's software, as its settings files
                    # name them.
