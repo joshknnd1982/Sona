@@ -387,7 +387,7 @@ def all_three(when, times):
     # Linda writes down what she says only when she is started like this.
     machine.succeed(f"rm -f {LOG}")
     background("linda --debug-logging")
-    machine.wait_until_succeeds(f"grep -q 'Speaking \[' {LOG}", timeout=120)
+    machine.wait_until_succeeds(f"grep -qF 'Speaking [' {LOG}", timeout=120)
     time.sleep(5)
     to_desktop()
     reset()
