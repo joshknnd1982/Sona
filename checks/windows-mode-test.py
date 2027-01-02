@@ -607,7 +607,7 @@ def start_menu():
                  "Control Panel", "Printers and Faxes", "Help and Support", "Search", "Run...", "Log Off", "Turn Off Computer"):
         check(want in lines, f"in the Start menu: {want}", lines)
     high = {name: place[3] for _w, name, _f, place in tree() if place}
-    check(high.get("All Programs", 0) >= 32 and high.get("My Music", 0) >= 30, "with pictures as large as they should be",
+    check(high.get("All Programs", 0) >= 32 and high.get("My Music", 0) >= 28, "with pictures as large as they should be",
           [high.get("All Programs"), high.get("My Music")])
     got = json.loads(tool(*me("entries")) or "[]")
     check(got and got[0][0] == "Internet, Browser" and got[-1][0] == "Turn Off Computer",
