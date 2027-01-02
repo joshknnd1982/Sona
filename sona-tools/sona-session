@@ -102,18 +102,21 @@ def keys_argv():
     writes), what the two come to together (sona_keys.merged), written to
     a file in XDG_RUNTIME_DIR: there the person's key wins over Sona's on
     the same key, and Sona's keys the person moved or switched off are
-    left out."""
+    left out. So too in Windows desktop mode, which puts Windows XP's keys
+    among Sona's (sona_keys.system_text)."""
     sona_keys = os.environ.get("SONA_KEYS", "/etc/sona/keys")
     own = os.path.join(os.environ.get("XDG_CONFIG_HOME")
                        or os.path.expanduser("~/.config"), "sona", "keys")
-    if not os.path.isfile(own):
-        return KEYS + [sona_keys]
     k = keys_module()
+    windows = k is not None and k.windows_mode()
+    if not os.path.isfile(own) and not windows:
+        return KEYS + [sona_keys]
     runtime = os.environ.get("XDG_RUNTIME_DIR")
+    both = KEYS + [sona_keys] + ([own] if os.path.isfile(own) else [])
     if k is None or not runtime or not os.path.isdir(runtime):
-        return KEYS + [sona_keys, own]
+        return both
     try:
-        text = k.merged(k.read(sona_keys), k.read(own))
+        text = k.merged(k.system_text(sona_keys), k.read(own))
         path = os.path.join(runtime, "sona-keys")
         with open(path + ".new", "w") as f:
             f.write(text)
@@ -121,7 +124,7 @@ def keys_argv():
         return KEYS + [path]
     except OSError as e:
         log(f"the keys: {e}")
-        return KEYS + [sona_keys, own]
+        return both
 
 BUS_NAME = "org.gnome.SessionManager"
 BUS_PATH = "/org/gnome/SessionManager"
@@ -1165,8 +1168,14 @@ def to_front(window):
 def make_quit_window(Gtk, app, what, chosen):
     choices = [("shutdown", "Shut _down"), ("restart", "_Restart"),
                ("logout", "_Log out"), ("sleep", "_Sleep")]
+    k = keys_module()
+    windows = k is not None and k.windows_mode()
+    if windows:
+        # Windows desktop mode: the same, in the words of Windows XP.
+        choices = [("sleep", "Stand _By"), ("shutdown", "T_urn Off"), ("restart", "_Restart"),
+                   ("logout", "_Log Off")]
     if into_windows():
-        choices.insert(2, ("windows", "Restart into _Windows"))
+        choices.insert(3 if windows else 2, ("windows", "Restart into _Windows"))
     if what not in dict(choices):
         what = "shutdown"
     text = "Shut down, restart, log out or sleep?"
@@ -1182,7 +1191,7 @@ def make_quit_window(Gtk, app, what, chosen):
     dialog = Gtk.MessageDialog(message_type=Gtk.MessageType.QUESTION,
                                buttons=Gtk.ButtonsType.NONE, text=text)
     dialog.set_application(app)
-    dialog.set_title("Leave Sona")
+    dialog.set_title("Turn Off Computer" if windows else "Leave Sona")
     dialog.format_secondary_text(more)
     dialog.set_keep_above(True)
     dialog.set_position(Gtk.WindowPosition.CENTER)

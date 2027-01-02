@@ -14,7 +14,9 @@
 #     they come to (the person's key wins over Sona's on the same key);
 #   - the person's own can be added, moved and removed;
 #   - a key that is already taken says by what;
-#   - keys pressed in GTK and keys as GSettings writes them come out right.
+#   - keys pressed in GTK and keys as GSettings writes them come out right;
+#   - while Windows desktop mode is on, Windows XP's keys are among Sona's,
+#     and the person's own still win over them.
 
 import importlib.machinery
 import importlib.util
@@ -151,6 +153,36 @@ check("taken by the window manager",
       k.taken("alt + F4", now, [("alt + F4", "close")]),
       "the window manager already uses Alt+F4 for close")
 check("free", k.taken("super + F12", now, [("alt + F4", "close")]), None)
+
+# ----- Windows desktop mode -----
+WITH_E = SYSTEM + "\n# Files: the home folder\nsuper + e\n    sona-desktop open home\n"
+xp = k.with_windows(WITH_E)
+got = {e.key: e.command for e in k.parse(xp)[0]}
+check("windows: Super+R is Run", got.get("super + r"), "sona-desktop run")
+check("windows: Super+E is My Computer, in the place of Sona's", got.get("super + e"), "sona-desktop computer")
+check("windows: the other keys stay", got.get("ctrl + alt + k"), "sona-clock now")
+entries = k.parse(k.WINDOWS_KEYS)
+check("windows: every line is understood", entries[1], [])
+check("windows: no key twice", len({e.key for e in entries[0]}), len(entries[0]))
+check("windows: keys written the one way", [e.key for e in entries[0] if k.normal(e.key) != e.key], [])
+check("windows: every shortcut has a name", [e.key for e in entries[0] if not e.name], [])
+own = k.add_own("", "My editor", "pluma", "Super+R")
+got = [e.command for e in k.parse(k.merged(xp, own))[0] if e.key == "super + r"]
+check("windows: the person's own key wins", got, ["pluma"])
+
+import json  # noqa: E402
+import tempfile  # noqa: E402
+with tempfile.TemporaryDirectory() as folder:
+    os.environ["XDG_CONFIG_HOME"] = folder
+    keys, choice = os.path.join(folder, "sxhkdrc"), os.path.join(folder, "sona", "desktop.json")
+    with open(keys, "w") as f:
+        f.write(WITH_E)
+    check("windows: off without a choice", k.system_text(keys), WITH_E)
+    os.makedirs(os.path.dirname(choice))
+    for want, text in ((True, xp), (False, WITH_E)):
+        with open(choice, "w") as f:
+            json.dump({"windows_mode": want}, f)
+        check(f"windows: switched {'on' if want else 'off'}", k.system_text(keys), text)
 
 for f in failures:
     print("FAIL:", f)

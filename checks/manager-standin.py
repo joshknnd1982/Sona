@@ -32,6 +32,8 @@ elif name == "sona-tray" and args in (["on"], ["off"]):
           "Programs are no longer offered the system tray.")
 elif name == "sona-desktop" and args in (["start-button", "on"], ["start-button", "off"]):
     print("The Start button is shown." if args[1] == "on" else "The Start button is gone.")
+elif name == "sona-desktop" and args in (["windows-mode", "on"], ["windows-mode", "off"]):
+    print(f"Windows desktop mode is {args[1]}.")
 elif name == "sona-wifi" and args[:1] == ["check"]:
     print("No Wi-Fi drops from 6 GHz in the last hour.")
 elif name == "systemctl" and "is-active" in args:

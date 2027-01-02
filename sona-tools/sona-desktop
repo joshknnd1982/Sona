@@ -9,6 +9,10 @@ list behind every window.
                           the web browser (web) chosen in Sona Manager's
                           Default Programs, or your home folder (home)
     sona-desktop start-button on (or off)  show the Start button, or not
+    sona-desktop windows-mode on (or off)  Windows desktop mode: the Desktop
+                          looks and works like Windows XP's, or is this
+                          plain list again (Sona Manager, Desktops)
+    sona-desktop computer  My Computer, a window of that mode (Super+E)
     sona-desktop drives   in MATE (when it is chosen instead of the Sona
                           desktop): only says when a USB stick or drive is
                           ready or removed, as MATE only plays a sound
@@ -39,6 +43,10 @@ Main Menu, as the Windows key does. Tab goes to it from the list, Enter or
 Space presses it, and Tab or Escape goes back to the list. To have none:
 Sona Manager, Desktops, Show the Start button. (MATE has a menu of its own
 on its panel, so there is no Start button there.)
+
+In Windows desktop mode there are icons in the place of the list, and a
+taskbar in the place of the Start button's bar: WindowsDesktop below, and
+sona_windows_mode.py. The keys above work there too.
 
 The Desktop also looks after those drives: a
 USB stick or drive is made ready to use when it is plugged in (and at log
@@ -71,8 +79,17 @@ from gi.repository import Gdk, Gio, GLib, Gtk  # noqa: E402
 HOME, TRASH = "home", "trash"
 # A drive's line holds this and then where the drive's files are.
 DRIVE = "drive:"
+# A place of Windows desktop mode: "place:documents", "place:computer",
+# "place:network".
+PLACE = "place:"
 # Said after the name of a file that was picked with Space.
 PICKED = ", picked"
+
+
+def fixed(what):
+    """Whether a line is always there (the home folder, the trash, a drive, a
+    place), and no file: it can't be renamed, moved or picked."""
+    return what in (HOME, TRASH) or what.startswith((DRIVE, PLACE))
 
 
 def unpluggable(mount):
@@ -569,9 +586,125 @@ def start_button_wanted():
 def set_start_button(want):
     """sona-desktop start-button on, or off. The Desktop that runs sees it at once."""
     save_setting("start_button", want)
+    if load_settings().get("windows_mode") is True:
+        print("That counts when Windows desktop mode is off. Its taskbar always has the Start button.")
+        return 0
     print("The Start button is shown." if want else
           "The Start button is gone. The Windows key still opens the Main Menu.")
     return 0
+
+
+# ----- Windows desktop mode -----
+
+# What Windows desktop mode sets of the look and the sounds (the settings
+# are org.sona.desktop's): part, key, value.
+WINDOWS_LOOK = (("interface", "gtk-theme", "Windows XP Luna"), ("interface", "icon-theme", "Windows XP"),
+                ("interface", "window-theme", "Windows XP Luna"), ("interface", "color-scheme", "default"),
+                ("sound", "theme-name", "windows-xp"))
+
+
+def sona_desktop_runs():
+    return "Sona" in os.environ.get("XDG_CURRENT_DESKTOP", "").split(":")
+
+
+def windows_mode():
+    """Whether this Desktop looks and works like Windows XP's. Only the Sona
+    desktop has the mode: MATE and the others have a look of their own."""
+    return load_settings().get("windows_mode") is True and sona_desktop_runs()
+
+
+def look_settings(part):
+    """The Sona desktop's settings of one part, or None if they aren't here."""
+    source, name = Gio.SettingsSchemaSource.get_default(), "org.sona.desktop." + part
+    return Gio.Settings.new(name) if source and source.lookup(name, True) else None
+
+
+def has_look(key, name):
+    """Whether this computer has the theme, the icons or the sounds of that
+    name: they can be removed like any program, and a sound pack that isn't
+    there would be silence."""
+    folder, file = {"gtk-theme": ("themes", "gtk-3.0"), "window-theme": ("themes", "metacity-1"),
+                    "icon-theme": ("icons", "index.theme"), "theme-name": ("sounds", "index.theme")}.get(key, ("", ""))
+    return not folder or any(os.path.exists(os.path.join(place, folder, name, file)) for place in
+                             (GLib.get_user_data_dir(), *GLib.get_system_data_dirs()))
+
+
+def look_now():
+    """What the person chose of what the mode sets: {"part/key": value}, with
+    None for what they never chose (it is as Sona has it)."""
+    kept = {}
+    for part, key, _value in WINDOWS_LOOK:
+        st = look_settings(part)
+        if st is not None:
+            own = st.get_user_value(key)
+            kept[f"{part}/{key}"] = own.get_string() if own else None
+    return kept
+
+
+def windows_look(on):
+    """The look and the sounds of Windows XP, or what was there before.
+    Switched off, only what still is as the mode set it goes back: what was
+    chosen meanwhile is the person's choice, and stays."""
+    before = load_settings().get("before_windows")
+    before = before if isinstance(before, dict) else {}
+    for part, key, value in WINDOWS_LOOK:
+        st, name = look_settings(part), f"{part}/{key}"
+        if st is None:
+            continue
+        if on:
+            if has_look(key, value):
+                st.set_string(key, value)
+        elif name in before and st.get_string(key) == value:
+            if isinstance(before[name], str):
+                st.set_string(key, before[name])
+            else:
+                st.reset(key)
+    Gio.Settings.sync()
+
+
+def set_windows_mode(want):
+    """sona-desktop windows-mode on, or off. It counts at once: the Desktop
+    that runs sees the setting, and the session is asked to read the keys
+    again."""
+    now = load_settings().get("windows_mode") is True
+    if now == want:
+        print("Windows desktop mode is on already." if want else "Windows desktop mode is off already.")
+        return 0
+    try:
+        if want:
+            # (Kept before anything is changed, so that it can't be lost.)
+            save_setting("before_windows", look_now())
+        windows_look(want)
+        save_setting("windows_mode", want)
+    except OSError as e:
+        print(f"Windows desktop mode couldn't be switched {'on' if want else 'off'}: {e.strerror}.")
+        return 1
+    try:
+        Gio.bus_get_sync(Gio.BusType.SESSION, None).call_sync(
+            "org.gnome.SessionManager", "/org/sona/Session", "org.sona.Session", "ReloadKeys",
+            None, None, Gio.DBusCallFlags.NO_AUTO_START, 3000, None)
+    except GLib.Error:
+        pass                      # no Sona session runs: it reads them when it starts
+    words = ("Windows desktop mode is on. The Desktop has icons, and the taskbar is at the bottom of the "
+             "screen. The Windows key opens the Start menu." if want else
+             "Windows desktop mode is off. The Sona desktop is as it was before.")
+    print(words if sona_desktop_runs() else words + " It is for the Sona desktop, and counts there.")
+    return 0
+
+
+def windows_module():
+    """sona_windows_mode.py: the icons, the taskbar and My Computer."""
+    import importlib.machinery
+    import importlib.util
+    here = os.path.dirname(os.path.realpath(__file__))
+    for path in (os.path.join(here, "..", "share", "sona", "sona_windows_mode.py"),
+                 os.path.join(here, "sona_windows_mode.py")):
+        if os.path.exists(path):
+            loader = importlib.machinery.SourceFileLoader("sona_windows_mode", path)
+            module = importlib.util.module_from_spec(importlib.util.spec_from_loader("sona_windows_mode", loader))
+            loader.exec_module(module)
+            return module
+    raise RuntimeError("sona_windows_mode.py is missing.")
 
 
 def start_folder():
@@ -694,6 +827,8 @@ class FileList(Gtk.Window):
     """A window with files in a list, and all that can be done with them:
     the Desktop, and Sona Files for any other folder."""
 
+    bin, bin_title = "the trash", "Trash"       # (Windows desktop mode calls it otherwise)
+    errands = 0               # programs that run for it in the background (in_the_back)
     hidden = False            # hidden files are left out
     unfinished = {}           # {path: Question}: what no window waits for any more (the same for all of them)
 
@@ -701,13 +836,7 @@ class FileList(Gtk.Window):
         """The list and the line of text below it, in box."""
         # name shown, what it is (HOME, TRASH or a path)
         self.store = Gtk.ListStore(str, str)
-        self.view = Gtk.TreeView(model=self.store, headers_visible=False)
-        # Lines tall enough to hit with a finger.
-        self.view.append_column(Gtk.TreeViewColumn("Name", Gtk.CellRendererText(ypad=8), text=0))
-        # Letters jump to a name (jump, below). GTK's own search opens a small
-        # box that keeps the keyboard for some seconds: after a letter, the
-        # Menu key, F2, Delete and the others did nothing.
-        self.view.set_enable_search(False)
+        self.view = self.make_view()
         self.typed, self.typed_at, self.key_at = "", 0.0, 0.0
         self.view.get_accessible().set_name(name)
         if label is not None:
@@ -718,9 +847,6 @@ class FileList(Gtk.Window):
         self.status = Gtk.Label(xalign=0)
         box.pack_start(self.status, False, False, 0)
 
-        self.view.connect("row-activated", lambda *_: self.open())
-        self.view.connect("key-press-event", self.key)
-        self.view.connect("button-press-event", self.click)
         self.view.connect("popup-menu", lambda *_: self.menu() or True)
         # On a touchscreen, holding a finger on a line is the right click.
         self.hold = Gtk.GestureLongPress.new(self.view)
@@ -753,6 +879,20 @@ class FileList(Gtk.Window):
             self.volumes = Gio.VolumeMonitor.get()
         except (GLib.Error, TypeError):
             self.volumes = None
+
+    def make_view(self):
+        """The list itself."""
+        view = Gtk.TreeView(model=self.store, headers_visible=False)
+        # Lines tall enough to hit with a finger.
+        view.append_column(Gtk.TreeViewColumn("Name", Gtk.CellRendererText(ypad=8), text=0))
+        # Letters jump to a name (jump, below). GTK's own search opens a small
+        # box that keeps the keyboard for some seconds: after a letter, the
+        # Menu key, F2, Delete and the others did nothing.
+        view.set_enable_search(False)
+        view.connect("row-activated", lambda *_: self.open())
+        view.connect("key-press-event", self.key)
+        view.connect("button-press-event", self.click)
+        return view
 
     def where(self):
         """What this folder is called when it is talked about."""
@@ -878,8 +1018,7 @@ class FileList(Gtk.Window):
 
     def show_rows(self, rows):
         keep = self.selected()
-        model, it = self.view.get_selection().get_selected()
-        was_at = model.get_path(it).get_indices()[0] if it else 0
+        was_at = max(self.at(), 0)
         self.store.clear()
         for row in self.top_rows():
             self.store.append(row)
@@ -898,9 +1037,14 @@ class FileList(Gtk.Window):
         if len(self.store):
             self.put_on(Gtk.TreePath(place))
 
-    def selected(self):
+    def at(self):
+        """The number of the line the keyboard is on, or -1."""
         model, it = self.view.get_selection().get_selected()
-        return (model[it][0].removesuffix(PICKED), model[it][1]) if it else None
+        return model.get_path(it).get_indices()[0] if it else -1
+
+    def selected(self):
+        at = self.at()
+        return (self.store[at][0].removesuffix(PICKED), self.store[at][1]) if at >= 0 else None
 
     # ----- USB sticks and drives -----
 
@@ -1128,15 +1272,15 @@ class FileList(Gtk.Window):
     def to_trash(self):
         files = self.files()
         if not files:
-            self.say("This one can't be moved to the trash.")
+            self.say(f"This one can't be moved to {self.bin}.")
             return
         gone, left, stuck, trouble, reason, begun = [], [], set(), None, None, {}
 
         def late(asked, name, path):
             if asked.trouble:
-                self.say_still(f"Couldn't move {name} to the trash: {why(asked.trouble)}")
+                self.say_still(f"Couldn't move {name} to {self.bin}: {why(asked.trouble)}")
             else:
-                self.show_done(f"Moved {name} to the trash.", gone=[path])
+                self.show_done(f"Moved {name} to {self.bin}.", gone=[path])
         for name, path in files:
             account = account_of(path, follow=False)
             if account in stuck:              # (nor would this one be answered)
@@ -1154,16 +1298,16 @@ class FileList(Gtk.Window):
                 left.append(name)
                 stuck.add(account)
             except GLib.Error as e:
-                trouble = trouble or f"Couldn't move {name} to the trash: {e.message}"
-        said = f"Moved {gone[0][0] if len(gone) == 1 else things(len(gone))} to the trash." if gone else ""
+                trouble = trouble or f"Couldn't move {name} to {self.bin}: {e.message}"
+        said = f"Moved {gone[0][0] if len(gone) == 1 else things(len(gone))} to {self.bin}." if gone else ""
         if left:
             what = left[0] if len(left) == 1 else things(len(left)) if len(left) == len(files) else f"the other {len(left)}"
-            said += f" Couldn't move {what} to the trash: {reason}"
+            said += f" Couldn't move {what} to {self.bin}: {reason}"
         self.show_done(" ".join(t for t in (said.strip(), trouble) if t), gone=[path for _, path in gone])
 
     def rename(self):
         row = self.selected()
-        if not row or row[1] in (HOME, TRASH) or row[1].startswith(DRIVE):
+        if not row or fixed(row[1]):
             self.say("This one can't be renamed.")
             return
         known = None
@@ -1255,19 +1399,19 @@ class FileList(Gtk.Window):
         if not file:
             self.say("This one can't be picked.")
             return
-        model, it = self.view.get_selection().get_selected()
+        row = self.store[self.at()]
         if file[1] in self.picked:
             self.picked.discard(file[1])
-            model[it][0] = file[0]
+            row[0] = file[0]
             self.say(f"Not picked. {len(self.picked)} picked.")
         else:
             self.picked.add(file[1])
-            model[it][0] = file[0] + PICKED
+            row[0] = file[0] + PICKED
             self.say(f"Picked. {len(self.picked)} picked.")
 
     def pick_all(self, yes=True):
         for row in self.store:
-            if row[1] in (HOME, TRASH) or row[1].startswith(DRIVE):
+            if fixed(row[1]):
                 continue
             name = row[0].removesuffix(PICKED)
             (self.picked.add if yes else self.picked.discard)(row[1])
@@ -1278,7 +1422,7 @@ class FileList(Gtk.Window):
         """The name and path of the line, if it is a file or folder of the
         Desktop: not the home folder, the trash or a drive."""
         row = self.selected()
-        return None if not row or row[1] in (HOME, TRASH) or row[1].startswith(DRIVE) else row
+        return None if not row or fixed(row[1]) else row
 
     # ----- new things -----
 
@@ -1745,8 +1889,16 @@ class FileList(Gtk.Window):
                     (got.stderr.strip().splitlines() or ["no reason was given"])[-1][:200]
             except (OSError, subprocess.TimeoutExpired) as e:
                 got, trouble = None, why(e)
-            GLib.idle_add(lambda: (done(got.stdout) if trouble is None else
-                                   self.say(f"Couldn't {what}: {trouble}")) and False)
+            GLib.idle_add(ended, got, trouble)
+
+        def ended(got, trouble):
+            self.errands -= 1
+            if trouble is None:
+                done(got.stdout)
+            else:
+                self.say(f"Couldn't {what}: {trouble}")
+            return False
+        self.errands += 1
         threading.Thread(target=work, daemon=True).start()
 
     def turn(self, path, ending, what, command):
@@ -1831,22 +1983,22 @@ class FileList(Gtk.Window):
     def empty_trash(self):
         count = self.trash_count()
         if count == 0:
-            self.say("The trash is empty.")
+            self.say(f"{self.bin[0].upper()}{self.bin[1:]} is empty.")
             return
-        what = "everything in the trash" if count is None else \
-            "the one thing in the trash" if count == 1 else f"the {count} things in the trash"
-        dialog = Gtk.MessageDialog(transient_for=self, modal=True, title="Empty Trash",
+        what = f"everything in {self.bin}" if count is None else \
+            f"the one thing in {self.bin}" if count == 1 else f"the {count} things in {self.bin}"
+        dialog = Gtk.MessageDialog(transient_for=self, modal=True, title=f"Empty {self.bin_title}",
                                    message_type=Gtk.MessageType.WARNING,
                                    text=f"Delete {what} for good? This can't be undone.")
         dialog.add_button("_Cancel", Gtk.ResponseType.CANCEL)
-        dialog.add_button("_Empty Trash", Gtk.ResponseType.OK)
+        dialog.add_button(f"_Empty {self.bin_title}", Gtk.ResponseType.OK)
         dialog.set_default_response(Gtk.ResponseType.CANCEL)
         answer = dialog.run()
         dialog.destroy()
         if answer != Gtk.ResponseType.OK:
             self.say("Nothing was deleted.")
             return
-        self.say("Emptying the trash.")
+        self.say(f"Emptying {self.bin}.")
 
         def work():
             left = 0
@@ -1864,7 +2016,7 @@ class FileList(Gtk.Window):
             GLib.idle_add(done, left, trouble)
 
         def done(left, trouble):
-            self.say("The trash is empty now." if not trouble else
+            self.say(f"{self.bin[0].upper()}{self.bin[1:]} is empty now." if not trouble else
                      f"Not everything could be deleted: {things(left) + ' left, ' if left else ''}{trouble}")
             return False
         threading.Thread(target=work, daemon=True).start()
@@ -1887,11 +2039,12 @@ class FileList(Gtk.Window):
                 f"Picked: {things(len(files))}\nFiles in them: {count}\nSize together: {size_words(size)}")) and False)
         threading.Thread(target=work, daemon=True).start()
 
-    def properties(self):
-        if self.picked:
+    def properties(self, row=None):
+        """What is known about the line, or about another one (row)."""
+        if self.picked and not row:
             self.sum_up(self.files())
             return
-        row = self.selected()
+        row = row or self.selected()
         if not row:
             return
         name, what = row
@@ -1990,7 +2143,7 @@ class FileList(Gtk.Window):
         control, alt, shift = (Gdk.ModifierType.CONTROL_MASK, Gdk.ModifierType.MOD1_MASK,
                                Gdk.ModifierType.SHIFT_MASK)
         what = row[1] if row else ""
-        file = self.file()
+        file = self.file() if row else None
         about = ("Prop_erties", self.properties, Gdk.KEY_Return, alt)
         paste = [("_Paste", self.paste, Gdk.KEY_v, control)] if self.files_waiting else []
         entries = [("_Open", self.open)] if row else []
@@ -1999,9 +2152,10 @@ class FileList(Gtk.Window):
             entries += [("Safely _remove", lambda: self.safely_remove()), about]
         elif what == TRASH:
             count = self.trash_count()
-            entries += [("Empt_y Trash..." if count is None else f"Empt_y Trash, {things(count)}...",
+            entries += [(f"Empt_y {self.bin_title}..." if count is None else
+                         f"Empt_y {self.bin_title}, {things(count)}...",
                          self.empty_trash), about]
-        elif self.picked:
+        elif self.picked and row:
             # Several files (they stay picked until something is done with
             # them, or Escape): only what can be done with all of them.
             n = len(self.picked)
@@ -2046,7 +2200,12 @@ class FileList(Gtk.Window):
                     ("Term_inal here", self.terminal),
                     ("Sona Mana_ger: settings and programs", lambda: self.start("sona")),
                     *self.last_lines()]
-        return self.fill_menu(Gtk.Menu(), with_letters(entries))
+        return self.fill_menu(Gtk.Menu(), with_letters(self.reworded(entries, row)))
+
+    def reworded(self, entries, _row):
+        """The lines of the menu, before it is made (Windows desktop mode has
+        other words for some)."""
+        return entries
 
     def fill_menu(self, menu, entries):
         for entry in entries:
@@ -2140,8 +2299,7 @@ class FileList(Gtk.Window):
         if name in ("Return", "KP_Enter"):
             self.open()
             return True
-        model, it = self.view.get_selection().get_selected()
-        at, last = model.get_path(it).get_indices()[0] if it else -1, len(self.store) - 1
+        at, last = self.at(), len(self.store) - 1
         height = self.view.get_background_area(Gtk.TreePath(0), self.view.get_column(0)).height
         page = int(self.view.get_vadjustment().get_page_increment() / height) if height else 1
         to = {"Up": at - 1, "Down": at + 1, "Page_Up": at - page, "Page_Down": at + page, "Home": 0,
@@ -2172,8 +2330,7 @@ class FileList(Gtk.Window):
         self.typed = self.typed + letter if going_on else letter
         self.typed_at = now
         names = [row[0].lower() for row in self.store]
-        model, it = self.view.get_selection().get_selected()
-        at = model.get_path(it).get_indices()[0] if it else -1
+        at = self.at()
         # A longer beginning may fit the line you are on; one letter goes on.
         for start, first in ((self.typed, at), (letter, at + 1)) if again else \
                 ((self.typed, at if going_on else at + 1),):
@@ -2259,6 +2416,8 @@ class StartBar(Gtk.Window):
 
 class Desktop(FileList):
     bar = None                # the Start button's
+    windows = False           # whether this is the Desktop of Windows desktop mode
+    going_over = False        # it is about to become the other one
 
     def __init__(self):
         super().__init__(title="Desktop")
@@ -2274,18 +2433,14 @@ class Desktop(FileList):
         os.makedirs(os.path.dirname(SETTINGS), exist_ok=True)
         try:
             self.choices = Gio.File.new_for_path(SETTINGS).monitor_file(Gio.FileMonitorFlags.WATCH_MOVES, None)
-            self.choices.connect("changed", lambda *_: self.show_bar())
+            self.choices.connect("changed", lambda *_: self.chosen())
         except GLib.Error:
             pass
         screen = Gdk.Screen.get_default()
         screen.connect("size-changed", lambda *_: self.fit())
         screen.connect("monitors-changed", lambda *_: self.fit())
 
-        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, margin=12)
-        self.add(box)
-        label = Gtk.Label(label="_Desktop", use_underline=True, xalign=0)
-        box.pack_start(label, False, False, 0)
-        self.set_up(box, "Desktop", label)
+        self.lay_out()
         # The Desktop is never closed. (Window managers don't offer to
         # close a desktop; if one ever does, it asks about leaving.)
         self.connect("delete-event", lambda *_: self.leave() or True)
@@ -2305,6 +2460,34 @@ class Desktop(FileList):
             for volume in self.volumes.get_volumes():
                 self.make_ready(volume)
         self.fill()
+
+    def lay_out(self):
+        """What is in the window: the list, and its name above it."""
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, margin=12)
+        self.add(box)
+        label = Gtk.Label(label="_Desktop", use_underline=True, xalign=0)
+        box.pack_start(label, False, False, 0)
+        self.set_up(box, "Desktop", label)
+
+    def chosen(self):
+        """A choice in SETTINGS was changed. Windows desktop mode, on or off,
+        is another kind of Desktop: this program begins anew as that one. Not
+        while it still has something to do, or a menu or a question is open."""
+        if windows_mode() == self.windows:
+            self.show_bar()
+        elif not self.going_over:
+            self.going_over = True
+            if self.go_over():
+                GLib.timeout_add(500, self.go_over)
+
+    def go_over(self):
+        if windows_mode() == self.windows:
+            self.going_over = False       # switched back meanwhile
+            return False
+        if self.working or self.errands or self.unfinished or Gtk.grab_get_current():
+            return True
+        sys.stdout.flush()
+        os.execv(sys.executable, [sys.executable, *sys.orig_argv[1:]])
 
     def show_bar(self):
         """The Start button's bar, unless it was switched off, or MATE's panel is there."""
@@ -2353,6 +2536,206 @@ class Desktop(FileList):
     def last_lines(self):
         return [("Read the Desktop _again", self.fill, Gdk.KEY_F5, 0), None,
                 ("_Shut down, restart or log out", self.leave)]
+
+
+class WindowsDesktop(Desktop):
+    """The Desktop of Windows desktop mode: icons from the top left, as on
+    Windows XP, and the taskbar below. What can be done with a file, the
+    drives and the keys are the other Desktop's. The widgets are in
+    sona_windows_mode.py."""
+
+    windows = True
+    bin, bin_title = "the Recycle Bin", "Recycle Bin"
+    # Windows' words for lines of the menu, with a letter no other line has;
+    # None: a line that Windows doesn't have here. (The terminal, Sona
+    # Manager and leaving are in the Start menu.)
+    WORDS = {"Move to the _trash": "Dele_te", "Sort _by": "Arrange Icons _By",
+             "Read the Desktop _again": "Re_fresh", "Term_inal here": None,
+             "Sona Mana_ger: settings and programs": None, "_Shut down, restart or log out": None}
+
+    def lay_out(self):
+        self.mode = windows_module()
+        self.style_now = self.mode.Style()
+        self.get_style_context().add_class("xp-desktop")
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        self.add(box)
+        self.set_up(box, "Desktop")
+        self.status.get_style_context().add_class("xp-said")
+        # A finger that is held on an icon: before the icon takes it for a click.
+        self.hold.set_propagation_phase(Gtk.PropagationPhase.CAPTURE)
+        self.redraw = self.store.connect("row-changed",
+                                         lambda _s, line, _it: self.draw_line(line.get_indices()[0]))
+
+    def make_view(self):
+        return self.mode.Icons(self)
+
+    def show_bar(self):
+        """The taskbar is always there."""
+        if self.bar is None:
+            self.bar = self.mode.TaskBar(self, StartBar.keep_room, sys.modules[__name__])
+            self.fit()
+            self.bar.show()
+
+    # ----- the icons -----
+
+    def top_rows(self):
+        return [("My Documents", PLACE + "documents"), ("My Computer", PLACE + "computer"),
+                ("My Network Places", PLACE + "network"), ("Recycle Bin", TRASH), *self.drive_rows()]
+
+    def show_rows(self, rows):
+        keep, was_at = self.selected(), max(self.at(), 0)
+        self.picked &= {path for _, path in rows}
+        with self.store.handler_block(self.redraw):
+            self.store.clear()
+            for name, path in [*self.top_rows(), *rows]:
+                self.store.append((name + PICKED if path in self.picked else name, path))
+        self.view.fill_with([row[1] for row in self.store])
+        for n in range(len(self.store)):
+            self.draw_line(n)
+        self.view.arrange()
+        # The keyboard stays on the icon it was on, or at the same place.
+        place = next((n for n, row in enumerate(self.store) if keep and row[1] == keep[1]),
+                     min(was_at, len(self.store) - 1))
+        self.put_on(Gtk.TreePath(place))
+
+    def draw_line(self, n):
+        """An icon as its line in the store says: the name with what it is
+        (", folder") is for a screen reader, the picture says it too."""
+        name, what = self.store[n]
+        plain = name.removesuffix(PICKED)
+        for ending in (", folder", ", drive"):
+            plain = plain.removesuffix(ending)
+        self.view.icons[n].draw_face(plain, name, self.picture_of(what), name.endswith(PICKED))
+
+    def picture_of(self, what):
+        if what == TRASH:
+            return self.mode.picture("user-trash-full" if self.mode.bin_is_full() else "user-trash")
+        if what.startswith(PLACE):
+            return self.mode.picture({"documents": "folder-documents", "computer": "computer",
+                                      "network": "network-workgroup"}[what[len(PLACE):]])
+        if what.startswith(DRIVE):
+            mount = self.mounts.get(what[len(DRIVE):])
+            return mount.get_icon() if mount else self.mode.picture("drive-removable-media")
+        return self.mode.picture_of_file(what, is_slow(what))
+
+    def at(self):
+        return self.view.current()
+
+    def put_on(self, line):
+        self.view.put_keyboard_on(line.get_indices()[0])
+
+    # ----- keys, the mouse and a finger -----
+
+    def key(self, view, event):
+        held = event.state & (Gdk.ModifierType.CONTROL_MASK | Gdk.ModifierType.MOD1_MASK
+                              | Gdk.ModifierType.SUPER_MASK)
+        back = event.keyval == Gdk.KEY_ISO_Left_Tab or \
+            event.keyval == Gdk.KEY_Tab and event.state & Gdk.ModifierType.SHIFT_MASK
+        if back and not held:
+            self.bar.take_keyboard(last=True)
+            return True
+        return super().key(view, event)
+
+    def move_line(self, name):
+        """The arrow keys go to the icon beside, above and below."""
+        if name in ("Return", "KP_Enter"):
+            self.open()
+            return True
+        to = self.view.beside(name.removeprefix("KP_"))
+        if to is None:
+            return False
+        if to != self.at():
+            self.view.put_keyboard_on(to)
+        return True
+
+    def click(self, view, event):
+        """A click between the icons: the menu of the Desktop itself."""
+        if event.button == 3:
+            self.menu_for(None, event)
+        return True
+
+    def click_on(self, icon, event):
+        """A click on an icon. With Control held, it is picked as well."""
+        self.view.put_keyboard_on(self.view.icons.index(icon))
+        if event.button == 3:
+            self.menu(event)
+        elif event.button == 1 and event.type == Gdk.EventType.DOUBLE_BUTTON_PRESS:
+            self.open()
+        elif event.button == 1 and event.type == Gdk.EventType.BUTTON_PRESS:
+            if event.state & Gdk.ModifierType.CONTROL_MASK:
+                self.pick()
+            elif self.picked and self.selected()[1] not in self.picked:
+                self.pick_all(False)
+
+    def held(self, gesture, x, y):
+        gesture.set_state(Gtk.EventSequenceState.CLAIMED)
+        event = gesture.get_last_event(gesture.get_current_sequence()) or Gtk.get_current_event()
+        icon = self.view.icon_at(x, y)
+        if icon is None:
+            self.menu_for(None, event)
+            return
+        self.view.put_keyboard_on(self.view.icons.index(icon))
+        self.menu(event)
+
+    def menu(self, event=None):
+        self.menu_for(self.selected(), event)
+
+    def menu_for(self, row, event):
+        menu = self.build_menu(row, event)
+        menu.show_all()
+        menu.attach_to_widget(self.view)
+        if event is not None:
+            menu.popup_at_pointer(event)
+            return
+        icon = self.view.icons[self.at()]
+        menu.popup_at_widget(icon, Gdk.Gravity.CENTER, Gdk.Gravity.NORTH_WEST, None)
+        menu.select_first(False)
+
+    # ----- what Windows calls it -----
+
+    def first_lines(self, event):
+        return []                     # the Start button is there for the mouse
+
+    def own_lines(self):
+        return []
+
+    def last_lines(self):
+        return [("Read the Desktop _again", self.fill, Gdk.KEY_F5, 0)]
+
+    def reworded(self, entries, row):
+        out = []
+        for entry in entries:
+            word = self.WORDS.get(entry[0], entry[0]) if entry else None
+            if entry is None or word is not None:
+                out.append(entry and (word, *entry[1:]))
+        if row is None:
+            # Between the icons: last, as on Windows, the look of the Desktop.
+            out += [None, ("Prop_erties", lambda: self.start("sona", "gui", "--tab", "display"))]
+        # (No line between parts at the top, or two together.)
+        return [e for n, e in enumerate(out) if e or (n and out[n - 1])]
+
+    def open(self, row=None):
+        row = row or self.selected()
+        if not row or not row[1].startswith(PLACE):
+            super().open(row)
+            return
+        place = row[1][len(PLACE):]
+        if place == "computer":
+            self.start("sona-desktop", "computer")
+            return
+        problem = open_uri("network:///" if place == "network" else
+                           Gio.File.new_for_path(self.mode.documents()).get_uri())
+        if problem:
+            self.say(f"Couldn't open {row[0]}: {problem}")
+
+    def properties(self, row=None):
+        row = row or self.selected()
+        if self.picked or not row or not row[1].startswith(PLACE):
+            super().properties(None if self.picked else row)
+        elif row[1] == PLACE + "documents":
+            super().properties((row[0], self.mode.documents()))
+        else:
+            self.start("sona", "gui", "--tab", "system" if row[1] == PLACE + "computer" else "network")
 
 
 # ----- Sona Files: any other folder -----
@@ -4201,6 +4584,11 @@ def main():
         return watch_drives()
     if sys.argv[1:2] == ["start-button"] and sys.argv[2:] in (["on"], ["off"]):
         return set_start_button(sys.argv[2] == "on")
+    if sys.argv[1:2] == ["windows-mode"] and sys.argv[2:] in (["on"], ["off"]):
+        return set_windows_mode(sys.argv[2] == "on")
+    if sys.argv[1:] == ["computer"]:
+        return only_once("org.sona.Computer",
+                         lambda app: windows_module().Computer(app, sys.modules[__name__]))
     if sys.argv[1:2] == ["run"]:
         return run_window()
     if sys.argv[1:2] == ["open"] and len(sys.argv) == 3 and \
@@ -4217,7 +4605,7 @@ def main():
     # Its window's class: the window manager lets Alt+F4 close this
     # Desktop, and no other (marco-sona.patch).
     GLib.set_prgname("sona-desktop")
-    window = Desktop()
+    window = WindowsDesktop() if windows_mode() else Desktop()
     window.show_all()
     window.status.set_text("")
     Gtk.main()

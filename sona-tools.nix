@@ -113,6 +113,11 @@ let
       # background, with their menus, then the network, the volume, the
       # microphone, the battery, Bluetooth and the time.
       install -Dm755 sona-tray $out/bin/sona-tray
+      # Windows desktop mode (Sona Manager, Desktops): the icons, the taskbar
+      # and My Computer, which sona-desktop shows. The taskbar reads the
+      # network, the volume, the battery and the time as the System Tray does.
+      install -Dm644 sona_windows_mode.py $out/share/sona/sona_windows_mode.py
+      install -Dm644 sona-tray $out/share/sona/sona_tray.py
       mkdir -p $out/share/applications
       cat > $out/share/applications/sona-tray.desktop <<EOF
       [Desktop Entry]

@@ -26,10 +26,16 @@ they are (it would keep Sona's key where the person's is the same key): it
 writes what they come to together (merged() below) into one file in
 XDG_RUNTIME_DIR and starts the keys program on that.
 
+While Windows desktop mode is on (Sona Manager, Desktops), Windows XP's
+keys (WINDOWS_KEYS below) are among Sona's: system_text() puts them there.
+The person's own still win over them, and nothing is written for them
+anywhere, so switched off, Sona's keys are as they came.
+
 Sona Manager and sona-session both use this file; checks/keys-test.py
 tests it.
 """
 
+import json
 import os
 import re
 
@@ -90,7 +96,59 @@ NAMES = {
     "sona-settings brightness down": "Dimmer screen",
     "sona-settings button power": "The power button",
     "gnome-calculator": "Calculator",
+    # Windows desktop mode's (WINDOWS_KEYS).
+    "sona-desktop computer": "My Computer",
+    "sona-menu --search": "Search",
+    "sona-switch minimize-all": "Minimize all windows",
+    "sona-switch bring-back": "Bring back the windows that were minimized",
+    "sona-switch taskbar next": "Next window on the taskbar",
+    "sona-switch taskbar previous": "Previous window on the taskbar",
+    "sona gui --tab system": "System Properties",
+    "sona gui --tab update": "Help and Support",
 }
+
+# Windows XP's own keys, for Windows desktop mode. Each takes the place of
+# Sona's on the same key, if there is one. What Sona has on a key that XP
+# uses for something else moves to a key of its own: finding the mouse
+# pointer, from Super+F. The rest of Sona's keys stay as they are.
+WINDOWS_KEYS = """
+# Run
+super + r
+    sona-desktop run
+# My Computer
+super + e
+    sona-desktop computer
+# Search
+super + f
+    sona-menu --search
+# Find the mouse pointer
+super + alt + f
+    sona-switch pointer
+# Lock the screen
+super + l
+    sona-settings lock
+# Minimize all windows
+super + m
+    sona-switch minimize-all
+# Bring back the windows that were minimized
+super + shift + m
+    sona-switch bring-back
+# Next window on the taskbar
+super + Tab
+    sona-switch taskbar next
+# Previous window on the taskbar
+super + shift + Tab
+    sona-switch taskbar previous
+# System Properties
+super + Pause
+    sona gui --tab system
+# Help and Support
+super + F1
+    sona gui --tab update
+# Start menu
+ctrl + Escape
+    sona-menu
+"""
 
 # The order modifiers are written in, and how they are said.
 MODIFIERS = ["super", "ctrl", "alt", "shift", "hyper", "meta", "mode_switch"]
@@ -106,7 +164,7 @@ KEY_WORDS = {
     "Print": "Print Screen", "Home": "Home", "End": "End", "Prior": "Page Up",
     "Next": "Page Down", "Page_Up": "Page Up", "Page_Down": "Page Down",
     "Up": "Up Arrow", "Down": "Down Arrow", "Left": "Left Arrow", "Right": "Right Arrow",
-    "Insert": "Insert", "grave": "Grave", "minus": "Minus", "equal": "Equals",
+    "Pause": "Pause", "Insert": "Insert", "grave": "Grave", "minus": "Minus", "equal": "Equals",
     "comma": "Comma", "period": "Period", "slash": "Slash", "semicolon": "Semicolon",
     "apostrophe": "Apostrophe", "bracketleft": "Left Bracket",
     "bracketright": "Right Bracket", "backslash": "Backslash", "Menu": "Menu",
@@ -262,6 +320,34 @@ def read(path):
             return f.read()
     except OSError:
         return ""
+
+
+def windows_mode():
+    """Whether Windows desktop mode is on (sona-desktop windows-mode on)."""
+    config = os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config")
+    try:
+        with open(os.path.join(config, "sona", "desktop.json")) as f:
+            return json.load(f).get("windows_mode") is True
+    except (OSError, ValueError, AttributeError):
+        return False
+
+
+def with_windows(system_text):
+    """Sona's keys with Windows XP's in their place."""
+    sona, _ = parse(system_text)
+    windows, _ = parse(WINDOWS_KEYS)
+    taken_over = {e.key for e in windows}
+    lines = []
+    for e in [e for e in sona if e.key not in taken_over] + windows:
+        lines += ([f"# {e.name}"] if e.name else []) + [e.key, "    " + e.command, ""]
+    return "\n".join(lines)
+
+
+def system_text(path=SYSTEM):
+    """Sona's keys as they are now: this computer's file, with Windows XP's
+    keys in it while Windows desktop mode is on."""
+    text = read(path)
+    return with_windows(text) if windows_mode() else text
 
 
 def own_path(home=None):

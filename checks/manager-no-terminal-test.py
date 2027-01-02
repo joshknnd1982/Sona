@@ -10,7 +10,8 @@ display, read from where the focus goes and what is said (SONA_DEBUG_FOCUS):
   pulled out", and Enter turns it off (sona-sound follow off);
 - Desktops: "Offer programs the System Tray" is a check box, and Space
   turns the tray off (sona-tray off); so is "Show the Start button at the
-  bottom of the screen" (sona-desktop start-button off);
+  bottom of the screen" (sona-desktop start-button off), and "Windows
+  desktop mode", which is off at first (sona-desktop windows-mode on);
 - Speech: "Dictation's speech model" chooses Small, which is written for
   sona-dictate;
 - Speech: with the Infovox 230 engine there, "Infovox 230 synth version"
@@ -374,6 +375,14 @@ try:
     check(wait(lambda: "sona-desktop start-button off" in calls(), 10),
           "Space turns the Start button off (sona-desktop start-button off)", calls()[-300:])
     check(wait(lambda: any("Start button is gone" in x for x in said_since(mark)), 10),
+          "and says so", repr(said_since(mark)))
+    check(tab_to("Windows desktop mode: the Sona desktop looks and works like Windows XP"),
+          "Desktops: Tab reaches Windows desktop mode", last_focus())
+    mark = len(log())
+    key("space")
+    check(wait(lambda: "sona-desktop windows-mode on" in calls(), 10),
+          "Space switches it on (sona-desktop windows-mode on)", calls()[-300:])
+    check(wait(lambda: any("Windows desktop mode is on." in x for x in said_since(mark)), 10),
           "and says so", repr(said_since(mark)))
     stop(m)
 

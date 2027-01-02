@@ -3477,6 +3477,31 @@
                 ${pkgs.xvfb}/bin/Xvfb ${pkgs.xdotool}/bin/xdotool $TMPDIR/t
               touch $out
             '';
+          # Windows desktop mode (Sona Manager, Desktops): switched on and off
+          # on a hidden display with Marco, its icons, taskbar, Start menu and
+          # My Computer by keyboard and by mouse, and read through the
+          # accessibility layer as a screen reader reads them
+          # (checks/windows-mode-test.py). The result holds pictures of it.
+          #     nix build -L .#checks.x86_64-linux.windows-mode
+          windows-mode =
+            let python = pkgs.python3.withPackages (ps: [ ps.pygobject3 ps.pyatspi ps.xlib ]);
+            in pkgs.runCommand "sona-windows-mode-check" {
+              nativeBuildInputs = [ pkgs.dbus pkgs.glib.dev ];
+              GI_TYPELIB_PATH = lib.concatMapStringsSep ":" (x: "${x}/lib/girepository-1.0")
+                [ pkgs.gtk3 pkgs.pango.out pkgs.gdk-pixbuf pkgs.atk pkgs.harfbuzz pkgs.glib.out
+                  pkgs.gobject-introspection pkgs.at-spi2-core pkgs.libwnck ];
+              XDG_DATA_DIRS = "${pkgs.callPackage ./xp-theme.nix { }}/share:${pkgs.shared-mime-info}/share:${pkgs.adwaita-icon-theme}/share:${pkgs.hicolor-icon-theme}/share:${pkgs.gtk3}/share/gsettings-schemas/${pkgs.gtk3.name}:${pkgs.marco}/share/gsettings-schemas/${pkgs.marco.name}:${pkgs.gsettings-desktop-schemas}/share/gsettings-schemas/${pkgs.gsettings-desktop-schemas.name}:${pkgs.mate-desktop}/share/gsettings-schemas/${pkgs.mate-desktop.name}";
+            } ''
+              mkdir -p $TMPDIR/t $TMPDIR/schemas $out
+              export HOME=$TMPDIR/t/home
+              cp ${./sona-tools/org.sona.desktop.gschema.xml} $TMPDIR/schemas/org.sona.desktop.gschema.xml
+              glib-compile-schemas $TMPDIR/schemas
+              export GSETTINGS_SCHEMA_DIR=$TMPDIR/schemas
+              dbus-run-session --config-file=${pkgs.dbus}/share/dbus-1/session.conf -- \
+                ${python}/bin/python3 ${./checks/windows-mode-test.py} ${./.} \
+                ${pkgs.xvfb}/bin/Xvfb ${pkgs.xdotool}/bin/xdotool ${pkgs.dbus}/bin/dbus-daemon \
+                ${pkgs.at-spi2-core} $TMPDIR/t ${pkgs.marco}/bin/marco $out/pictures
+            '';
           # Shift+F10 and the Applications key in the Main Menu (sona-menu),
           # typed on a hidden display with Sona's own keyboard map
           # (checks/menu-keys-test.py).

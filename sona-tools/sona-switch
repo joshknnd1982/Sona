@@ -26,6 +26,14 @@
                            (each of these says what it did, in the screen
                            reader's voice)
 
+And for the keys of Windows desktop mode (sona_keys.py, WINDOWS_KEYS):
+    sona-switch minimize-all   Super+M: shows the Desktop, and never brings
+                           the windows back, however often it is pressed
+    sona-switch bring-back     Super+Shift+M: brings them back
+    sona-switch taskbar next   Super+Tab: to the taskbar, and there to the
+                           next window; "previous", with Shift, to the one
+                           before. Enter goes to the window.
+
 Hold Alt and press Tab: a small window lists every window on this
 workspace, one line each (two windows of the same program are two lines,
 minimized ones too), the window used most recently first. The line that is
@@ -63,10 +71,10 @@ import socket
 import sys
 
 
-def socket_path():
+def socket_path(name="sona-switch"):
     folder = os.environ.get("XDG_RUNTIME_DIR") or f"/tmp/sona-switch-{os.getuid()}"
     display = os.environ.get("DISPLAY", ":0").replace("/", "_")
-    return os.path.join(folder, f"sona-switch{display}.sock")
+    return os.path.join(folder, f"{name}{display}.sock")
 
 
 def send(word):
@@ -99,6 +107,10 @@ def main():
         return show_desktop()
     if word == "minimize":
         return show_desktop(minimize=True)
+    if word in ("minimize-all", "bring-back"):
+        return show_desktop(want=word == "minimize-all")
+    if word == "taskbar":
+        return to_taskbar("previous" if args[1:] == ["previous"] else "next")
     if word in PLACES:
         return place_window(word)
     if word == "pointer":
@@ -107,8 +119,21 @@ def main():
     return 2
 
 
-def show_desktop(minimize=False):
-    """The window manager's "show desktop", on and off, through libwnck.
+def to_taskbar(way):
+    """Super+Tab in Windows desktop mode: the word goes to the taskbar
+    (sona_windows_mode.py), which the Desktop has. Without one (the mode
+    was switched off this moment), Sona's own switcher opens."""
+    try:
+        with socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM) as s:
+            s.sendto(way.encode(), socket_path("sona-taskbar"))
+        return 0
+    except OSError:
+        return 0 if send(way) else run_switcher(first=way)
+
+
+def show_desktop(minimize=False, want=None):
+    """The window manager's "show desktop", on and off, through libwnck
+    (want: only on, or only off).
     One key for it in the window manager's own settings is not enough:
     Sona has two (Super+D, Control+Alt+D). With minimize, the window that
     has the keyboard is minimized instead (Super+H; the window manager's
@@ -129,7 +154,7 @@ def show_desktop(minimize=False):
         if window is not None and window.get_window_type() != Wnck.WindowType.DESKTOP:
             window.minimize()
     else:
-        screen.toggle_showing_desktop(not screen.get_showing_desktop())
+        screen.toggle_showing_desktop(not screen.get_showing_desktop() if want is None else want)
     Gdk.flush()
     return 0
 
