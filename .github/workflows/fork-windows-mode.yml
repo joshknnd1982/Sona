@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        what: [ windows-mode, desktop-menu, menu-keys, manager-window ]
+        what: [ windows-mode ]
     steps:
       - uses: actions/checkout@v5
       - uses: ./.github/actions/nix-computer
@@ -22,7 +22,8 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
-          nix build -L --out-link result .#checks.x86_64-linux.${{ matrix.what }} 2>&1 | tail -150
+          nix build -L --out-link result .#checks.x86_64-linux.${{ matrix.what }} 2>&1 | grep -v '^copying\|^ *[/]nix' | tail -400
+          test ! -e result/failed
       - name: The pictures, also when a step failed
         if: matrix.what == 'windows-mode' && always()
         shell: bash

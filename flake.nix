@@ -3500,7 +3500,8 @@
               dbus-run-session --config-file=${pkgs.dbus}/share/dbus-1/session.conf -- \
                 ${python}/bin/python3 ${./checks/windows-mode-test.py} ${./.} \
                 ${pkgs.xvfb}/bin/Xvfb ${pkgs.xdotool}/bin/xdotool ${pkgs.dbus}/bin/dbus-daemon \
-                ${pkgs.at-spi2-core} $TMPDIR/t ${pkgs.marco}/bin/marco $out/pictures
+                ${pkgs.at-spi2-core} $TMPDIR/t ${pkgs.marco}/bin/marco $out/pictures || touch $out/failed
+              cp $TMPDIR/t/log $out/log || true
             '';
           # Shift+F10 and the Applications key in the Main Menu (sona-menu),
           # typed on a hidden display with Sona's own keyboard map
