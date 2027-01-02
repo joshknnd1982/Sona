@@ -303,7 +303,6 @@ def where(when, menu, times=4):
     for n in range(times):
         on_desktop()
         first = active()
-        m = mark()
         key("super+space" if n % 2 else "alt+F1")
         wait_active(menu, timeout=30)
         time.sleep(2)
