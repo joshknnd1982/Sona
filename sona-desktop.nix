@@ -34,9 +34,9 @@
 # desktop (with Thunar and Xed), and on MATE again from December 18. On
 # December 19 Chase brought this desktop back ("just felt like a better
 # project"), with Caja as its file manager until January 1, 2027, and MATE's
-# programs, which MATE brings anyway: MATE Terminal, and GNOME's calculator.
-# (Engrampa left for Sona Files, Pluma for Sona Text Editor, Eye of MATE for
-# Sona Picture Viewer, and Atril for Sona Document Reader.)
+# programs, which MATE brings anyway: GNOME's calculator. (Engrampa left for
+# Sona Files, Pluma for Sona Text Editor, Eye of MATE for Sona Picture Viewer,
+# Atril for Sona Document Reader, and MATE Terminal for Sona Terminal.)
 #
 # MATE stays installed, as a second choice: Sona Manager's Desktops page
 # (or ~/.config/sona/desktop saying "mate") starts MATE instead, from the
@@ -196,7 +196,6 @@ let
     poppler-utils
     ffmpeg-headless
     (tesseract.override { enableLanguages = [ "eng" ]; })
-    mate-terminal
     desktop-file-utils
     glib
     gtk3.out
@@ -258,10 +257,9 @@ let
   # keys go in ~/.config/sona/keys, written the same way; that file is
   # read too.
   keys = ''
-    # Control+Alt+T: a terminal (MATE Terminal; Terminator stays
-    # installed).
+    # Control+Alt+T: a terminal (Sona Terminal; Terminator stays installed).
     ctrl + alt + t
-        mate-terminal
+        sona-terminal
 
     # Control+Alt+N starts Linda, as it starts NVDA on Windows: if it was
     # closed it comes back, and if it is running it restarts. Orca, if it
