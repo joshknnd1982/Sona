@@ -1,0 +1,38 @@
+name: Windows desktop mode (my fork only)
+on:
+  push:
+    branches: [ test-windows-mode ]
+permissions:
+  contents: read
+concurrency:
+  group: "${{ github.ref }}-${{ github.workflow }}"
+  cancel-in-progress: true
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        what: [ windows-mode, desktop-menu, menu-keys, manager-window ]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/nix-computer
+      - name: The check
+        shell: bash
+        run: |
+          set -o pipefail
+          nix build -L --out-link result .#checks.x86_64-linux.${{ matrix.what }} 2>&1 | tail -150
+      - name: The pictures, also when a step failed
+        if: matrix.what == 'windows-mode' && always()
+        shell: bash
+        run: |
+          mkdir -p pictures
+          cp -r result/pictures/. pictures/ 2>/dev/null || true
+          ls pictures
+      - uses: actions/upload-artifact@v4
+        if: matrix.what == 'windows-mode' && always()
+        with:
+          name: pictures
+          path: pictures
+          if-no-files-found: ignore
