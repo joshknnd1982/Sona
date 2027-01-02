@@ -8,7 +8,7 @@
 # Things that only fit Chase (his account and password-free sudo) are in
 # configuration.nix, not here.
 
-{ config, lib, options, pkgs, linda, postroom, sona-bt-pair, sonobus, space-battles, sonaApps, ... }:
+{ config, lib, options, pkgs, linda, postroom, sona-bt-pair, sonobus, space-battles, sona-org-rules, sonaApps, ... }:
 
 let
   # Which services are on (Sona Manager's Services list, sona-tools.nix).
@@ -1496,6 +1496,7 @@ in
   # the others, home.nix puts the same text into their own rules files.
   environment.etc."sona/ai-rules.md".source = ./ai-rules/on-a-sona-computer.md;
   environment.etc."claude-code/CLAUDE.md".source = ./ai-rules/on-a-sona-computer.md;
+  environment.etc."sona/ai-skills".source = "${sona-org-rules}/skills";
   environment.etc."sona/sona-assist.txt".source = ./assist/README.txt;
 
   # Turns on flakes, the way this setup is organized.

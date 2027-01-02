@@ -126,6 +126,13 @@
     sona-linux-installer.url = "github:sona-linux/sona-linux-installer";
     sona-linux-installer.inputs.nixpkgs.follows = "nixpkgs";
 
+    # Organization-wide AI rules and public Sona development skills
+    # (github.com/sona-linux/.github): installed into /etc/sona/ai-skills
+    # and copied into each person's AI tool skill folders (home.nix)
+    # without overwriting any skill they wrote themselves.
+    sona-org-rules.url = "github:sona-linux/.github";
+    sona-org-rules.flake = false;
+
     # Home Manager looks after the settings in each person's home folder.
     # The release that goes with the NixOS release above. Home Manager's
     # main branch moves on to the next release and then warns that its
@@ -134,7 +141,7 @@
     home-manager.inputs.nixpkgs.follows = "nixpkgs";
   };
 
-  outputs = inputs@{ self, nixpkgs, linda, postroom, sona-bt-pair, sonobus, space-battles, sona-linux-installer, home-manager, ... }:
+  outputs = inputs@{ self, nixpkgs, linda, postroom, sona-bt-pair, sonobus, space-battles, sona-linux-installer, sona-org-rules, home-manager, ... }:
     let
       lib = nixpkgs.lib;
 
@@ -197,7 +204,7 @@
       sources = input: [ input.outPath ]
         ++ lib.concatMap sources (builtins.attrValues (input.inputs or { }));
       sonaSources = lib.unique ([ self.outPath ]
-        ++ lib.concatMap sources [ nixpkgs linda postroom sona-bt-pair sonobus space-battles sona-linux-installer home-manager ]
+        ++ lib.concatMap sources [ nixpkgs linda postroom sona-bt-pair sonobus space-battles sona-linux-installer sona-org-rules home-manager ]
         # Not the Retro TTS Pack's: it bundles engines that aren't free
         # software, so the disc doesn't carry it; a computer that adds Retro
         # voices fetches it itself.
@@ -223,7 +230,7 @@
       };
       # What Sona's files are handed besides the usual: where Linda and
       # Sona's own programs come from.
-      sonaArgs = { inherit linda postroom sona-bt-pair sonobus space-battles sonaApps; };
+      sonaArgs = { inherit linda postroom sona-bt-pair sonobus space-battles sona-org-rules sonaApps; };
       # The files a Sona computer is made of. (The test in a virtual machine
       # further down is made of the same ones.)
       sonaModules = { name ? "sona", dir, users ? [ ], modules ? [ ], homeModules ? { } }:
@@ -436,7 +443,7 @@
       nixosConfigurations.sona-iso = lib.nixosSystem {
         system = "x86_64-linux";
         specialArgs = {
-          inherit linda postroom sona-bt-pair sonobus space-battles sona-linux-installer sonaApps;
+          inherit linda postroom sona-bt-pair sonobus space-battles sona-linux-installer sona-org-rules sonaApps;
           sonaInputs = sonaSources;
           sonaSelf = self;
         };
@@ -470,7 +477,7 @@
       nixosConfigurations.sona-kids-iso = lib.nixosSystem {
         system = "x86_64-linux";
         specialArgs = {
-          inherit linda postroom sona-bt-pair sonobus space-battles sonaApps;
+          inherit linda postroom sona-bt-pair sonobus space-battles sona-org-rules sonaApps;
           sonaInputs = sonaSources;
           sonaSelf = self;
         };
