@@ -20,6 +20,20 @@ January 2, 2027
   the keyboard, a screen reader and the mouse. It is off until you switch it
   on. Switched off again, the Sona desktop is as it was, with your look, your
   sounds and your keys. README.txt has all the keys. By Josh Kennedy.
+- Sona Document Reader takes the place of Atril for reading PDF files on the
+  Sona desktop. Press Enter on a PDF to read it as plain text, page by page
+  or all at once (View menu). Control+Page Down and Control+Page Up (or
+  Alt+Right and Alt+Left) turn pages, Control+G goes to a page, Control+F
+  searches across every page, Control+S saves the document as plain text,
+  Control+Shift+O runs OCR on a scanned page, and it remembers the page you
+  were on. If you chose another PDF reader yourself, yours stays.
+- Sona Picture Viewer takes the place of Eye of MATE on the Sona desktop.
+  Press Enter on a picture to open it and hear its name, dimensions, and
+  position in the folder. Right and Left arrows step through pictures in the
+  same folder, Control+T looks for words in the picture (OCR) and opens them
+  in a readable window, Alt+Enter shows full details, and Control+R,
+  Control+L, and zoom keys rotate and resize. If you chose another picture
+  viewer yourself, yours stays.
 - Sona Text Editor takes the place of Pluma on the Sona desktop. Plain text
   files, notes, and scripts open in it when you press Enter. It announces
   saves, line and column numbers (Control+Shift+L), search matches

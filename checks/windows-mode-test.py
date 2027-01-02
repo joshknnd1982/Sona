@@ -402,6 +402,8 @@ wrong = [(at, name, got, want) for at, name, want in (
     ("log off", "Back", "documents"), ("internet", "End", "all"), ("run", "Home", "documents"),
     ("internet", "a", None)) for got in [sm.start_menu_move(COLUMNS, at, name)] if got != want]
 check(not wrong, "where each key goes in the Start menu", wrong)
+gone = [name for name in sm.FIRST_USED if name.startswith("sona-") and not os.path.exists(os.path.join(TOOLS, name))]
+check("sona-editor.desktop" in sm.FIRST_USED and not gone, "Sona's own programs in it are there", gone)
 
 BESIDE = (1000, 500)              # a place on the Desktop with no icon
 
