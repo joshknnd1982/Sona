@@ -140,7 +140,23 @@ What you get
   unless added: in Sona Manager's Get Software, under Speech and
   accessibility, or sona add dectalk-pc; its voices are in Speech Dispatcher at
   once, without logging out; to hear one, Sona Manager, Speech, Speech
-  Dispatcher engine; in a terminal: spd-say -o dtpc1-46-us hello), Klattara (a formant speech
+  Dispatcher engine; in a terminal: spd-say -o dtpc1-46-us hello),
+  Reborn voices (eleven speech synthesizers of the 1970s to 1990s, their
+  engines rebuilt in C: WinSpeech, ProVoice, CyberTalk, AcuVoice,
+  SmoothTalker, which is the voice of Dr. Sbaitso, SoftVoice, Keynote
+  GOLD in six languages, Infovox 230 in twelve, Prose 2000, MITalk and
+  Orpheus in 26 languages, each a voice of its own for Linda's Speech
+  Dispatcher choice, Orca and Fenrir; each engine's own settings have a
+  command, such as softvoice-settings, which lists them; Infovox 230 comes
+  in two versions, 2.2 of 2002 and 1.12 of 1998, and Infovox 230 synth
+  version in Sona Manager, Speech, chooses one, as does a voice with "synth
+  version" in its name, in the screen reader's own list of voices;
+  built on your computer; free of charge, but only partly free software;
+  not installed unless
+  added: in Sona Manager's Get Software, under Speech and accessibility,
+  or sona add reborn-voices; to hear one, Sona Manager, Speech, Speech Dispatcher
+  engine; in a terminal: mitalk-say hello),
+  Klattara (a formant speech
   synthesizer for American English with five voices, by RetroBunn and
   joshknnd1982, for Linda's Speech Dispatcher choice, Orca and Fenrir; not
   installed unless added: in Sona Manager's Get Software, under Speech and
@@ -1088,7 +1104,8 @@ The Sona Main Menu
 ------------------
 
 Tap the Super key (the Windows key) and let go, or press Super+Space. The
-Sona Main Menu opens. It is a plain menu, laid out like the Windows 2000
+Sona Main Menu opens. The Start button at the bottom left of the screen
+opens it too (see "The Sona desktop" below). It is a plain menu, laid out like the Windows 2000
 Start menu:
 
 - Programs: your programs, in groups such as Internet and Office, or as
@@ -1173,6 +1190,14 @@ Super key opens MATE's menu, and USB drives are said aloud. Your
 settings in each desktop are kept apart. The login screen's list of
 sessions has "Sona desktop" and "MATE" too.
 
+- The Start button is at the bottom left of the screen, in a bar that stays
+  in sight: windows that fill the screen end above it. A click or a finger
+  on it opens the Sona Main Menu. On the Desktop, Tab goes to it, Enter or
+  Space presses it, and Tab, Shift+Tab or Escape goes back to the list. To
+  have it or not: Sona Manager, Desktops, "Show the Start button at the
+  bottom of the screen" (in a terminal: sona-desktop start-button off, or
+  on). It counts at once. MATE, KDE and LinDeck Classic have menus of their
+  own instead.
 - The Desktop (Super+D) is one plain list of what is in your Desktop
   folder, with your home folder and the trash at the top. Enter opens
   the selected one. Delete moves it to the trash, F2 renames it, and a
@@ -4927,6 +4952,15 @@ then Enter.
 Good to know
 ------------
 
+- Every program is told at login to be readable, also when it starts
+  before the screen reader. Two settings do that: ACCESSIBILITY_ENABLED,
+  for web browsers and programs made like them (Discord, VSCodium), and
+  QT_LINUX_ACCESSIBILITY_ALWAYS_ON, for programs made with Qt. Of a
+  program that draws its own window and gives screen readers nothing,
+  Linda says only the title all the same. To go without the two, add
+  these lines to /etc/nixos/configuration.nix and update:
+    environment.sessionVariables.ACCESSIBILITY_ENABLED = null;
+    environment.sessionVariables.QT_LINUX_ACCESSIBILITY_ALWAYS_ON = null;
 - sudo asks for your password.
 - Zsh is the default terminal shell on Sona, with full tab completion
   (including the sona command, Nix commands, and standard tools),

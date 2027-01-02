@@ -22,6 +22,43 @@ January 2, 2027
 January 1, 2027
 ---------------
 
+- Reborn voices: eleven old speech synthesizers for Linda, Orca and Fenrir,
+  their engines rebuilt in C, so they need no Windows and no old files:
+  WinSpeech, ProVoice, CyberTalk, AcuVoice, SmoothTalker (the voice of Dr.
+  Sbaitso), SoftVoice, Keynote GOLD in six languages, Infovox 230 in twelve,
+  Prose 2000, MITalk and Orpheus in 26. Each engine's own settings have a
+  command: softvoice-settings, for example, lists SoftVoice's, and
+  softvoice-settings Octave 1 changes one, heard in the next words spoken.
+  Infovox 230 comes in two versions, 2.2 of 2002 and 1.12 of 1998, which
+  pronounce words differently. Choose one in Sona Manager, Speech, Infovox
+  230 synth version, or in your screen reader, by a voice with "synth
+  version" in its name.
+  They are not installed unless you choose them:
+  Sona Manager, Get Software, Speech and accessibility, Reborn voices,
+  Install, or in a terminal: sona add reborn-voices. Your computer builds
+  them, which takes some minutes. Then choose one in Sona Manager, Speech, Speech
+  Dispatcher engine. Your voice stays as it is until you do. To remove
+  them: Sona Manager, Installed Programs, or sona remove reborn-voices.
+- The Sona desktop has a Start button, at the bottom left of the screen, as
+  on Windows. A click or a finger on it opens the Main Menu, so someone who
+  looks at your screen finds it too. On the Desktop, Tab goes to it, and
+  Enter or Space opens the menu. Tab again or Escape goes back. The Windows
+  key opens the menu as before. The button's bar is always in sight, so
+  windows that fill the screen are a little less tall. If you don't want
+  it: Sona Manager, Desktops, "Show the Start button at the bottom of the
+  screen".
+- Programs that started before Linda can be read too. Browsers such as
+  Chromium and Brave, programs such as Discord and VSCodium, and older
+  ones made with Qt 5 ask only once, as they start, whether a screen
+  reader wants to read them. One that started at login before Linda was
+  ready, or while she was off, stayed silent until you closed it and
+  opened it again. Now they are told at login to be readable, also
+  programs you add yourself. It works from your next log in. Of a
+  program that gives screen readers nothing at all, Linda still says only
+  the title. To go without it, see "Good to know" in the manual.
+- Fenrir Voice says what it only showed before: that it looks for voices,
+  and that a synthesizer does not say which voices it has. This comes by
+  itself if you have added Fenrir Voice. Nothing else changes.
 - ARSS reads RSS and Atom feeds, plays podcasts and lists Czech TV and
   radio programmes, including Nova Sport 3 to 6 and Oneplay Sport 1 to 4.
   With two or more feeds or podcasts, open All to read articles or

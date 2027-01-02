@@ -8,6 +8,7 @@ list behind every window.
     sona-desktop open WHAT  for the keys: open the email program (email),
                           the web browser (web) chosen in Sona Manager's
                           Default Programs, or your home folder (home)
+    sona-desktop start-button on (or off)  show the Start button, or not
     sona-desktop drives   in MATE (when it is chosen instead of the Sona
                           desktop): only says when a USB stick or drive is
                           ready or removed, as MATE only plays a sound
@@ -31,6 +32,13 @@ Keys in the list:
     a letter        jump to the next name that starts with it
 The first two lines are always your home folder and the trash. After them
 come the USB sticks and drives that are plugged in.
+
+The Start button is in a bar along the bottom of the screen, and windows
+that fill the screen end above it. A click or a finger on it opens the Sona
+Main Menu, as the Windows key does. Tab goes to it from the list, Enter or
+Space presses it, and Tab or Escape goes back to the list. To have none:
+Sona Manager, Desktops, Show the Start button. (MATE has a menu of its own
+on its panel, so there is no Start button there.)
 
 The Desktop also looks after those drives: a
 USB stick or drive is made ready to use when it is plugged in (and at log
@@ -336,6 +344,19 @@ def load_sort():
 def folders_first():
     """Folders before files, whatever the order: unless it was switched off."""
     return load_settings().get("folders_first") is not False
+
+
+def start_button_wanted():
+    """Whether the Start button is shown: unless it was switched off."""
+    return load_settings().get("start_button") is not False
+
+
+def set_start_button(want):
+    """sona-desktop start-button on, or off. The Desktop that runs sees it at once."""
+    save_setting("start_button", want)
+    print("The Start button is shown." if want else
+          "The Start button is gone. The Windows key still opens the Main Menu.")
+    return 0
 
 
 def start_folder():
@@ -1726,7 +1747,81 @@ class FileList(Gtk.Window):
         return True
 
 
+class StartBar(Gtk.Window):
+    """The bar along the bottom of the screen with the Start button, for whoever looks
+    for it there: it opens the Main Menu with the mouse, a finger or the keyboard."""
+
+    def __init__(self, desktop):
+        super().__init__(title="Start bar")
+        self.desktop = desktop
+        # The kind of window that stays in front and is not in the Alt+Tab list. The
+        # window manager gives it the keyboard only when it is asked to (take_keyboard).
+        self.set_type_hint(Gdk.WindowTypeHint.DOCK)
+        self.set_decorated(False)
+        self.set_resizable(False)
+        self.set_skip_taskbar_hint(True)
+        self.set_skip_pager_hint(True)
+        self.stick()
+        self.button = Gtk.Button(label="Start", always_show_image=True, margin=2)
+        self.button.set_image(Gtk.Image.new_from_icon_name("start-here", Gtk.IconSize.LARGE_TOOLBAR))
+        # Large enough for a finger. What the mouse shows is what a screen reader says too.
+        self.button.set_size_request(96, 36)
+        self.button.set_tooltip_text("Opens the Sona Main Menu, as the Windows key does")
+        self.button.connect("clicked", lambda *_: desktop.main_menu())
+        box = Gtk.Box()
+        box.pack_start(self.button, False, False, 0)
+        self.add(box)
+        self.connect("key-press-event", self.key)
+        self.connect("delete-event", lambda *_: True)
+        box.show_all()
+
+    def key(self, _bar, event):
+        held = event.state & (Gdk.ModifierType.CONTROL_MASK | Gdk.ModifierType.MOD1_MASK
+                              | Gdk.ModifierType.SUPER_MASK)
+        if not held and event.keyval in (Gdk.KEY_Tab, Gdk.KEY_ISO_Left_Tab, Gdk.KEY_Escape):
+            self.desktop.present_with_time(server_time())
+            self.desktop.view.grab_focus()
+            return True
+        return False
+
+    def take_keyboard(self):
+        self.button.grab_focus()
+        self.present_with_time(server_time())
+
+    def fit(self, area):
+        """Along the bottom of area; says how high the bar is."""
+        self.set_size_request(area.width, -1)
+        height = self.get_preferred_height()[1]
+        self.move(area.x, area.y + area.height - height)
+        self.keep_room(area, height)
+        return height
+
+    def keep_room(self, area, height):
+        """Tell the window manager that this strip is taken, so that no window covers the
+        button. Without python-xlib the bar is only in front of them."""
+        try:
+            gi.require_version("GdkX11", "3.0")
+            from gi.repository import GdkX11  # noqa: F401  (get_xid)
+            from Xlib import Xatom
+            from Xlib.display import Display
+            self.realize()
+            scale = self.get_scale_factor()
+            # Counted from the bottom of all screens together, not of this one.
+            bottom = (Gdk.Screen.get_default().get_height() - area.y - area.height + height) * scale
+            room = [0, 0, 0, bottom, 0, 0, 0, 0, 0, 0, area.x * scale, (area.x + area.width) * scale - 1]
+            display = Display()
+            window = display.create_resource_object("window", self.get_window().get_xid())
+            window.change_property(display.intern_atom("_NET_WM_STRUT"), Xatom.CARDINAL, 32, room[:4])
+            window.change_property(display.intern_atom("_NET_WM_STRUT_PARTIAL"), Xatom.CARDINAL, 32, room)
+            display.sync()
+            display.close()
+        except Exception as e:  # noqa: BLE001  (Xlib has many kinds; the Desktop must go on)
+            print(f"sona-desktop: no room kept for the Start button: {e}", file=sys.stderr)
+
+
 class Desktop(FileList):
+    bar = None                # the Start button's
+
     def __init__(self):
         super().__init__(title="Desktop")
         # The kind of window that stays behind all others, fills the
@@ -1736,7 +1831,14 @@ class Desktop(FileList):
         self.set_skip_taskbar_hint(True)
         self.set_skip_pager_hint(True)
         self.stick()
-        self.fit()
+        self.show_bar()
+        # Switched on or off in Sona Manager: it counts at once.
+        os.makedirs(os.path.dirname(SETTINGS), exist_ok=True)
+        try:
+            self.choices = Gio.File.new_for_path(SETTINGS).monitor_file(Gio.FileMonitorFlags.WATCH_MOVES, None)
+            self.choices.connect("changed", lambda *_: self.show_bar())
+        except GLib.Error:
+            pass
         screen = Gdk.Screen.get_default()
         screen.connect("size-changed", lambda *_: self.fit())
         screen.connect("monitors-changed", lambda *_: self.fit())
@@ -1766,6 +1868,28 @@ class Desktop(FileList):
                 self.make_ready(volume)
         self.fill()
 
+    def show_bar(self):
+        """The Start button's bar, unless it was switched off, or MATE's panel is there."""
+        want = start_button_wanted() and "MATE" not in os.environ.get("XDG_CURRENT_DESKTOP", "")
+        if want and self.bar is None:
+            self.bar = StartBar(self)
+            self.fit()
+            self.bar.show()
+        elif not want and self.bar is not None:
+            self.bar.destroy()
+            self.bar = None
+            self.fit()
+        elif not self.get_realized():
+            self.fit()
+
+    def key(self, view, event):
+        held = event.state & (Gdk.ModifierType.CONTROL_MASK | Gdk.ModifierType.MOD1_MASK
+                              | Gdk.ModifierType.SUPER_MASK)
+        if self.bar is not None and not held and event.keyval in (Gdk.KEY_Tab, Gdk.KEY_ISO_Left_Tab):
+            self.bar.take_keyboard()
+            return True
+        return super().key(view, event)
+
     def fit(self):
         display = Gdk.Display.get_default()
         monitor = display.get_primary_monitor() or display.get_monitor(0)
@@ -1775,7 +1899,7 @@ class Desktop(FileList):
         area = monitor.get_workarea() if "MATE" in os.environ.get("XDG_CURRENT_DESKTOP", "") else \
             monitor.get_geometry()
         self.move(area.x, area.y)
-        self.resize(area.width, area.height)
+        self.resize(area.width, area.height - (self.bar.fit(area) if self.bar is not None else 0))
 
     def top_rows(self):
         return [("Home folder", HOME), ("Trash", TRASH), *self.drive_rows()]
@@ -3217,6 +3341,8 @@ def watch_drives():
 def main():
     if sys.argv[1:2] == ["drives"]:
         return watch_drives()
+    if sys.argv[1:2] == ["start-button"] and sys.argv[2:] in (["on"], ["off"]):
+        return set_start_button(sys.argv[2] == "on")
     if sys.argv[1:2] == ["run"]:
         return run_window()
     if sys.argv[1:2] == ["open"] and len(sys.argv) == 3 and \
