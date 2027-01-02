@@ -1,7 +1,8 @@
 """sona_package_sources.py: programs from the package sources of Debian and
 Ubuntu, and of some makers who keep one for their own programs (what
-"apt-get" installs from there). Debian and Ubuntu Programs in Sona Manager
-and "sona package search" use it; it is loaded from share/sona beside Sona
+"apt-get" installs from there), and from the AUR of Arch Linux
+(sona_package_aur.py). Debian, Ubuntu and Arch Programs in Sona Manager and
+"sona package search" use it; it is loaded from share/sona beside Sona
 Manager.
 
 It is apt itself that works with them, in a folder of its own for each source
@@ -30,8 +31,8 @@ import time
 
 HERE = os.path.dirname(os.path.realpath(__file__))
 PARTS = os.path.join(HERE, "package-files")
-# sona_package_files.py, which Sona Manager puts here.
-files = None
+# sona_package_files.py and sona_package_aur.py, which Sona Manager puts here.
+files = recipes = None
 
 AN_AGE = 24 * 3600      # a list is read again after a day
 MOST = 150              # packages for one program
@@ -215,7 +216,8 @@ def listed(ident, fresh=False):
     with _reading:
         mine = _lists.setdefault(ident, {"lock": threading.Lock()})
     with mine["lock"]:
-        file, what = work_folder(ident, "list.json"), [s["address"], s["suites"], s["parts"], 2]
+        aur = s.get("kind") == "aur"
+        file, what = work_folder(ident, "list.json"), [s["address"], s.get("suites"), s.get("parts"), 2]
         try:
             age = time.time() - os.stat(file).st_mtime
         except OSError:
@@ -231,8 +233,11 @@ def listed(ident, fresh=False):
             mine["tried"] = time.time()
             try:
                 with _only_one(s):
-                    _apt(s, "apt-get", "update")
-                    rows, gives = _read_list(_apt(s, "apt-cache", "dumpavail"))
+                    if aur:
+                        rows, gives = recipes.read_list(s, work_folder(ident))
+                    else:
+                        _apt(s, "apt-get", "update")
+                        rows, gives = _read_list(_apt(s, "apt-cache", "dumpavail"))
                 if not rows:
                     raise files.PackageError(f"The list of {s['name']} is empty.")
                 mine["rows"], mine["gives"] = rows, gives
@@ -279,11 +284,13 @@ def search(words, log=lambda line: None, most=200):
     found = []
     whole = "-".join(words)
     for order, (ident, rows) in enumerate(good.items()):
-        for name, (version, about, size, program) in rows.items():
+        for name, (version, about, size, program, *more) in rows.items():
             if name != whole and (not program or not all(w in name or w in about.lower() for w in words)):
                 continue
             rank = 0 if name == whole else 1 if name.startswith(whole) else 2 if all(w in name for w in words) else 3
-            found.append(((rank, name, order), {
+            # The AUR has much that is alike: what most people voted for first,
+            # and after what Debian or a maker gives out.
+            found.append(((rank, *((1, -more[0]) if more else (0, 0)), name, order), {
                 "id": f"{ident}/{name}", "name": name, "version": version, "about": about, "bytes": size,
                 "source": ident}))
     found.sort(key=lambda item: item[0])
@@ -298,7 +305,7 @@ def row_of(ident):
     rows = listed(where)
     if name not in rows:
         raise files.PackageError(f"{source(where)['name']} has no package called {name}.")
-    version, about, size, _ = rows[name]
+    version, about, size = rows[name][:3]
     return {"id": ident, "name": name, "version": version, "about": about, "bytes": size, "source": where}
 
 
@@ -309,7 +316,11 @@ def _short(version):
 def line(row, have=()):
     """How the list says a program."""
     return (f"{row['name']}{', installed' if mine(row, have) else ''}: {row['about'] or 'no description'}. "
-            f"Version {_short(row['version'])}, from {source(row['source'])['name']}")
+            f"Version {_short(row['version'])}, from {_from(source(row['source']))}")
+
+
+def _from(s):
+    return "the AUR" if s.get("kind") == "aur" else s["name"]
 
 
 def mine(row, have):
@@ -337,6 +348,14 @@ def about(row, have=None):
         said = [f"Install {row['name']} {_short(row['version'])} for your account?"]
     if row["about"]:
         said.append(row["about"].rstrip(".") + ".")
+    if s.get("kind") == "aur":
+        votes = listed(s["id"])[row["name"]][4]
+        said.append(f"It comes from the AUR, where {votes or 'no'} {'person' if votes == 1 else 'people'} voted for it. "
+                    "It is made on this computer, which can take a minute or an hour, and what it needs for that is "
+                    "downloaded.")
+        return (f"{' '.join(said)}\n\nThe AUR has recipes that anybody can write, and nobody at Arch Linux or Sona has "
+                "checked this one. A recipe and its program can do harm, so take only what you trust. Read the recipe "
+                "first if you can: the button for that is on the page. Not every such program works on Sona.")
     said.append(f"It comes from {s['name']}, and is {files.size_words(row['bytes'])}. What it needs besides is "
                 "downloaded too: the first time that can be a few hundred megabytes.")
     made = "Its maker made it for Debian and Ubuntu" if s.get("with") else f"{s['name']} made it for its own Linux"
@@ -429,6 +448,13 @@ def get(ident, log=lambda line: None):
     s = source(row["source"])
     folder, made = os.path.realpath(tempfile.mkdtemp(prefix="inside-", dir=files._work())), None
     try:
+        if s.get("kind") == "aur":
+            package = files.look(recipes.get(s, row["name"], listed(s["id"]), folder, log))
+            # The version that the list has, also when the recipe found out another.
+            package.version = row["version"]
+            package.more.update(origin=ident, scratch=folder)
+            made = files.make(package, log)
+            return made
         log(f"Progress: Downloading {row['name']}, {files.size_words(row['bytes'])}.")
         _download(s, [row["name"]], folder, log)
         tried = {row["name"]}
@@ -445,6 +471,15 @@ def get(ident, log=lambda line: None):
         if made:
             files._wipe(made.folder)
         raise
+
+
+def recipe(ident):
+    """The recipe of a program of the AUR, to read."""
+    row = row_of(ident)
+    s = source(row["source"])
+    if s.get("kind") != "aur":
+        raise files.PackageError(f"{row['name']} has no recipe to read: it comes ready-made from {s['name']}.")
+    return recipes.words(s, row, listed(s["id"])[row["name"]][5])
 
 
 def _more(package, made):
@@ -558,8 +593,9 @@ def update(log=lambda line: None):
 
 # ---------- in a terminal ----------
 
-HELP = """sona package search WORDS    find programs of Debian, Ubuntu and some makers
+HELP = """sona package search WORDS    find programs of Debian, Ubuntu, some makers and the AUR
 sona package get NAME        install one of them (or SOURCE/NAME)
+sona package recipe NAME     read the recipe of a program of the AUR
 sona package update          newer versions of those you have
 sona package sources         which sources there are, and which are on
 sona package sources on ID   have one on (or off)"""
@@ -598,6 +634,9 @@ def cli(cmd, args, yes):
                 print("Nothing was installed.")
                 return 1
             print(files.add(made, _tell))
+        return 0
+    if cmd == "recipe" and len(args) == 1:
+        print(recipe(args[0] if "/" in args[0] else "aur/" + args[0]))
         return 0
     if cmd in ("update", "upgrade"):
         print(update(_tell))

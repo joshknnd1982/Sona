@@ -242,10 +242,10 @@ MANAGER_TOPICS = [
      "package files install a file downloaded package deb debian ubuntu rpm fedora red hat "
      "opensuse arch pacman appimage snap flatpak nix closure void slackware tar.gz convert "
      "install from a file downloads website"),
-    ("sources", "Debian and Ubuntu Programs",
+    ("sources", "Debian, Ubuntu and Arch Programs",
      "debian ubuntu apt apt-get package sources repository repositories repos ppa deb mint synaptic "
      "chrome google chrome edge microsoft edge visual studio code firefox mozilla brave signal element "
-     "sublime text update chrome"),
+     "sublime text update chrome aur arch user repository pkgbuild recipe makepkg yay paru"),
     ("defaults", "Default Programs",
      "default apps default browser default email file associations open with"),
     ("games", "Audio Games",
@@ -3841,13 +3841,17 @@ def package_files_module():
                 module = importlib.util.module_from_spec(spec)
                 loader.exec_module(module)
                 module.manager = OwnParts()
-                # Programs from the package sources of Debian, Ubuntu and others.
-                loader = importlib.machinery.SourceFileLoader(
-                    "sona_package_sources", os.path.join(os.path.dirname(path), "sona_package_sources.py"))
-                spec = importlib.util.spec_from_loader("sona_package_sources", loader)
-                module.sources = importlib.util.module_from_spec(spec)
-                loader.exec_module(module.sources)
-                module.sources.files = module
+                # Programs from the package sources of Debian, Ubuntu and
+                # others, and recipes from the AUR of Arch Linux.
+                for name, file in (("sources", "sona_package_sources"), ("recipes", "sona_package_aur")):
+                    loader = importlib.machinery.SourceFileLoader(
+                        file, os.path.join(os.path.dirname(path), file + ".py"))
+                    spec = importlib.util.spec_from_loader(file, loader)
+                    part = importlib.util.module_from_spec(spec)
+                    loader.exec_module(part)
+                    part.files = module
+                    setattr(module, name, part)
+                module.sources.recipes = module.recipes
                 PACKAGE_FILES = module
                 break
         else:
@@ -22374,7 +22378,7 @@ def run_gui(update=False, tab=None, fix=None, files=None):
             if got:
                 self.show_text(got[1]["title"], package_files_module().details(*got))
 
-        # ----- Debian and Ubuntu Programs -----
+        # ----- Debian, Ubuntu and Arch Programs -----
         # Programs from the package sources of Debian, Ubuntu and some makers
         # (sona_package_sources.py): found with a search, and installed as
         # package files are.
@@ -22385,8 +22389,9 @@ def run_gui(update=False, tab=None, fix=None, files=None):
                       "Linux, such as Google Chrome. Type a name or a word, and press Enter. Sona "
                       "Manager downloads the program and makes a package for Sona of it, for "
                       "your account only. Not every program works, and the Sona team hasn't "
-                      "checked them. If Get Software has the same program, take that one.")
-            self.source_entry = self.search_box(page, "Search:", "Search Debian and Ubuntu programs",
+                      "checked them. If Get Software has the same program, take that one. "
+                      "Choose package sources has more of them, such as the AUR of Arch Linux.")
+            self.source_entry = self.search_box(page, "Search:", "Search Debian, Ubuntu and Arch programs",
                                                 lambda w: self.source_search())
             page.search_widget = self.source_entry
             self.source_rows, self.source_turn = {}, 0
@@ -22400,11 +22405,12 @@ def run_gui(update=False, tab=None, fix=None, files=None):
                 ("Install the selected program", self.source_install),
                 ("Open the selected program", self.source_open),
                 ("Remove the selected program", self.source_remove),
+                ("Read its recipe (AUR)", self.source_recipe),
                 ("Update programs from here", self.source_update),
                 ("Choose package sources...", self.source_choose),
                 ("Read the lists again", self.source_read),
             ])
-            self.add_tab(page, "Debian and Ubuntu Programs", [self.source_entry, self.source_list] + btns, "sources")
+            self.add_tab(page, "Debian, Ubuntu and Arch Programs", [self.source_entry, self.source_list] + btns, "sources")
 
         def source_search(self, quiet=False):
             words = self.source_entry.get_text().strip()
@@ -22483,6 +22489,19 @@ def run_gui(update=False, tab=None, fix=None, files=None):
             name = self.source_mine()
             if name:
                 self.package_remove(name, self.source_after)
+
+        def source_recipe(self):
+            row = self.source_picked()
+            if not row:
+                return
+
+            def got(result, error):
+                if error:
+                    self.tell(str(result), True)
+                else:
+                    self.show_text(f"The recipe of {row['name']}", result)
+            self.work(f"Getting the recipe of {row['name']}.",
+                      lambda log: package_files_module().sources.recipe(row["id"]), got)
 
         def source_update(self):
             self.work("Looking for newer versions of the programs from package sources.",

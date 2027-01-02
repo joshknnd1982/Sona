@@ -18,7 +18,7 @@ it is in the list and in Installed Programs; one that lacks a library is asked
 about first, and No leaves nothing; a file that can't be installed says why;
 an AppImage can be run without installing it; Delete asks and removes;
 every button has its name; and a .nix file with settings in it goes to the
-text editor without a window. In Debian and Ubuntu Programs (the lists and the
+text editor without a window. In Debian, Ubuntu and Arch Programs (the lists and the
 download are stand-ins): a search goes to the first program found, Enter
 installs it, the list then says so, Delete removes it, and the sources can be
 chosen.
@@ -82,7 +82,9 @@ if sys.argv[1] == "--window":
     # The page with the package sources: one program, which is a file here.
     F.sources.listed = lambda ident, fresh=False: {
         "space-game": ["1.0", "A made-up game", 1000, 1],
-        "space-game-data": ["1.0", "A made-up game (sounds)", 1000, 0]} if ident == "debian" else {}
+        "space-game-data": ["1.0", "A made-up game (sounds)", 1000, 0]} if ident == "debian" else {
+        "space-recipe": ["2.0", "A made-up recipe", 0, 1, 7, "space-recipe"]} if ident == "aur" else {}
+    F.recipes.words = lambda s, row, base: f"pkgname={base}"
     F.sources._download = lambda s, names, folder, log: [
         F.shutil.copy(os.path.join(WORK, "files", n + ".deb"), os.path.join(folder, n + "_1.0_all.deb")) for n in names]
     real = subprocess.Popen
@@ -114,6 +116,10 @@ if sys.argv[1] == "--window":
                 win.connect("set-focus", dialog_focus)
                 if win.get_focus() is not None:
                     dialog_focus(win, win.get_focus())
+            elif type(win) is Gtk.Dialog and win not in watched and win.get_visible() and win.get_focus() is not None:
+                watched.add(win)
+                print("window:", win.get_title(), flush=True)
+                dialog_focus(win, win.get_focus())
         return True
     GLib.timeout_add(150, scan)
     sys.exit(m.cli(["gui", "--tab", "sources"] if FILES == ["sources"] else ["gui", "--package", *FILES]))
@@ -312,15 +318,15 @@ try:
     window = open_window(settings)
     check("a .nix file with settings goes to the text editor, without a window",
           window.wait(60) == 0 and f"editor: {settings}" in lines()[n:] and not after(n, "focus:", 0), lines()[n:])
-    # Debian and Ubuntu Programs.
+    # Debian, Ubuntu and Arch Programs.
     subprocess.run(["rm", "-rf", os.path.join(WORK, "store")], check=True)
     n = len(lines())
     window = open_window("sources")
-    check("the page opens on its name", bool(after(n, "| Debian and Ubuntu Programs | page:", 60)), lines()[n:])
+    check("the page opens on its name", bool(after(n, "| Debian, Ubuntu and Arch Programs | page:", 60)), lines()[n:])
     time.sleep(1)
     n = len(lines())
     key("Tab")
-    check("Tab goes to its search box", bool(after(n, "| Search Debian and Ubuntu programs | page: sources")), lines()[n:])
+    check("Tab goes to its search box", bool(after(n, "| Search Debian, Ubuntu and Arch programs | page: sources")), lines()[n:])
     n = len(lines())
     key("s", "p", "a", "c", "e", "Return")
     check("a search says how many there are, and goes to the first",
@@ -339,12 +345,12 @@ try:
     check("then the list says that it is installed", bool(after(n, "| space-game, installed: A made-up game.")),
           lines()[n:])
     seen = []
-    for _ in range(6):
+    for _ in range(7):
         key("Tab")
         seen.append(last_focus().split("|")[1].strip())
     check("every button has its name", seen == [
         "Install the selected program", "Open the selected program", "Remove the selected program",
-        "Update programs from here", "Choose package sources...", "Read the lists again"], seen)
+        "Read its recipe (AUR)", "Update programs from here", "Choose package sources...", "Read the lists again"], seen)
     key("shift+Tab")
     n = len(lines())
     key("Return")
@@ -364,7 +370,7 @@ try:
     with open(os.path.join(HOME, ".config", "sona", "package-sources.json"), "w") as f:
         f.write("{}")
     window = open_window("sources")
-    after(n, "| Debian and Ubuntu Programs | page:", 60)
+    after(n, "| Debian, Ubuntu and Arch Programs | page:", 60)
     time.sleep(1)
     key("Tab")
     key("s", "p", "a", "c", "e", "Return")
@@ -379,8 +385,38 @@ try:
     check("then the list says so too", bool(after(n, "| space-game: A made-up game.")), lines()[n:])
     n = len(lines())
     key("ctrl+f")
-    check("Control+F goes to this page's search box", bool(after(n, "| Search Debian and Ubuntu programs | page: sources")),
+    check("Control+F goes to this page's search box", bool(after(n, "| Search Debian, Ubuntu and Arch programs | page: sources")),
           lines()[n:])
+    window.terminate()
+    window.wait(10)
+
+    # The AUR, once it is switched on: a recipe can be read before it is used.
+    n = len(lines())
+    with open(os.path.join(HOME, ".config", "sona", "package-sources.json"), "w") as f:
+        f.write('{"aur": true}')
+    window = open_window("sources")
+    after(n, "| Debian, Ubuntu and Arch Programs | page:", 60)
+    time.sleep(1)
+    key("Tab")
+    n = len(lines())
+    key("s", "p", "a", "c", "e", "Return")
+    check("programs of the AUR come after the others", bool(after(n, "| space-game: A made-up game.")), lines()[n:])
+    n = len(lines())
+    key("Down")
+    check("and say where they are from", bool(after(n, "| space-recipe: A made-up recipe. Version 2.0, from the AUR |")), lines()[n:])
+    check("there is a button for the recipe", tab_to("Read its recipe (AUR)"), last_focus())
+    n = len(lines())
+    key("Return")
+    check("which opens it in a window, with the keyboard in the text",
+          bool(after(n, "window: The recipe of space-recipe")) and bool(after(n, "text | The recipe of space-recipe | dialog")),
+          lines()[n:])
+    key("Escape")
+    n = len(lines())
+    check("back in the list", tab_to("space-recipe"), last_focus())
+    key("Return")
+    got = after(n, "dialog: Install space-recipe 2.0 for your account? A made-up recipe. It comes from the AUR, where 7 people voted for it.") or ""
+    check("Enter warns that nobody has checked it", "nobody at Arch Linux or Sona has checked this one" in got, lines()[n:])
+    key("Escape")
     check("nothing went wrong on the way", not any("Traceback" in line for line in lines()),
           [line for line in lines() if "Error" in line][:5])
 finally:

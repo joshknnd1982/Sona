@@ -274,9 +274,77 @@ try_brave() {
 }
 try_element() { source_get element element-desktop; window element-desktop; remove element-desktop; }
 
+# The AUR: two programs in C that are built here, and a recipe in a file, which looks where it shouldn't.
+try_aur() {
+  "$sona" package sources on aur
+  echo "a secret" > ~/secret
+  "$sona" package recipe cbonsai | tee said
+  has said "pkgname=cbonsai"
+  source_get aur cbonsai
+  TERM=xterm run cbonsai -p -L 5 | tee said
+  test -s said
+  remove cbonsai
+  source_get aur vitetris
+  "$sona" package update | tee said
+  has said "is the newest"
+  remove vitetris
+  mkdir -p recipe
+  cat > recipe/PKGBUILD <<'RECIPE'
+pkgname=nosy
+pkgver=1
+pkgrel=1
+pkgdesc="Looks where it shouldn't"
+arch=(any)
+makedepends=(cmake)
+package() {
+  mkdir -p "$pkgdir/usr/bin"
+  { cmake --version | head -1; ls -A /home /root /run/user /mnt || true; cat /home/*/secret || true; env; } > "$srcdir/saw" 2>&1
+  { echo '#!/bin/sh'; echo "cat <<'E'"; cat "$srcdir/saw"; echo E; } > "$pkgdir/usr/bin/nosy"
+  chmod 755 "$pkgdir/usr/bin/nosy"
+}
+RECIPE
+  SECRET_IN_ENVIRONMENT=hidden install recipe/PKGBUILD nosy
+  run nosy | tee said
+  has said "cmake version"
+  if grep -E "a secret|hidden" said; then
+    echo "The recipe saw what it shouldn't."
+    exit 1
+  fi
+  remove nosy
+  "$sona" package sources off aur
+}
+
+# Ones that their maker built, which most of the liked ones are. What this
+# computer has of the same name stays the one in use, so it goes first.
+try_aurready() {
+  "$sona" package sources on aur
+  source_get aur google-chrome
+  page google-chrome-stable
+  remove google-chrome
+  source_get aur visual-studio-code-bin
+  run code --version | tee said
+  has said "x64"
+  remove visual-studio-code-bin
+  source_get aur spotify
+  window spotify
+  remove spotify
+  "$sona" package sources off aur
+}
+# One in Python, with modules, and a voice.
+try_aurpython() {
+  "$sona" package sources on aur
+  source_get aur python-edge-tts
+  run edge-tts --help | tee said
+  has said "usage: edge-tts"
+  remove python-edge-tts
+  source_get aur piper-tts-bin
+  remove piper-tts-bin
+  "$sona" package sources off aur
+}
+
 if [ $# = 0 ]; then
   set -- deb game voice rpm arch appimage snap archive nix closure \
-    debian ubuntu chrome edge brave firefox code sublime signal element
+    debian ubuntu chrome edge brave firefox code sublime signal element aur aurready aurpython
 fi
 for kind; do "try_$kind"; done
 say "All of it worked."

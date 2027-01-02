@@ -39,5 +39,8 @@
   { "id": "sublime", "name": "Sublime Text", "on": true, "with": "debian",
     "about": "The text editor Sublime Text, and Sublime Merge, from their maker.",
     "address": "https://download.sublimetext.com", "suites": ["apt/stable/"],
-    "parts": [], "key": "sublime.asc" }
+    "parts": [], "key": "sublime.asc" },
+  { "id": "aur", "name": "AUR", "on": false, "kind": "aur",
+    "about": "recipes that users of Arch Linux write, for a hundred thousand programs. Nobody checks them.",
+    "address": "https://aur.archlinux.org" }
 ]

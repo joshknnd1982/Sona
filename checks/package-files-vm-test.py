@@ -1,7 +1,7 @@
 # checks/package-files-vm-test.py: package files in a whole Sona nobody sees,
 # with Linda reading and only the keyboard: Enter on a .deb in Sona Files, the
 # question, Enter to install it, yes to open it, its window, and Delete in
-# Package Files. Then a program found and installed in Debian and Ubuntu Programs,
+# Package Files. Then a program found and installed in Debian, Ubuntu and Arch Programs,
 # and Debian's own speech engine, as a voice of the system that is measured.
 # flake.nix says what the machine is made of.
 #
@@ -155,10 +155,10 @@ else:
     with part("A program of Debian is found in Sona Manager, installed and removed"):
         m = mark()
         machine.execute(person("sona gui --tab sources") + " >/dev/null 2>&1 &")
-        said(m, "Debian and Ubuntu Programs")
+        said(m, "Debian, Ubuntu and Arch Programs")
         m = mark()
         key("Tab")
-        said(m, "Search Debian and Ubuntu programs")
+        said(m, "Search Debian, Ubuntu and Arch programs")
         key("c", "o", "w", "s", "a", "y", "Return")
         said(m, "Searching.", "cowsay: ", "from Debian", timeout=240)
         m = mark()

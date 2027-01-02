@@ -86,7 +86,7 @@ let
       # other Linuxes.
       gappsWrapperArgs+=(--suffix PATH : "${lib.makeBinPath (with pkgs; [
         libarchive squashfsTools zstd xz gzip bzip2 ])}")
-      # Debian and Ubuntu Programs (sona_package_sources.py): apt, which
+      # Debian, Ubuntu and Arch Programs (sona_package_sources.py): apt, which
       # reads the lists and downloads, and the keys that Debian signs with.
       gappsWrapperArgs+=(--suffix PATH : "${lib.makeBinPath (with pkgs; [ dpkg gnupg ])}"
         --set-default SONA_APT ${pkgs.apt} --set-default SONA_DEBIAN_KEYRING ${pkgs.debian-archive-keyring}/share/keyrings/debian-archive-keyring.gpg)
@@ -174,6 +174,7 @@ let
       # (the default for them is in sona.nix).
       install -Dm644 sona_package_files.py $out/share/sona/sona_package_files.py
       install -Dm644 sona_package_sources.py $out/share/sona/sona_package_sources.py
+      install -Dm644 sona_package_aur.py $out/share/sona/sona_package_aur.py
       install -Dm644 -t $out/share/sona/package-files/keys package-files/keys/*.asc
       install -Dm644 -t $out/share/sona/package-files package-files/*.nix package-files/*.json
       install -Dm644 package-files/sona-package-files.xml \

@@ -19,7 +19,10 @@ keeps that through an update; and that removing leaves nothing else.
 The part "sources" (sona_package_sources.py) has apt read two package sources
 that are made up here, with keys of their own: what a search finds, that a
 program comes with what it needs, that a list with a wrong key and a changed
-package are refused, and newer versions.
+package are refused, and newer versions. The part "aur" (sona_package_aur.py)
+has an AUR of its own: that its programs are found, those that most people
+like first, that a recipe can be read, and that what a program needs from
+there comes with it. Recipes are built for real in package-files-real-test.sh.
 """
 
 import concurrent.futures
@@ -1177,7 +1180,7 @@ def part_sources():
     s.files = m
     known = s.sources()
     check(known and len({k["id"] for k in known}) == len(known) and all(
-        os.path.isfile(s._key(k)) or k["id"] == "debian" for k in known) and all(
+        k.get("kind") == "aur" or os.path.isfile(s._key(k)) or k["id"] == "debian" for k in known) and all(
         k.get("with", "debian") == "debian" and k["address"].startswith("https://") for k in known),
         "every source that Sona knows has its key, and is read over https", known)
 
@@ -1389,6 +1392,165 @@ def part_sources():
     for folder in keys.values():
         subprocess.run(["gpgconf", "--homedir", folder, "--kill", "all"], check=False)
         shutil.rmtree(folder, ignore_errors=True)
+
+
+RECIPE = """pkgbase = star-game
+\tpkgdesc = A game with stars
+\tpkgver = 2.1
+\tpkgrel = 3
+\tepoch = 1
+\tarch = x86_64
+\tmakedepends = cmake>=3
+\tmakedepends_x86_64 = nasm
+\tdepends = sdl2-compat
+\tdepends = star-library: for the stars
+\tdepends = python-yaml
+\tdepends = libfoo.so=1-64
+
+pkgname = star-game
+\tdepends = star-game-data
+
+pkgname = star-game-data
+\tpkgdesc = Its stars
+"""
+
+
+def part_aur():
+    """Recipes of Arch Linux, from an AUR that is made up here."""
+    for name, file in (("sources", "sona_package_sources"), ("recipes", "sona_package_aur")):
+        spec = importlib.util.spec_from_file_location(file, os.path.join(ROOT, "sona-tools", file + ".py"))
+        part = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(part)
+        part.files = m
+        setattr(m, name, part)
+    s, a = m.sources, m.recipes
+    s.recipes = a
+
+    info = a.said(RECIPE)
+    check(a.version(info) == "1:2.1-3" and list(info["packages"]) == ["star-game", "star-game-data"],
+          "what a recipe says", info)
+    check(a._names(info) == ["sdl2-compat", "star-library", "python-yaml", "libfoo.so", "cmake", "nasm", "star-game-data"],
+          "what it asks for, without versions and remarks", a._names(info))
+    names = a.nixpkgs_names(["sdl2-compat", "python-yaml", "python-foo_bar", "perl-archive-zip", "electron41", "git",
+                             "libasound.so", "lib32-glibc"])
+    check(names["sdl2-compat"][0] == "SDL2" and names["python-yaml"][0] == "python3Packages.pyyaml"
+          and "python3Packages.foo-bar" in names["python-foo_bar"] and "perlPackages.ArchiveZip" in names["perl-archive-zip"]
+          and "electron_41" in names["electron41"] and names["git"] == ["git"] and names["libasound.so"][0] == "alsa-lib"
+          and "lib32-glibc" not in names, "what that is called in nixpkgs", names)
+
+    package = m.look(write("one/PKGBUILD", b"# Maintainer: Ada\npkgname=tiny\npkgver=1.2\npkgrel=1\npkgdesc='A tiny tool'\n"))
+    check((package.kind, package.name, package.version, package.about) == ("recipe", "tiny", "1.2-1", "A tiny tool"),
+          "a PKGBUILD in a file", vars(package))
+    check("a recipe for Arch Linux (PKGBUILD)" in m.about(package) and "built on this computer" in m.about(package),
+          "what is asked before it is built", m.about(package))
+    path = write("two/star-game.tar.gz", tar({"star-game/PKGBUILD": b"pkgname=x\n", "star-game/.SRCINFO": RECIPE.encode()}))
+    package = m.look(path)
+    check((package.kind, package.name, package.version) == ("recipe", "star-game", "1:2.1-3"), "one from the AUR, in an archive",
+          vars(package))
+    package = m.look(write("three/PKGBUILD", b"pkgver=$(date)\nbuild() { :; }\n"))
+    check(package.name == "three" and package.version == "", "one that says little is called after its folder", vars(package))
+
+    # What Python of nixpkgs installs, and a script made here.
+    folder = os.path.join(TMP, "built")
+    for where, what in (("nix/store/abc-python3-3.13/lib/python3.13/site-packages/tiny.py", "x = 1\n"),
+                        ("nix/store/abc-python3-3.13/bin/tiny", "#!/nix/store/abc-python3-3.13/bin/python3.13 -I\nx\n"),
+                        ("usr/share/tiny/a", "a\n")):
+        os.makedirs(os.path.dirname(os.path.join(folder, where)), exist_ok=True)
+        with open(os.path.join(folder, where), "w", newline="\n") as f:
+            f.write(what)
+    m._settle_built(folder)
+    with open(os.path.join(folder, "usr", "bin", "tiny"), encoding="utf-8") as f:
+        first = f.readline()
+    check(first == "#!/usr/bin/python3.13 -I\n" and not os.path.exists(os.path.join(folder, "nix"))
+          and os.path.isfile(os.path.join(folder, "usr", "lib", "python3.13", "site-packages", "tiny.py")),
+          "nothing of it stays in the folder of the tools", first)
+    outside = os.path.join(TMP, "outside")
+    os.makedirs(outside)
+    os.makedirs(os.path.join(folder, "nix", "store", "abc", "etc"))
+    with open(os.path.join(folder, "nix", "store", "abc", "etc", "evil"), "w") as f:
+        f.write("x")
+    os.symlink(outside, os.path.join(folder, "usr", "etc"))
+    try:
+        m._settle_built(folder)
+        check(False, "a link in it doesn't lead out")
+    except m.PackageError:
+        check(os.listdir(outside) == [], "a link in it doesn't lead out", os.listdir(outside))
+
+    web = os.path.join(TMP, "aur")
+    snapshots = os.path.join(web, "cgit", "aur.git", "snapshot")
+    os.makedirs(snapshots)
+    rows = [{"Name": n, "PackageBase": b, "Version": v, "Description": d, "NumVotes": votes} for n, b, v, d, votes in (
+        ("star-game", "star-game", "1:2.1-3", "A game with stars", 40), ("star-game-bin", "star-game-bin", "2.1-1", None, 90),
+        ("star-library", "star-library", "1.0-1", "A library", 2), ("bad name;", "x", "1", "", 1), ("bad", "../x", "1", "", 1))]
+    with gzip.open(os.path.join(web, "packages-meta-v1.json.gz"), "wt") as f:
+        json.dump(rows, f)
+    for name, text in (("star-game", RECIPE), ("star-library", "pkgbase = star-library\n\tpkgver = 1.0\n\tpkgrel = 1\n\n"
+                                                              "pkgname = star-library\n")):
+        with open(os.path.join(snapshots, name + ".tar.gz"), "wb") as f:
+            f.write(tar({name + "/PKGBUILD": f"pkgname={name}\n# to read\n".encode(), name + "/.SRCINFO": text.encode()}))
+
+    class Quiet(http.server.SimpleHTTPRequestHandler):
+        def log_message(self, *_):
+            pass
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Quiet, directory=web))
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    s.PARTS = os.path.join(TMP, "sources")
+    m._save(os.path.join(s.PARTS, "sources.json"), [
+        {"id": "aur", "name": "AUR", "kind": "aur", "on": True, "about": "Recipes.",
+         "address": f"http://127.0.0.1:{server.server_port}"}])
+    found, bad = s.search("star")
+    check([r["name"] for r in found] == ["star-game-bin", "star-game", "star-library"] and not bad,
+          "what most people voted for comes first", (found, bad))
+    check("from the AUR" in s.line(found[1], {}), "where it is from", s.line(found[1], {}))
+    said = s.about(found[1])
+    check("40 people voted for it" in said and "anybody can write" in said and "nobody at Arch Linux or Sona has checked" in said,
+          "what is asked", said)
+    check("# to read" in s.recipe("aur/star-game"), "its recipe can be read")
+    check(os.listdir(m._work()) == [], "nothing is left of that", os.listdir(m._work()))
+
+    built = []
+
+    def build(home, folder, log):
+        """makepkg's part: an Arch package of each."""
+        info = a.said(m._small(os.path.join(home, ".SRCINFO")))
+        name = next(iter(info["packages"]))
+        built.append(name)
+        os.makedirs(os.path.join(folder, "made"), exist_ok=True)
+        said = (f"pkgname = {name}\npkgver = {a.version(info)}\npackager = Made on this computer\narch = x86_64\n"
+                + ("depend = star-library\n" if name == "star-game" else ""))
+        out = []
+        for each in info["packages"]:
+            path = os.path.join(folder, "made", f"{each}-1-x86_64.pkg.tar.gz")
+            with open(path, "wb") as f:
+                f.write(tar({".PKGINFO": said.replace(f"pkgname = {name}", f"pkgname = {each}").encode(),
+                             f"usr/bin/{each}": (b"#!/bin/sh\n", 0o755)}))
+            out.append(path)
+        return out, ["star-library"] if name == "star-game" else []
+    asked, real = [], (a.build, m.make)
+
+    def make(package, log=None):
+        asked.append((package.name, package.version, package.maker, sorted(p.name for p in package.beside)))
+        return m.Made(package, [f"/nix/store/{len(asked)}-{package.ident}"], {"commands": [package.name]},
+                      tempfile.mkdtemp(dir=m._work()))
+    a.build, m.make = build, make
+    try:
+        m.add(s.get("aur/star-game"))
+        check(built == ["star-game", "star-library"] and asked == [("star-game", "1:2.1-3", "", ["star-library"])],
+              "a program comes with what it needs from there", (built, asked))
+        check(m.remembered()["star-game"]["origin"] == "aur/star-game" and os.listdir(m._work()) == [],
+              "it is known where it is from, and nothing is left over", os.listdir(m._work()))
+        check(s.update() == "Everything you have from package sources is the newest.", "nothing is newer", s.update())
+        rows[0]["Version"] = "1:2.2-1"
+        with gzip.open(os.path.join(web, "packages-meta-v1.json.gz"), "wt") as f:
+            json.dump(rows, f)
+        said = s.update()
+        check(said.startswith("Updated star-game 2.2") and m.remembered()["star-game"]["version"] == "1:2.2-1",
+              "a newer one is built, and only that", (said, asked))
+    finally:
+        a.build, m.make = real
+    server.shutdown()
+    server.server_close()
+    check("The AUR can't be reached" in s.read_again(), "without the internet, it says so", s.read_again())
 
 
 def every_part():

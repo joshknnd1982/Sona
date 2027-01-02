@@ -10,6 +10,16 @@ says.
 January 1, 2027
 ---------------
 
+- Programs from the AUR, where users of Arch Linux share recipes for a hundred
+  thousand programs, can be found and installed in Sona Manager. It is off
+  until you switch it on, because anybody can write such a recipe and nobody
+  checks them: open Debian, Ubuntu and Arch Programs, which was called Debian
+  and Ubuntu Programs, then Choose package sources. A search finds the AUR's
+  programs then too, Read its recipe shows what one does, and Enter installs
+  it. Your computer makes the program from the recipe, which can take a
+  minute or an hour, and the recipe can't see your files while it is made. Not
+  every one works. To switch it off again: the same button. In a terminal:
+  sona package sources on aur. By Josh Kennedy.
 - Programs from Debian, Ubuntu and makers such as Google are in Sona Manager:
   the new category Debian and Ubuntu Programs. Type a name, press Enter, and
   Enter on a program installs it for your account, with what it needs. Delete
