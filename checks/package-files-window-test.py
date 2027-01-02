@@ -412,7 +412,8 @@ try:
           lines()[n:])
     n = len(lines())
     key("Escape")
-    check("which Escape closes", bool(after(n, "| Read its recipe (AUR) | page: sources")), lines()[n:])
+    # The bar goes once the window is closed, and the keyboard stays on the button.
+    check("which Escape closes", bool(after(n, "progress bar: hide")), lines()[n:])
     n = len(lines())
     check("back in the list", tab_to("| space-recipe: "), last_focus())
     key("Return")
