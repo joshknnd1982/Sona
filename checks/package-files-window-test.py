@@ -410,9 +410,11 @@ try:
     check("which opens it in a window, with the keyboard in the text",
           bool(after(n, "window: The recipe of space-recipe")) and bool(after(n, "text | The recipe of space-recipe | dialog")),
           lines()[n:])
-    key("Escape")
     n = len(lines())
-    check("back in the list", tab_to("space-recipe"), last_focus())
+    key("Escape")
+    check("which Escape closes", bool(after(n, "| Read its recipe (AUR) | page: sources")), lines()[n:])
+    n = len(lines())
+    check("back in the list", tab_to("| space-recipe: "), last_focus())
     key("Return")
     got = after(n, "dialog: Install space-recipe 2.0 for your account? A made-up recipe. It comes from the AUR, where 7 people voted for it.") or ""
     check("Enter warns that nobody has checked it", "nobody at Arch Linux or Sona has checked this one" in got, lines()[n:])
