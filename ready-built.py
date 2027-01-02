@@ -56,7 +56,7 @@ SONA = "https://sonalinux.com/sona-cache"
 # out, and so is every part that needs it.
 NEVER = ("nvidia", "vmware", "spotify", "steam", "claude", "codex", "teamtalk",
          "rsgames", "infovox", "windows-xp", "xp-theme", "unrar", "mbrola", "zoom", "discord",
-         "brave", "chrome", "antigravity", "sangre", "nightjar", "audio-defence", "the-killer", "mega-city",
+         "brave", "chrome", "antigravity", "sangre", "nightjar", "audio-defence",
          "nfl-football-4",
          "dectalk", "dtpc1", "reloq",
          # Reborn voices (reborn-voices.nix)

@@ -188,7 +188,7 @@ check("nixpkgs folder: by-name says nothing", m.path_category("pkgs/by-name") ==
 # The page's lists, with Sona's picks.
 PICKS = [
     ("Games", "steam", "Steam", "games from the Steam store", "not installed"),
-    ("Games", "sona-the-killer", "The Killer", "online audio shooting game by Chase",
+    ("Games", "sona-papa-sangre", "Papa Sangre", "audio horror game, played by ear with headphones",
      "not installed; Enter picks it to install"),
     ("Music and video", "vlc", "VLC", "plays almost any video or music file", "not installed"),
     ("Making audio and video", "audacity", "Audacity", "record and edit audio", "not installed"),
@@ -196,8 +196,8 @@ PICKS = [
      "not installed; Enter picks it to install"),
     (m.TEAM_CATEGORY, "dectalk-pc", "DECtalk PC, by Josh", "the DECtalk PC card",
      "not installed; Enter picks it to install"),
-    (m.TEAM_CATEGORY, "sona-mega-city", "Mega City, by Chase",
-     "online audio game by Chase: drive, shop and fight in a city you hear",
+    (m.TEAM_CATEGORY, "nfl-football-4", "NFL Football 4, by Josh",
+     "audio football game by Josh: seasons, a franchise and a radio crew",
      "not installed; Enter picks it to install"),
     (m.SONA_CATEGORY, "linda", "Linda", "the screen reader", m.CORE_LABEL),
     (m.SONA_CATEGORY, "firefox", "Firefox", "Mozilla's web browser", m.REMOVABLE),
@@ -219,8 +219,8 @@ def texts(view, words=()):
 
 games = names("cat:Games")
 check("Games lists Sona's picks first, then the others by name",
-      games[:2] == ["steam", "sona-the-killer"] and games[2:] == sorted(games[2:]) and
-      "supertux" in games and "sona-mega-city" in games, repr(games))
+      games[:2] == ["steam", "sona-papa-sangre"] and games[2:] == sorted(games[2:]) and
+      "supertux" in games and "nfl-football-4" in games, repr(games))
 check("Steam, also in nixpkgs, is listed once", games.count("steam") == 1, repr(games))
 check("a pick is marked Recommended, and nothing is said of one not installed",
       texts("cat:Games")[0] == "Steam, Recommended: games from the Steam store"
@@ -231,7 +231,7 @@ check("one that is installed says so",
 check("a program of nixpkgs says its name and what it is, and no more",
       any(t.startswith("supertux: ") for t in texts("cat:Games")), repr(texts("cat:Games")))
 team = names("cat:" + m.TEAM_CATEGORY)
-check("Made by the Sona team has the team's programs", team == ["dectalk-pc", "sona-mega-city"],
+check("Made by the Sona team has the team's programs", team == ["dectalk-pc", "nfl-football-4"],
       repr(team))
 check("a team program is marked Made by the Sona team",
       "Made by the Sona team" in texts("cat:" + m.TEAM_CATEGORY)[0])
@@ -264,9 +264,9 @@ check("a search still finds python3Packages.requests", "python3Packages.requests
       repr(found))
 found = names("cat:Games", ["audio"])
 check("a search goes through everything, whatever category is chosen",
-      "audacity" in found and "sona-the-killer" in found and "orca" not in found, repr(found))
-check("a search lists Sona's picks first", found[0] in ("audacity", "sona-the-killer",
-                                                         "sona-mega-city", "dectalk-pc"),
+      "audacity" in found and "sona-papa-sangre" in found and "orca" not in found, repr(found))
+check("a search lists Sona's picks first", found[0] in ("audacity", "sona-papa-sangre",
+                                                         "nfl-football-4", "dectalk-pc"),
       repr(found))
 found = names("", ["http"])
 check("in a search, programs come before libraries of the same words",
@@ -307,7 +307,7 @@ check("Community has the community's programs",
 kind = listed("kind:games")
 order = [r["name"] for r, _ in kind]
 check("Games: Sona's picks, then the community's, then the others",
-      order.index("sona-mega-city") < order.index("community:berry-quest") < order.index("supertux"),
+      order.index("nfl-football-4") < order.index("community:berry-quest") < order.index("supertux"),
       repr(order))
 check("a community program's line says that the Sona team didn't check it, wherever it is",
       all("not checked by the Sona team" in t for r, t in kind + listed("community")
@@ -336,8 +336,8 @@ check("the window: a pick you don't have can be installed or tried",
       "You don't have it." in about["steam"][0] and about["steam"][1] == ["install", "try"],
       repr(about["steam"]))
 check("the window: a team program says so, and has no trial",
-      "Made by the Sona team." in about["sona-mega-city"][0]
-      and about["sona-mega-city"][1] == ["install"], repr(about["sona-mega-city"]))
+      "Made by the Sona team." in about["nfl-football-4"][0]
+      and about["nfl-football-4"][1] == ["install"], repr(about["nfl-football-4"]))
 check("the window: one that came with Sona can be removed",
       "You have it." in about["firefox"][0] and about["firefox"][1] == ["remove"],
       repr(about["firefox"]))
