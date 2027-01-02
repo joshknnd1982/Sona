@@ -1,0 +1,17 @@
+name: The new steps without the fix (my fork only)
+on:
+  push:
+    branches: [ "test-often-nofix" ]
+permissions:
+  contents: read
+jobs:
+  nofix:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/nix-computer
+      - shell: bash
+        run: |
+          set -o pipefail
+          nix build -L --no-link .#checks.x86_64-linux.windows-mode 2>&1 | grep -a -v '^copying' | tail -3000

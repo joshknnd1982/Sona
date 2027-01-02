@@ -2733,10 +2733,6 @@ class Desktop(FileList):
             return False
         if self.working or self.errands or self.unfinished or Gtk.grab_get_current():
             return True
-        # The keyboard goes along. If it is here, or in another window of this
-        # program, no window would have it when they close.
-        if any(w.is_active() for w in Gtk.Window.list_toplevels()):
-            os.environ["SONA_DESKTOP_KEYBOARD"] = "1"
         sys.stdout.flush()
         os.execv(sys.executable, [sys.executable, *sys.orig_argv[1:]])
 
@@ -4981,12 +4977,8 @@ def main():
     # Its window's class: the window manager lets Alt+F4 close this
     # Desktop, and no other (marco-sona.patch).
     GLib.set_prgname("sona-desktop")
-    # (Taken out, so that the programs it starts don't get it.)
-    keyboard = os.environ.pop("SONA_DESKTOP_KEYBOARD", None)
     window = make_desktop()
     window.show_all()
-    if keyboard:
-        to_front(window)              # it became the other Desktop (go_over)
     window.status.set_text("")
     Gtk.main()
     return 0
