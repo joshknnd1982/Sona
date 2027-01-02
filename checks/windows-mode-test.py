@@ -83,6 +83,20 @@ if sys.argv[1] == "tree":
     print(json.dumps([["button" if line[0] == "push button" else line[0], *line[1:]] for line in found]))
     sys.exit(0)
 
+if sys.argv[1] == "entries":
+    # The entries of the Start menu, as a screen reader counts them: [its
+    # name, its letter].
+    import pyatspi
+
+    def entries(acc, deep):
+        inside = [child for child in acc if child is not None] if deep < 12 else []
+        if any(child.name == "Log Off" for child in inside):
+            return [[child.name, child.queryAction().getKeyBinding(0).split(";")[0]] for child in inside
+                    if child.getRoleName() in ("menu item", "menu")]
+        return next((got for got in (entries(child, deep + 1) for child in inside) if got), [])
+    print(json.dumps(entries(pyatspi.Registry.getDesktop(0), 0)))
+    sys.exit(0)
+
 if sys.argv[1] == "picture":
     import gi
     gi.require_version("Gdk", "3.0")
@@ -592,6 +606,14 @@ def start_menu():
     for want in ("Internet, Browser", "All Programs", "My Documents", "My Recent Documents", "My Computer",
                  "Control Panel", "Printers and Faxes", "Help and Support", "Search", "Run...", "Log Off", "Turn Off Computer"):
         check(want in lines, f"in the Start menu: {want}", lines)
+    got = json.loads(tool(*me("entries")) or "[]")
+    check(got and got[0][0] == "Internet, Browser" and got[-1][0] == "Turn Off Computer",
+          "only what can be chosen is counted", got)
+    letters = {name: letter.lower() for name, letter in got}
+    want = {"Internet, Browser": "i", "All Programs": "p", "My Documents": "m", "Control Panel": "c",
+            "Printers and Faxes": "f", "Run...": "r", "Log Off": "l", "Turn Off Computer": "u"}
+    check(all(letters.get(name) == letter for name, letter in want.items()) and all(letters.values()),
+          "a screen reader is told the letter of each entry", letters)
     key("Right")
     check(on("My Documents"), "Right Arrow goes to the other column")
     key("Down")

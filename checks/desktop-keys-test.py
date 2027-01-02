@@ -1049,12 +1049,12 @@ def windows_start_menu():
     out = []
     m = mark()
     machine.send_key("meta_l")
-    out.append(said(m, "Internet"))
-    for press_it, words in (("Right", "My Documents"), ("Up", "Turn Off Computer"), ("Left", "Log Off"),
-                            ("Up", "All Programs")):
+    out.append(said(m, "Internet", "| I |", "1 of "))
+    for press_it, words, letter in (("Right", "My Documents", "M"), ("Up", "Turn Off Computer", "U"),
+                                    ("Left", "Log Off", "L"), ("Up", "All Programs", "P")):
         m = mark()
         key(press_it)
-        out.append(said(m, words))
+        out.append(said(m, words, f"| {letter} |"))
     m = mark()
     key("Right")
     time.sleep(2)
