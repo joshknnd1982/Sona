@@ -212,7 +212,7 @@ def times_used():
 
 
 # What the Start menu shows on its left until enough programs were used.
-FIRST_USED = ("sona-files.desktop", "pluma.desktop", "mate-terminal.desktop",
+FIRST_USED = ("sona-files.desktop", "sona-editor.desktop", "mate-terminal.desktop",
               "org.gnome.Calculator.desktop", "gnome-calculator.desktop", "mate-calc.desktop")
 
 
