@@ -1206,14 +1206,16 @@ def run_gui(argv):
     menu.xp-start { padding: 0; border: 2px solid #1941a5;
       background-image: linear-gradient(to right, #ffffff 50%, #d3e5fa 50%); }
     menu.xp-start > menuitem { padding: 4px 8px; color: #000000; background: none; }
-    menu.xp-start > menuitem label { color: #000000; }
-    menu.xp-start > menuitem.xp-right label { color: #0a246a; }
+    /* (.xp-words: the submenus would have these colors too otherwise.) */
+    menu.xp-start menu { color: #000000; }
+    menu.xp-start > menuitem label.xp-words { color: #000000; }
+    menu.xp-start > menuitem.xp-right label.xp-words { color: #0a246a; }
     menu.xp-start > menuitem:hover { background-color: #316ac5; }
-    menu.xp-start > menuitem:hover label { color: #ffffff; }
+    menu.xp-start > menuitem:hover label.xp-words { color: #ffffff; }
     menu.xp-start > menuitem.xp-head, menu.xp-start > menuitem.xp-below { background-color: #245edb; }
     menu.xp-start > menuitem.xp-head { padding: 10px; }
     menu.xp-start > menuitem.xp-head label { color: #ffffff; font-weight: bold; font-size: 130%; }
-    menu.xp-start > menuitem.xp-below label { color: #ffffff; }
+    menu.xp-start > menuitem.xp-below label.xp-words { color: #ffffff; }
     menu.xp-start > menuitem.xp-below:hover { background-color: #12378f; }
     menu.xp-start > menuitem.xp-head:disabled label { color: #ffffff; opacity: 1; }
     menu.xp-start > menuitem.xp-head:disabled image { -gtk-icon-effect: none; opacity: 1; }
@@ -1371,7 +1373,8 @@ def run_gui(argv):
             monitor = display.get_primary_monitor() or display.get_monitor(0)
             if monitor is not None:
                 area = monitor.get_workarea()
-                high = self.anchor.get_preferred_height()[1] if self.windows else 30
+                self.anchor_label.show()          # (without it, it has no height)
+                high = self.anchor_label.get_preferred_height()[1] if self.windows else 30
                 self.anchor.move(area.x, area.y + area.height - high)
             self.anchor.show_all()
             self.front(self.anchor)
@@ -1628,6 +1631,8 @@ def run_gui(argv):
                     words.get_style_context().add_class("xp-strong")
                 if under:
                     lines.pack_start(Gtk.Label(label=under, xalign=0), False, False, 0)
+                for label in lines.get_children():
+                    label.get_style_context().add_class("xp-words")
                 box.pack_start(lines, True, True, 0)
                 mi.add(box)
                 mi.get_accessible().set_name(spoken)
