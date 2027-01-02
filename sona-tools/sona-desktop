@@ -2554,8 +2554,6 @@ class WindowsDesktop(Desktop):
              "Sona Mana_ger: settings and programs": None, "_Shut down, restart or log out": None}
 
     def lay_out(self):
-        self.mode = windows_module()
-        self.style_now = self.mode.Style()
         self.get_style_context().add_class("xp-desktop")
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         self.add(box)
@@ -2570,8 +2568,10 @@ class WindowsDesktop(Desktop):
         return self.mode.Icons(self)
 
     def show_bar(self):
-        """The taskbar is always there."""
+        """The taskbar is always there. (It is the first part that is made.)"""
         if self.bar is None:
+            self.mode = windows_module()
+            self.style_now = self.mode.Style()
             self.bar = self.mode.TaskBar(self, StartBar.keep_room, sys.modules[__name__])
             self.fit()
             self.bar.show()
@@ -2736,6 +2736,24 @@ class WindowsDesktop(Desktop):
             super().properties((row[0], self.mode.documents()))
         else:
             self.start("sona", "gui", "--tab", "system" if row[1] == PLACE + "computer" else "network")
+
+
+def make_desktop():
+    """The Desktop: the plain list, or Windows desktop mode's. If that one
+    can't be made, the plain one is there all the same: nobody is left
+    without a Desktop."""
+    if windows_mode():
+        try:
+            return WindowsDesktop()
+        except Exception as e:
+            sys.excepthook(type(e), e, e.__traceback__)
+            for window in Gtk.Window.list_toplevels():
+                window.destroy()
+            notify("Windows desktop mode couldn't start, so this is the plain Desktop.")
+            window = Desktop()
+            window.windows = True         # (not tried again until it is switched off)
+            return window
+    return Desktop()
 
 
 # ----- Sona Files: any other folder -----
@@ -4605,7 +4623,7 @@ def main():
     # Its window's class: the window manager lets Alt+F4 close this
     # Desktop, and no other (marco-sona.patch).
     GLib.set_prgname("sona-desktop")
-    window = WindowsDesktop() if windows_mode() else Desktop()
+    window = make_desktop()
     window.show_all()
     window.status.set_text("")
     Gtk.main()
