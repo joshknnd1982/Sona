@@ -16,11 +16,43 @@ January 2, 2027
   keyboard to itself. git opened it from a terminal too, for instance at
   git push. Enter answers and Escape cancels. It works from your next log
   in. On a computer with KDE it is KDE's own window, as before.
+- Folders in a cloud account or on a server: what you type while a folder
+  is still opening waits for it now, so that it can't hit a file in the
+  list you came from. The keyboard is on a new folder, on a copy and on a
+  file with a new name as soon as Files says that it is done. Before, it
+  stayed on another line, and Enter opened that one. When OneDrive or
+  Google Drive is busy, a folder comes late instead of giving an error,
+  and a big file that takes the service long to store isn't sent again and
+  again. The Menu key doesn't wait for the service either. If a service
+  stops answering while you delete, rename or make something there, Files
+  says after 5 seconds that it waits, and after a minute you can go on. If it
+  is done later after all, Files says that too. The Desktop goes on after 3
+  seconds, if one of its shortcuts leads to such a folder.
+- On the Desktop and in Files, Enter and the arrow keys now also work in
+  the moment after a menu was closed. Before, a quick Down was lost there,
+  and a Delete right after it moved the wrong file to the trash. And if a
+  copy ends while a menu is open, what you choose in the menu is still done
+  with the file that you opened it on.
 
 
 January 1, 2027
 ---------------
 
+- Package files from the internet install with Enter. Download a program for
+  any common Linux, press Enter on the file in Sona Files or on the Desktop,
+  and Sona Manager opens, says what it is, and installs it, with no terminal.
+  It takes .deb (Debian, Ubuntu), .rpm (Fedora, Red Hat, openSUSE), Arch, Void
+  and Slackware packages, AppImages, snaps, Flatpaks, packages made for Sona
+  and NixOS (.nix-closure.xz, .nix), and archives with a ready-made program in
+  them. Sona Manager makes a package for Sona of it, for your account only. A
+  speech engine in one is there for every screen reader (Speech, in Sona
+  Manager). To see them, open them or remove them: Sona Manager, Package
+  Files. In a terminal: sona package. Nobody at Sona checks these files, so
+  install only what you trust. Not every one works: Sona Manager says so when
+  something it needs is missing, and when its windows are of a kind that no
+  screen reader can read. An AppImage can also be run without
+  installing it. To open such files with another program instead, choose it
+  with Open With in the Menu key's menu. By Josh Kennedy.
 - Infovox 330, new voices for Linda, Orca and Fenrir: sixteen of them, in
   American and British English, Danish, Dutch, Finnish, French, German,
   Icelandic, Italian, Norwegian, Spanish and Swedish. It is the original
