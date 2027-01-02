@@ -1,0 +1,21 @@
+name: How often Linda says it (my fork only)
+on:
+  push:
+    branches: [ "test-often-*" ]
+permissions:
+  contents: read
+jobs:
+  often:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        copy: [ 1, 2, 3 ]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/nix-computer
+      - shell: bash
+        run: |
+          set -o pipefail
+          nix build -L --no-link .#sona-desktop-keys-test 2>&1 | grep -a -v '^copying\|^ *[/]nix' | tail -5000
