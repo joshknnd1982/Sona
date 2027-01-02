@@ -10,6 +10,11 @@ says.
 January 1, 2027
 ---------------
 
+- Linda can read the words in a picture, or in a window that tells her
+  nothing, whichever desktop you use. Press Linda+R, and move through what
+  she found with the arrow keys; Escape goes back. In KDE, Linda+Shift+R
+  reads the whole window in front. What she needs for it was installed only
+  on computers with the Sona desktop and without MATE. It reads English.
 - Opening a cloud account folder (OneDrive, Google Drive and the others
   in the Cloud folder) no longer locks the desktop up while the service
   answers slowly. The folder is read in the background, Files says it is
