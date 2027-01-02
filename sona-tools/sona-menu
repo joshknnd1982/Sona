@@ -1221,7 +1221,6 @@ def run_gui(argv):
     menu.xp-start > menuitem.xp-head:disabled image { -gtk-icon-effect: none; opacity: 1; }
     menu.xp-start > separator { background: none; border: none; min-height: 1px; margin: 0;
       box-shadow: inset 0 1px #aca899; }
-    menu.xp-start .xp-strong { font-weight: bold; }
     """
 
     announce_ok = can_announce()
@@ -1373,8 +1372,10 @@ def run_gui(argv):
             monitor = display.get_primary_monitor() or display.get_monitor(0)
             if monitor is not None:
                 area = monitor.get_workarea()
-                self.anchor_label.show()          # (without it, it has no height)
-                high = self.anchor_label.get_preferred_height()[1] if self.windows else 30
+                high = 30
+                if self.windows:
+                    self.anchor_label.show()      # (without it, it has no height)
+                    high = self.anchor_label.get_preferred_height()[1]
                 self.anchor.move(area.x, area.y + area.height - high)
             self.anchor.show_all()
             self.front(self.anchor)
@@ -1523,7 +1524,9 @@ def run_gui(argv):
             def entry(name, action=None, submenu=None, info=None):
                 # The first letter is the entry's key: pressing it jumps to
                 # the entries that start with it.
-                mi = Gtk.MenuItem.new_with_mnemonic("_" + name.replace("_", "__"))
+                # (The Start menu has pictures before the words.)
+                kind = Gtk.ImageMenuItem if self.windows else Gtk.MenuItem
+                mi = kind.new_with_mnemonic("_" + name.replace("_", "__"))
                 if submenu is not None:
                     mi.set_submenu(submenu)
                 elif action is not None:
@@ -1613,37 +1616,33 @@ def run_gui(argv):
             dirs = user_dirs()
             left, right, below = [], [], []       # [(entry, its row)]
 
-            def dress(mi, icon, letter_name, under=None, strong=False, size=Gtk.IconSize.LARGE_TOOLBAR):
-                """A picture before the words, and a second line under them."""
-                spoken = letter_name.replace("_", "") + (f", {under}" if under else "")
-                mi.remove(mi.get_child())
-                box = Gtk.Box(spacing=8)
-                image = Gtk.Image.new_from_gicon(icon, size) if isinstance(icon, Gio.Icon) else \
-                    Gtk.Image.new_from_icon_name(icon, size)
-                # (Not every icon comes in every size.)
-                image.set_pixel_size(32 if size == Gtk.IconSize.DND else 24)
-                words = Gtk.Label(label=letter_name, use_underline=True, xalign=0)
-                words.set_mnemonic_widget(mi)
-                box.pack_start(image, False, False, 0)
-                lines = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, valign=Gtk.Align.CENTER)
-                lines.pack_start(words, False, False, 0)
+            def give_picture(mi, icon, size):
+                image = Gtk.Image.new_from_gicon(icon, Gtk.IconSize.LARGE_TOOLBAR) if isinstance(icon, Gio.Icon) \
+                    else Gtk.Image.new_from_icon_name(icon, Gtk.IconSize.LARGE_TOOLBAR)
+                mi.set_image(image)
+                mi.set_always_show_image(True)
+                image.set_pixel_size(size)        # (last: set_image makes it 16)
+
+            def dress(mi, icon, letter_name, under=None, strong=False):
+                """A picture before the words, and a second line under them.
+                The words stay a label right inside the entry: only from there
+                does GTK tell a screen reader the entry's letter."""
+                give_picture(mi, icon, 32 if strong else 24)
+                words = GLib.markup_escape_text(letter_name)
                 if strong:
-                    words.get_style_context().add_class("xp-strong")
+                    words = f"<b>{words}</b>"
                 if under:
-                    lines.pack_start(Gtk.Label(label=under, xalign=0), False, False, 0)
-                for label in lines.get_children():
-                    label.get_style_context().add_class("xp-words")
-                box.pack_start(lines, True, True, 0)
-                mi.add(box)
-                mi.get_accessible().set_name(spoken)
+                    words += "\n" + GLib.markup_escape_text(under.replace("_", "__"))
+                mi.get_child().set_markup_with_mnemonic(words)
+                mi.get_child().get_style_context().add_class("xp-words")
+                mi.get_accessible().set_name(letter_name.replace("_", "") + (f", {under}" if under else ""))
                 return mi
 
             def line(name, icon, argv=None, sub=None, info=None, letter_name=None, under=None, strong=False,
                      do=None):
                 start = do or (lambda: self.start(Item(name, command=argv)))
                 mi = entry(name, None if sub is not None else start, sub, info or ("top", name))
-                return dress(mi, icon, letter_name or "_" + name, under, strong,
-                             Gtk.IconSize.DND if strong else Gtk.IconSize.LARGE_TOOLBAR)
+                return dress(mi, icon, letter_name or "_" + name, under, strong)
 
             def chosen(scheme):
                 app = Gio.AppInfo.get_default_for_uri_scheme(scheme)
@@ -1683,11 +1682,14 @@ def run_gui(argv):
                   line("Help and Support", "help-browser", HELP[1]),
                   line("Search", "system-search", do=self.search_from_classic),
                   line("Run", "system-run", RUN[1], letter_name="_Run...")], right, 1))
-            head = Gtk.MenuItem()
-            head.add(Gtk.Box(spacing=8))
-            head.get_child().pack_start(Gtk.Image.new_from_icon_name("user-info", Gtk.IconSize.DIALOG), False, False, 0)
-            head.get_child().pack_start(Gtk.Label(label=self.person(), xalign=0), True, True, 0)
+            head = Gtk.ImageMenuItem(label=self.person())
+            give_picture(head, "user-info", 32)
             head.set_sensitive(False)             # only to be seen: the arrow keys pass it by
+            # Plain words, and no entry: a screen reader counts the entries
+            # ("1 of 20"), and this one would be the first.
+            gi.require_version("Atk", "1.0")
+            from gi.repository import Atk
+            head.get_accessible().set_role(Atk.Role.LABEL)
             head.get_style_context().add_class("xp-head")
             menu.attach(head, 0, 2, 0, 1)
             last = 1 + max(len(lines) for lines, _, _ in parts)

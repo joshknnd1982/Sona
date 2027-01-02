@@ -20,6 +20,19 @@ January 2, 2027
   the keyboard, a screen reader and the mouse. It is off until you switch it
   on. Switched off again, the Sona desktop is as it was, with your look, your
   sounds and your keys. README.txt has all the keys. By Josh Kennedy.
+- Sona Text Editor takes the place of Pluma on the Sona desktop. Plain text
+  files, notes, and scripts open in it when you press Enter. It announces
+  saves, line and column numbers (Control+Shift+L), search matches
+  (Control+F, F3, Control+H), Go to Line (Control+G), undo and redo
+  (Control+Z, Control+Y), word wrap, and text size, and prompts before
+  closing unsaved changes. If you chose another text editor yourself, yours
+  stays.
+- Archives work inside Sona Files and on the Desktop now, and Engrampa is
+  gone from the Sona desktop. Press Enter on a .zip, .tar.gz, .7z, .rar or
+  other archive to browse its folders and files like any ordinary folder,
+  and Backspace to leave it again. Press Menu on an archive for Extract
+  here or Extract to another folder, and Menu on any file, folder or
+  selection for Compress into .zip, .tar.gz or .7z.
 - AI helpers on Sona (Claude Code, Codex, Gemini, and Antigravity) now also
   get Sona's public development skills from github.com/sona-linux/.github in
   their skill folders, kept up to date automatically. Any skill you wrote or
