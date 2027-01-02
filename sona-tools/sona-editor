@@ -1,0 +1,779 @@
+#!/usr/bin/env python3
+"""sona-editor: Sona Text Editor, a plain, accessible text editor for Sona.
+
+    sona-editor [FILE...]
+
+Opens one window per file (or an empty Untitled document when given no file).
+Every action has a menu item with a unique mnemonic and a keyboard shortcut,
+and actions announce their results for screen readers.
+"""
+
+import json
+import os
+import sys
+import tempfile
+from urllib.parse import unquote, urlsplit
+
+import gi
+gi.require_version("Gtk", "3.0")
+gi.require_version("Gdk", "3.0")
+from gi.repository import Gdk, Gio, GLib, Gtk  # noqa: E402
+
+SETTINGS_PATH = os.path.join(
+    os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config"),
+    "sona", "editor.json",
+)
+DEFAULT_FONT_PT = 13
+MIN_FONT_PT = 8
+MAX_FONT_PT = 40
+
+HELP_TEXT = """Sona Text Editor keyboard help
+
+File
+  Control+N: New empty document.
+  Control+O: Open a file.
+  Control+S: Save the document.
+  Control+Shift+S: Save with a new name.
+  Control+W: Close this window.
+  Control+Q: Quit.
+
+Editing
+  Control+Z: Undo.
+  Control+Y or Control+Shift+Z: Redo.
+  Control+X, Control+C, Control+V: Cut, copy, and paste.
+  Control+A: Select all text.
+  Control+F: Find text.
+  F3: Find next match.
+  Shift+F3: Find previous match.
+  Control+H: Find and replace.
+  Control+G: Go to a line number.
+
+View and reading
+  Control+Shift+L: Announce file name, line, column, and word count.
+  Control+Plus and Control+Minus: Bigger or smaller text.
+  Control+0: Reset text size.
+  F1: This keyboard help.
+
+Every action is also in the File, Edit, View, and Help menus (Alt+F, Alt+E,
+Alt+V, Alt+H).
+"""
+
+
+def load_settings():
+    try:
+        with open(SETTINGS_PATH, encoding="utf-8") as f:
+            data = json.load(f)
+            return data if isinstance(data, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def save_settings(data):
+    try:
+        os.makedirs(os.path.dirname(SETTINGS_PATH), exist_ok=True)
+        tmp = SETTINGS_PATH + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(data, f, indent=2)
+        os.replace(tmp, SETTINGS_PATH)
+    except OSError:
+        pass
+
+
+def uri_to_path(arg):
+    if arg.startswith("file://"):
+        parsed = urlsplit(arg)
+        return unquote(parsed.path)
+    return os.path.abspath(os.path.expanduser(arg))
+
+
+def read_text_file(path):
+    """Read a text file, falling back to latin-1 if not valid UTF-8."""
+    with open(path, "rb") as f:
+        raw = f.read()
+    try:
+        return raw.decode("utf-8"), "utf-8"
+    except UnicodeDecodeError:
+        return raw.decode("latin-1"), "latin-1"
+
+
+def write_text_file(path, text, encoding="utf-8"):
+    """Write text atomically to path, keeping permissions if path exists."""
+    parent = os.path.dirname(os.path.abspath(path)) or "."
+    os.makedirs(parent, exist_ok=True)
+    mode = None
+    if os.path.exists(path) and not os.path.islink(path):
+        try:
+            mode = os.stat(path).st_mode & 0o777
+        except OSError:
+            mode = None
+    data = text.encode(encoding, errors="replace")
+    if os.path.islink(path):
+        with open(path, "wb") as f:
+            f.write(data)
+        return
+    fd, tmp = tempfile.mkstemp(prefix=".sona-editor-", dir=parent)
+    try:
+        with os.fdopen(fd, "wb") as f:
+            f.write(data)
+        if mode is not None:
+            os.chmod(tmp, mode)
+        os.replace(tmp, path)
+    except Exception:
+        if os.path.exists(tmp):
+            try:
+                os.unlink(tmp)
+            except OSError:
+                pass
+        raise
+
+
+class EditorWindow(Gtk.ApplicationWindow):
+    """One Sona Text Editor window."""
+
+    def __init__(self, app, path=None):
+        super().__init__(application=app, default_width=760, default_height=560)
+        self.path = None
+        self.encoding = "utf-8"
+        self.modified = False
+        self.last_find = ""
+        self.last_case = False
+        self._undo_stack = []
+        self._redo_stack = []
+        self._applying_history = False
+
+        settings = load_settings()
+        self.wrap_enabled = bool(settings.get("wrap", True))
+        self.font_pt = int(settings.get("font_pt", DEFAULT_FONT_PT))
+        self.font_pt = max(MIN_FONT_PT, min(MAX_FONT_PT, self.font_pt))
+
+        self.accels = Gtk.AccelGroup()
+        self.add_accel_group(self.accels)
+
+        root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
+        self.add(root)
+
+        self.menubar = Gtk.MenuBar()
+        self._build_menus()
+        root.pack_start(self.menubar, False, False, 0)
+
+        self.buffer = Gtk.TextBuffer()
+        self.view = Gtk.TextView(buffer=self.buffer)
+        self.view.set_left_margin(8)
+        self.view.set_right_margin(8)
+        self.view.set_top_margin(6)
+        self.view.set_bottom_margin(6)
+        self.view.set_wrap_mode(Gtk.WrapMode.WORD_CHAR if self.wrap_enabled else Gtk.WrapMode.NONE)
+        self._css = Gtk.CssProvider()
+        self.view.get_style_context().add_provider(self._css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+        self._apply_font()
+
+        scroll = Gtk.ScrolledWindow()
+        scroll.set_policy(Gtk.PolicyType.AUTOMATIC, Gtk.PolicyType.AUTOMATIC)
+        scroll.add(self.view)
+        root.pack_start(scroll, True, True, 0)
+
+        self.status = Gtk.Label(xalign=0)
+        self.status.set_margin_start(8)
+        self.status.set_margin_end(8)
+        self.status.set_margin_top(4)
+        self.status.set_margin_bottom(4)
+        root.pack_start(self.status, False, False, 0)
+
+        self.buffer.connect("insert-text", self._on_insert_text)
+        self.buffer.connect("delete-range", self._on_delete_range)
+        self.buffer.connect("changed", self._on_buffer_changed)
+        self.buffer.connect("notify::cursor-position", lambda *_: self._update_status())
+        self.connect("delete-event", self._on_delete_event)
+        self.connect("key-press-event", self._on_key_press)
+
+        if path:
+            self.load_file(path, quiet=True)
+        else:
+            self._update_title()
+            self._update_status()
+
+        self.show_all()
+        self.view.grab_focus()
+
+    # ----- menus -----
+
+    def _add_item(self, menu, label, callback, key=None, mods=0):
+        item = Gtk.MenuItem(label=label, use_underline=True)
+        item.connect("activate", lambda *_: callback())
+        if key is not None:
+            item.add_accelerator("activate", self.accels, key, mods, Gtk.AccelFlags.VISIBLE)
+        menu.append(item)
+        return item
+
+    def _build_menus(self):
+        ctrl = Gdk.ModifierType.CONTROL_MASK
+        shift = Gdk.ModifierType.SHIFT_MASK
+
+        file_menu = Gtk.Menu()
+        self._add_item(file_menu, "_New", self.new_file, Gdk.KEY_n, ctrl)
+        self._add_item(file_menu, "_Open...", self.open_dialog, Gdk.KEY_o, ctrl)
+        self._add_item(file_menu, "_Save", self.save_file, Gdk.KEY_s, ctrl)
+        self._add_item(file_menu, "Save _As...", self.save_as_dialog, Gdk.KEY_S, ctrl | shift)
+        self._add_item(file_menu, "_Revert", self.revert_file)
+        file_menu.append(Gtk.SeparatorMenuItem())
+        self._add_item(file_menu, "_Close", self.close_window, Gdk.KEY_w, ctrl)
+        self._add_item(file_menu, "_Quit", self.quit_app, Gdk.KEY_q, ctrl)
+
+        edit_menu = Gtk.Menu()
+        self._add_item(edit_menu, "_Undo", self.undo, Gdk.KEY_z, ctrl)
+        self._add_item(edit_menu, "_Redo", self.redo, Gdk.KEY_y, ctrl)
+        edit_menu.append(Gtk.SeparatorMenuItem())
+        self._add_item(edit_menu, "Cu_t", self.cut, Gdk.KEY_x, ctrl)
+        self._add_item(edit_menu, "_Copy", self.copy, Gdk.KEY_c, ctrl)
+        self._add_item(edit_menu, "_Paste", self.paste, Gdk.KEY_v, ctrl)
+        self._add_item(edit_menu, "Select _All", self.select_all, Gdk.KEY_a, ctrl)
+        edit_menu.append(Gtk.SeparatorMenuItem())
+        self._add_item(edit_menu, "_Find...", self.find_dialog, Gdk.KEY_f, ctrl)
+        self._add_item(edit_menu, "Find _Next", lambda: self.find_again(forward=True), Gdk.KEY_F3, 0)
+        self._add_item(edit_menu, "Find Pre_vious", lambda: self.find_again(forward=False), Gdk.KEY_F3, shift)
+        self._add_item(edit_menu, "Find and R_eplace...", self.replace_dialog, Gdk.KEY_h, ctrl)
+        self._add_item(edit_menu, "_Go to Line...", self.goto_line_dialog, Gdk.KEY_g, ctrl)
+
+        view_menu = Gtk.Menu()
+        self.wrap_item = Gtk.CheckMenuItem(label="_Word Wrap", use_underline=True)
+        self.wrap_item.set_active(self.wrap_enabled)
+        self.wrap_item.connect("toggled", self._on_wrap_toggled)
+        view_menu.append(self.wrap_item)
+        view_menu.append(Gtk.SeparatorMenuItem())
+        self._add_item(view_menu, "_Bigger Text", lambda: self.change_font(2), Gdk.KEY_plus, ctrl)
+        self._add_item(view_menu, "_Smaller Text", lambda: self.change_font(-2), Gdk.KEY_minus, ctrl)
+        self._add_item(view_menu, "_Reset Text Size", lambda: self.set_font(DEFAULT_FONT_PT), Gdk.KEY_0, ctrl)
+        view_menu.append(Gtk.SeparatorMenuItem())
+        self._add_item(view_menu, "Where _Am I", self.where_am_i, Gdk.KEY_L, ctrl | shift)
+
+        help_menu = Gtk.Menu()
+        self._add_item(help_menu, "_Keyboard Help", self.show_help, Gdk.KEY_F1, 0)
+
+        for title, sub in (("_File", file_menu), ("_Edit", edit_menu), ("_View", view_menu), ("_Help", help_menu)):
+            top = Gtk.MenuItem(label=title, use_underline=True)
+            top.set_submenu(sub)
+            self.menubar.append(top)
+
+    def _on_key_press(self, _widget, event):
+        ctrl = bool(event.state & Gdk.ModifierType.CONTROL_MASK)
+        shift = bool(event.state & Gdk.ModifierType.SHIFT_MASK)
+        if ctrl and shift and event.keyval in (Gdk.KEY_Z, Gdk.KEY_z):
+            self.redo()
+            return True
+        if ctrl and event.keyval == Gdk.KEY_equal:
+            self.change_font(2)
+            return True
+        return False
+
+    # ----- status and speech -----
+
+    def announce(self, text):
+        self.status.set_text(text)
+        acc = self.get_accessible()
+        if acc is not None:
+            acc.emit("announcement", text)
+
+    def display_name(self):
+        return os.path.basename(self.path) if self.path else "Untitled"
+
+    def _update_title(self):
+        star = "*" if self.modified else ""
+        name = self.display_name()
+        self.set_title(f"{star}{name} - Sona Text Editor")
+        self.view.get_accessible().set_name(name)
+
+    def _cursor_info(self):
+        it = self.buffer.get_iter_at_mark(self.buffer.get_insert())
+        line = it.get_line() + 1
+        col = it.get_line_offset() + 1
+        total_lines = self.buffer.get_line_count()
+        return line, total_lines, col
+
+    def _update_status(self):
+        line, total, col = self._cursor_info()
+        state = "modified" if self.modified else "saved"
+        self.status.set_text(f"Line {line} of {total}, column {col} - {self.display_name()} ({state})")
+
+    def where_am_i(self):
+        line, total, col = self._cursor_info()
+        text = self.get_text()
+        words = len(text.split())
+        state = "modified" if self.modified else "saved"
+        self.announce(f"{self.display_name()}, {state}, line {line} of {total}, column {col}, {words} words.")
+
+    # ----- text and undo/redo -----
+
+    def get_text(self):
+        return self.buffer.get_text(self.buffer.get_start_iter(), self.buffer.get_end_iter(), True)
+
+    def _on_insert_text(self, _buf, location, text, _length):
+        if self._applying_history:
+            return
+        offset = location.get_offset()
+        self._undo_stack.append(("insert", offset, text))
+        self._redo_stack.clear()
+
+    def _on_delete_range(self, _buf, start, end):
+        if self._applying_history:
+            return
+        offset = start.get_offset()
+        removed = self.buffer.get_text(start, end, True)
+        if removed:
+            self._undo_stack.append(("delete", offset, removed))
+            self._redo_stack.clear()
+
+    def _on_buffer_changed(self, _buf):
+        if not self.modified:
+            self.modified = True
+            self._update_title()
+        self._update_status()
+
+    def undo(self):
+        if not self._undo_stack:
+            self.announce("Nothing to undo.")
+            return
+        kind, offset, text = self._undo_stack.pop()
+        self._applying_history = True
+        try:
+            if kind == "insert":
+                s = self.buffer.get_iter_at_offset(offset)
+                e = self.buffer.get_iter_at_offset(offset + len(text))
+                self.buffer.delete(s, e)
+                self.buffer.place_cursor(self.buffer.get_iter_at_offset(offset))
+            else:
+                s = self.buffer.get_iter_at_offset(offset)
+                self.buffer.insert(s, text)
+                self.buffer.place_cursor(self.buffer.get_iter_at_offset(offset + len(text)))
+            self._redo_stack.append((kind, offset, text))
+        finally:
+            self._applying_history = False
+        self.view.scroll_mark_onscreen(self.buffer.get_insert())
+        self.announce("Undid.")
+
+    def redo(self):
+        if not self._redo_stack:
+            self.announce("Nothing to redo.")
+            return
+        kind, offset, text = self._redo_stack.pop()
+        self._applying_history = True
+        try:
+            if kind == "insert":
+                s = self.buffer.get_iter_at_offset(offset)
+                self.buffer.insert(s, text)
+                self.buffer.place_cursor(self.buffer.get_iter_at_offset(offset + len(text)))
+            else:
+                s = self.buffer.get_iter_at_offset(offset)
+                e = self.buffer.get_iter_at_offset(offset + len(text))
+                self.buffer.delete(s, e)
+                self.buffer.place_cursor(self.buffer.get_iter_at_offset(offset))
+            self._undo_stack.append((kind, offset, text))
+        finally:
+            self._applying_history = False
+        self.view.scroll_mark_onscreen(self.buffer.get_insert())
+        self.announce("Redid.")
+
+    def cut(self):
+        self.buffer.cut_clipboard(Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD), True)
+
+    def copy(self):
+        self.buffer.copy_clipboard(Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD))
+
+    def paste(self):
+        self.buffer.paste_clipboard(Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD), None, True)
+
+    def select_all(self):
+        self.buffer.select_range(self.buffer.get_start_iter(), self.buffer.get_end_iter())
+        self.announce("Selected all text.")
+
+    # ----- file operations -----
+
+    def confirm_discard(self):
+        """Return True if it is safe to discard/close the current document."""
+        if not self.modified:
+            return True
+        dialog = Gtk.MessageDialog(
+            transient_for=self, modal=True,
+            message_type=Gtk.MessageType.WARNING,
+            title="Save changes?",
+            text=f"Save changes to {self.display_name()} before closing?",
+        )
+        dialog.add_button("_Cancel", Gtk.ResponseType.CANCEL)
+        dialog.add_button("_Discard", Gtk.ResponseType.NO)
+        dialog.add_button("_Save", Gtk.ResponseType.YES)
+        dialog.set_default_response(Gtk.ResponseType.YES)
+        ans = dialog.run()
+        dialog.destroy()
+        if ans == Gtk.ResponseType.YES:
+            return self.save_file()
+        return ans == Gtk.ResponseType.NO
+
+    def load_file(self, path, quiet=False):
+        path = uri_to_path(path)
+        self._applying_history = True
+        try:
+            if os.path.exists(path):
+                try:
+                    text, enc = read_text_file(path)
+                except OSError as e:
+                    self.announce(f"Couldn't open {os.path.basename(path)}: {e.strerror or e}.")
+                    return False
+                self.path = path
+                self.encoding = enc
+                self.buffer.set_text(text)
+            else:
+                self.path = path
+                self.encoding = "utf-8"
+                self.buffer.set_text("")
+            self.buffer.place_cursor(self.buffer.get_start_iter())
+            self._undo_stack.clear()
+            self._redo_stack.clear()
+            self.modified = False
+        finally:
+            self._applying_history = False
+        self._update_title()
+        self._update_status()
+        if not quiet:
+            line, total, _col = self._cursor_info()
+            self.announce(f"Opened {self.display_name()}, {total} lines.")
+        return True
+
+    def new_file(self):
+        if not self.confirm_discard():
+            return
+        self._applying_history = True
+        try:
+            self.path = None
+            self.encoding = "utf-8"
+            self.buffer.set_text("")
+            self.buffer.place_cursor(self.buffer.get_start_iter())
+            self._undo_stack.clear()
+            self._redo_stack.clear()
+            self.modified = False
+        finally:
+            self._applying_history = False
+        self._update_title()
+        self._update_status()
+        self.announce("New document.")
+
+    def open_dialog(self):
+        if not self.confirm_discard():
+            return
+        dialog = Gtk.FileChooserDialog(
+            title="Open file", transient_for=self, modal=True,
+            action=Gtk.FileChooserAction.OPEN,
+        )
+        dialog.add_button("_Cancel", Gtk.ResponseType.CANCEL)
+        dialog.add_button("_Open", Gtk.ResponseType.OK)
+        dialog.set_default_response(Gtk.ResponseType.OK)
+        if self.path and os.path.isdir(os.path.dirname(self.path)):
+            dialog.set_current_folder(os.path.dirname(self.path))
+        ans = dialog.run()
+        chosen = dialog.get_filename() if ans == Gtk.ResponseType.OK else None
+        dialog.destroy()
+        if chosen:
+            self.load_file(chosen)
+
+    def save_file(self):
+        if not self.path:
+            return self.save_as_dialog()
+        try:
+            write_text_file(self.path, self.get_text(), self.encoding)
+        except OSError as e:
+            self.announce(f"Couldn't save {self.display_name()}: {e.strerror or e}.")
+            return False
+        self.modified = False
+        self._update_title()
+        self._update_status()
+        self.announce(f"Saved {self.display_name()}.")
+        return True
+
+    def save_as_dialog(self):
+        dialog = Gtk.FileChooserDialog(
+            title="Save file as", transient_for=self, modal=True,
+            action=Gtk.FileChooserAction.SAVE,
+        )
+        dialog.set_do_overwrite_confirmation(True)
+        dialog.add_button("_Cancel", Gtk.ResponseType.CANCEL)
+        dialog.add_button("_Save", Gtk.ResponseType.OK)
+        dialog.set_default_response(Gtk.ResponseType.OK)
+        if self.path:
+            dialog.set_current_folder(os.path.dirname(self.path))
+            dialog.set_current_name(os.path.basename(self.path))
+        else:
+            dialog.set_current_folder(os.path.expanduser("~"))
+            dialog.set_current_name("Untitled.txt")
+        ans = dialog.run()
+        chosen = dialog.get_filename() if ans == Gtk.ResponseType.OK else None
+        dialog.destroy()
+        if not chosen:
+            return False
+        self.path = chosen
+        return self.save_file()
+
+    def revert_file(self):
+        if not self.path or not os.path.exists(self.path):
+            self.announce("This document has not been saved yet.")
+            return
+        if self.modified:
+            dialog = Gtk.MessageDialog(
+                transient_for=self, modal=True,
+                message_type=Gtk.MessageType.WARNING,
+                title="Revert document?",
+                text=f"Discard unsaved changes and reload {self.display_name()} from disk?",
+            )
+            dialog.add_button("_Cancel", Gtk.ResponseType.CANCEL)
+            dialog.add_button("_Revert", Gtk.ResponseType.OK)
+            dialog.set_default_response(Gtk.ResponseType.CANCEL)
+            ans = dialog.run()
+            dialog.destroy()
+            if ans != Gtk.ResponseType.OK:
+                return
+        self.load_file(self.path)
+
+    def close_window(self):
+        if self.confirm_discard():
+            self.destroy()
+
+    def quit_app(self):
+        app = self.get_application()
+        for win in list(app.get_windows()):
+            if isinstance(win, EditorWindow) and not win.confirm_discard():
+                return
+        app.quit()
+
+    def _on_delete_event(self, _widget, _event):
+        return not self.confirm_discard()
+
+    # ----- find, replace, go to line -----
+
+    def _do_find(self, query, case_sensitive=False, forward=True):
+        if not query:
+            return False
+        self.last_find = query
+        self.last_case = case_sensitive
+        flags = 0 if case_sensitive else Gtk.TextSearchFlags.CASE_INSENSITIVE
+        sel = self.buffer.get_selection_bounds()
+        if forward:
+            start = sel[1] if sel else self.buffer.get_iter_at_mark(self.buffer.get_insert())
+            found = start.forward_search(query, flags, None)
+            if not found:
+                found = self.buffer.get_start_iter().forward_search(query, flags, None)
+        else:
+            start = sel[0] if sel else self.buffer.get_iter_at_mark(self.buffer.get_insert())
+            found = start.backward_search(query, flags, None)
+            if not found:
+                found = self.buffer.get_end_iter().backward_search(query, flags, None)
+        if not found:
+            self.announce(f"Not found: {query}.")
+            return False
+        m_start, m_end = found
+        self.buffer.select_range(m_start, m_end)
+        self.view.scroll_to_iter(m_start, 0.2, False, 0.0, 0.5)
+        line = m_start.get_line() + 1
+        col = m_start.get_line_offset() + 1
+        self.announce(f"Found on line {line}, column {col}.")
+        return True
+
+    def find_again(self, forward=True):
+        if not self.last_find:
+            self.find_dialog()
+            return
+        self._do_find(self.last_find, self.last_case, forward=forward)
+
+    def find_dialog(self):
+        dialog = Gtk.Dialog(title="Find", transient_for=self, modal=True)
+        dialog.add_button("_Cancel", Gtk.ResponseType.CANCEL)
+        dialog.add_button("_Find", Gtk.ResponseType.OK)
+        dialog.set_default_response(Gtk.ResponseType.OK)
+        area = dialog.get_content_area()
+        area.set_spacing(6)
+        area.set_border_width(12)
+        label = Gtk.Label(label="_Find what:", use_underline=True, xalign=0)
+        entry = Gtk.Entry(text=self.last_find, activates_default=True, width_chars=36)
+        label.set_mnemonic_widget(entry)
+        case_box = Gtk.CheckButton(label="_Match case", use_underline=True)
+        case_box.set_active(self.last_case)
+        area.add(label)
+        area.add(entry)
+        area.add(case_box)
+        dialog.show_all()
+        entry.grab_focus()
+        entry.select_region(0, -1)
+        ans = dialog.run()
+        query = entry.get_text()
+        case = case_box.get_active()
+        dialog.destroy()
+        if ans == Gtk.ResponseType.OK and query:
+            self._do_find(query, case, forward=True)
+        self.view.grab_focus()
+
+    def replace_dialog(self):
+        dialog = Gtk.Dialog(title="Find and Replace", transient_for=self, modal=True)
+        dialog.add_button("_Close", Gtk.ResponseType.CANCEL)
+        dialog.add_button("Replace _One", 1)
+        dialog.add_button("Replace _All", Gtk.ResponseType.OK)
+        dialog.set_default_response(Gtk.ResponseType.OK)
+        area = dialog.get_content_area()
+        area.set_spacing(6)
+        area.set_border_width(12)
+        find_label = Gtk.Label(label="_Find what:", use_underline=True, xalign=0)
+        find_entry = Gtk.Entry(text=self.last_find, activates_default=True, width_chars=36)
+        find_label.set_mnemonic_widget(find_entry)
+        rep_label = Gtk.Label(label="Replace _with:", use_underline=True, xalign=0)
+        rep_entry = Gtk.Entry(activates_default=True, width_chars=36)
+        rep_label.set_mnemonic_widget(rep_entry)
+        case_box = Gtk.CheckButton(label="_Match case", use_underline=True)
+        case_box.set_active(self.last_case)
+        area.add(find_label)
+        area.add(find_entry)
+        area.add(rep_label)
+        area.add(rep_entry)
+        area.add(case_box)
+        dialog.show_all()
+        find_entry.grab_focus()
+        find_entry.select_region(0, -1)
+        ans = dialog.run()
+        query = find_entry.get_text()
+        replacement = rep_entry.get_text()
+        case = case_box.get_active()
+        dialog.destroy()
+        if not query or ans not in (1, Gtk.ResponseType.OK):
+            self.view.grab_focus()
+            return
+        self.last_find = query
+        self.last_case = case
+        flags = 0 if case else Gtk.TextSearchFlags.CASE_INSENSITIVE
+        if ans == 1:
+            if self._do_find(query, case, forward=True):
+                bounds = self.buffer.get_selection_bounds()
+                if bounds:
+                    self.buffer.delete(*bounds)
+                    self.buffer.insert_at_cursor(replacement)
+                    self.announce("Replaced 1 match.")
+        else:
+            count = 0
+            pos = self.buffer.get_start_iter()
+            while True:
+                found = pos.forward_search(query, flags, None)
+                if not found:
+                    break
+                m_start, m_end = found
+                off = m_start.get_offset()
+                self.buffer.delete(m_start, m_end)
+                ins = self.buffer.get_iter_at_offset(off)
+                self.buffer.insert(ins, replacement)
+                pos = self.buffer.get_iter_at_offset(off + len(replacement))
+                count += 1
+            self.announce(f"Replaced {count} matches." if count else f"Not found: {query}.")
+        self.view.grab_focus()
+
+    def goto_line_dialog(self):
+        total = self.buffer.get_line_count()
+        cur_line, _, _ = self._cursor_info()
+        dialog = Gtk.Dialog(title="Go to Line", transient_for=self, modal=True)
+        dialog.add_button("_Cancel", Gtk.ResponseType.CANCEL)
+        dialog.add_button("_Go", Gtk.ResponseType.OK)
+        dialog.set_default_response(Gtk.ResponseType.OK)
+        area = dialog.get_content_area()
+        area.set_spacing(6)
+        area.set_border_width(12)
+        label = Gtk.Label(label=f"_Line number (1 to {total}):", use_underline=True, xalign=0)
+        entry = Gtk.Entry(text=str(cur_line), activates_default=True, width_chars=16)
+        label.set_mnemonic_widget(entry)
+        area.add(label)
+        area.add(entry)
+        dialog.show_all()
+        entry.grab_focus()
+        entry.select_region(0, -1)
+        ans = dialog.run()
+        raw = entry.get_text().strip()
+        dialog.destroy()
+        if ans == Gtk.ResponseType.OK:
+            try:
+                num = int(raw)
+                if num < 1 or num > total:
+                    raise ValueError
+            except ValueError:
+                self.announce(f"Give a line number from 1 to {total}.")
+                self.view.grab_focus()
+                return
+            it = self.buffer.get_iter_at_line(num - 1)
+            self.buffer.place_cursor(it)
+            self.view.scroll_to_iter(it, 0.2, False, 0.0, 0.5)
+            self.announce(f"Line {num} of {total}.")
+        self.view.grab_focus()
+
+    # ----- view and help -----
+
+    def _on_wrap_toggled(self, item):
+        self.wrap_enabled = item.get_active()
+        self.view.set_wrap_mode(Gtk.WrapMode.WORD_CHAR if self.wrap_enabled else Gtk.WrapMode.NONE)
+        settings = load_settings()
+        settings["wrap"] = self.wrap_enabled
+        save_settings(settings)
+        self.announce("Word wrap on." if self.wrap_enabled else "Word wrap off.")
+
+    def _apply_font(self):
+        self._css.load_from_data(f"textview {{ font-size: {self.font_pt}pt; }}".encode("utf-8"))
+
+    def set_font(self, pt):
+        self.font_pt = max(MIN_FONT_PT, min(MAX_FONT_PT, pt))
+        self._apply_font()
+        settings = load_settings()
+        settings["font_pt"] = self.font_pt
+        save_settings(settings)
+        self.announce(f"Text size {self.font_pt} points.")
+
+    def change_font(self, delta):
+        self.set_font(self.font_pt + delta)
+
+    def show_help(self):
+        dialog = Gtk.Dialog(title="Keyboard Help", transient_for=self, modal=True,
+                            default_width=560, default_height=420)
+        dialog.add_button("_Close", Gtk.ResponseType.CLOSE)
+        view = Gtk.TextView(editable=False, wrap_mode=Gtk.WrapMode.WORD, accepts_tab=False)
+        view.get_accessible().set_name("Keyboard Help")
+        view.get_buffer().set_text(HELP_TEXT)
+        view.get_buffer().place_cursor(view.get_buffer().get_start_iter())
+        scroll = Gtk.ScrolledWindow(vexpand=True)
+        scroll.add(view)
+        dialog.get_content_area().add(scroll)
+        dialog.show_all()
+        view.grab_focus()
+        dialog.run()
+        dialog.destroy()
+        self.view.grab_focus()
+
+
+def main():
+    if sys.argv[1:2] == ["--help"] or sys.argv[1:2] == ["-h"]:
+        print(__doc__.strip())
+        return 0
+    if sys.argv[1:2] == ["--version"]:
+        print("sona-editor 1.0")
+        return 0
+
+    GLib.set_prgname("sona-editor")
+    Gdk.set_program_class("sona-editor")
+    GLib.set_application_name("Sona Text Editor")
+
+    app = Gtk.Application(
+        application_id="org.sona.Editor",
+        flags=Gio.ApplicationFlags.HANDLES_OPEN | Gio.ApplicationFlags.NON_UNIQUE,
+    )
+
+    def on_activate(application):
+        EditorWindow(application).present()
+
+    def on_open(application, files, _count, _hint):
+        for gf in files:
+            path = gf.get_path() or gf.get_uri()
+            EditorWindow(application, path).present()
+
+    app.connect("activate", on_activate)
+    app.connect("open", on_open)
+    return app.run(sys.argv)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

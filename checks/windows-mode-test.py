@@ -461,6 +461,20 @@ def icons():
     key("Escape", "Delete")
     check(said("Moved zebra.txt to the Recycle Bin.") and not os.path.exists(DESK + "/zebra.txt"),
           "Delete moves to the Recycle Bin")
+    key("l", "Menu")
+    wait(lambda: middle("Compress (zip)...", "menu item"))
+    key("z")
+    check(wait(lambda: windows("Compress")), "a file can be compressed from its menu")
+    key("Return")
+    check(said("Created letter.zip, ") and os.path.exists(DESK + "/letter.zip") and on("letter.zip"),
+          "the archive gets an icon, and the keyboard is on it", last_on())
+    key("Menu")
+    wait(lambda: middle("Extract here", "menu item"))
+    menu = [name for what, name, _f, _p in tree() if what in ("menu item", "menu")]
+    check("Extract here" in menu and "Extract to..." in menu and "Delete" in menu, "the lines of an archive", menu)
+    key("Escape")
+    os.unlink(DESK + "/letter.zip")
+    wait(lambda: not any(n == "letter.zip" for _, n, _f, _p in tree()))
     for n in range(40):
         open(os.path.join(DESK, f"many {n:02}.txt"), "w").close()
     wait(lambda: any(n == "many 39.txt" for _, n, _f, _p in tree()))
@@ -606,6 +620,9 @@ def start_menu():
     for want in ("Internet, Browser", "All Programs", "My Documents", "My Recent Documents", "My Computer",
                  "Control Panel", "Printers and Faxes", "Help and Support", "Search", "Run...", "Log Off", "Turn Off Computer"):
         check(want in lines, f"in the Start menu: {want}", lines)
+    high = {name: place[3] for _w, name, _f, place in tree() if place}
+    check(high.get("All Programs", 0) >= 32 and high.get("My Music", 0) >= 28, "with pictures as large as they should be",
+          [high.get("All Programs"), high.get("My Music")])
     got = json.loads(tool(*me("entries")) or "[]")
     check(got and got[0][0] == "Internet, Browser" and got[-1][0] == "Turn Off Computer",
           "only what can be chosen is counted", got)
@@ -712,7 +729,8 @@ def switched_off():
     wait(lambda: not windows("Desktop"))
     broken = os.path.join(WORK, "broken")
     os.makedirs(broken)
-    shutil.copy(os.path.join(TOOLS, "sona-desktop"), broken)
+    for name in ("sona-desktop", "sona_archives.py"):
+        shutil.copy(os.path.join(TOOLS, name), broken)
     with open(os.path.join(broken, "sona_windows_mode.py"), "w") as f:
         f.write("raise RuntimeError('broken for the test')\n")
     with open(SETTINGS, "w") as f:

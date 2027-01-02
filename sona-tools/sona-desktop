@@ -60,8 +60,11 @@ Desktop is the desktop (sona-desktop-mate.desktop).
 
 import bisect
 import errno
+import importlib.machinery
+import importlib.util
 import json
 import os
+import posixpath
 import shlex
 import shutil
 import socket
@@ -70,6 +73,22 @@ import sys
 import threading
 import time
 from urllib.parse import quote, unquote, urlsplit
+
+
+def _load_sona_archives():
+    here = os.path.dirname(os.path.realpath(__file__))
+    for candidate in (os.path.join(here, "..", "share", "sona", "sona_archives.py"),
+                      os.path.join(here, "sona_archives.py")):
+        if os.path.exists(candidate):
+            loader = importlib.machinery.SourceFileLoader("sona_archives", candidate)
+            module = importlib.util.module_from_spec(
+                importlib.util.spec_from_loader("sona_archives", loader))
+            loader.exec_module(module)
+            return module
+    raise RuntimeError("sona_archives.py not found")
+
+
+sona_archives = _load_sona_archives()
 
 import gi
 gi.require_version("Gtk", "3.0")
@@ -201,8 +220,7 @@ SETTINGS = os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser(
                         "sona", "desktop.json")
 SORTS = (("name", "_Name"), ("date", "_Date, newest first"),
          ("size", "Si_ze, largest first"), ("kind", "_Kind"))
-ARCHIVES = (".zip", ".7z", ".rar", ".tar", ".tgz", ".tbz2", ".txz", ".tar.gz", ".tar.bz2",
-            ".tar.xz", ".tar.zst")
+ARCHIVES = sona_archives.ARCHIVE_SUFFIXES
 
 
 def shortcut(path):
@@ -416,6 +434,10 @@ def is_folder(name, path):
     name says so: asking the service could take as long as reading it. Only
     what led nowhere or couldn't be read is asked about, as it may work now,
     but not for long: None if no answer comes."""
+    if path.startswith(sona_archives.ARCHIVE_DIR_PREFIX):
+        return True
+    if path.startswith(sona_archives.ARCHIVE_FILE_PREFIX):
+        return False
     if not is_slow(path):
         return os.path.isdir(path)
     if not name.endswith((GONE, UNREAD)):
@@ -694,8 +716,6 @@ def set_windows_mode(want):
 
 def windows_module():
     """sona_windows_mode.py: the icons, the taskbar and My Computer."""
-    import importlib.machinery
-    import importlib.util
     here = os.path.dirname(os.path.realpath(__file__))
     for path in (os.path.join(here, "..", "share", "sona", "sona_windows_mode.py"),
                  os.path.join(here, "sona_windows_mode.py")):
@@ -830,6 +850,7 @@ class FileList(Gtk.Window):
     bin, bin_title = "the trash", "Trash"       # (Windows desktop mode calls it otherwise)
     errands = 0               # programs that run for it in the background (in_the_back)
     hidden = False            # hidden files are left out
+    archive = None            # (archive_path, inner_dir) when browsing inside an archive
     unfinished = {}           # {path: Question}: what no window waits for any more (the same for all of them)
 
     def set_up(self, box, name, label=None):
@@ -1192,6 +1213,13 @@ class FileList(Gtk.Window):
                 except GLib.Error as e:
                     self.say_still(f"Couldn't open {name}: {e.message}")
             Gio.AppInfo.launch_default_for_uri_async(Gio.File.new_for_path(what).get_uri(), None, None, opened)
+        elif sona_archives.is_archive(what):
+            here = os.path.dirname(os.path.realpath(__file__))
+            files_cmd = os.path.join(here, "sona-files")
+            if os.path.exists(files_cmd):
+                self.start(files_cmd, what)
+            else:
+                problem = open_uri(Gio.File.new_for_path(what).get_uri())
         else:
             problem = open_uri(Gio.File.new_for_path(what).get_uri())
         if problem:
@@ -1201,10 +1229,16 @@ class FileList(Gtk.Window):
         """Files ends with its last window, but not before what was asked for
         is done, which in a slow folder is later. Gives what ends that."""
         app = self.get_application()
-        if app is None:                     # the Desktop, which stays
-            return lambda: None
+        if app is None:
+            # The Desktop, which stays. It is counted: to become the other
+            # kind of Desktop (go_over) it waits until this is done.
+            self.errands += 1
+            return self.errand_done
         app.hold()
         return app.release
+
+    def errand_done(self):
+        self.errands -= 1
 
     def patiently(self, work, *paths, more=" It may still be done later.", begun=0, follow=False, late=None):
         """Something for which the window waits: done with these files, and
@@ -1270,6 +1304,9 @@ class FileList(Gtk.Window):
             self.say("Couldn't open the folder: " + problem)
 
     def to_trash(self):
+        if getattr(self, "archive", None):
+            self.say("This archive is read only. Extract it to change its files.")
+            return
         files = self.files()
         if not files:
             self.say(f"This one can't be moved to {self.bin}.")
@@ -1306,6 +1343,9 @@ class FileList(Gtk.Window):
         self.show_done(" ".join(t for t in (said.strip(), trouble) if t), gone=[path for _, path in gone])
 
     def rename(self):
+        if getattr(self, "archive", None):
+            self.say("This archive is read only. Extract it to change its files.")
+            return
         row = self.selected()
         if not row or fixed(row[1]):
             self.say("This one can't be renamed.")
@@ -1436,6 +1476,9 @@ class FileList(Gtk.Window):
         self.new("New text document", "_Name of the document:", "New document.txt", make)
 
     def new(self, title, label, name, make):
+        if getattr(self, "archive", None):
+            self.say("This archive is read only. Extract it to change its files.")
+            return
         name = self.ask_name(title, label, name, "_Make")
         if not name:
             return
@@ -1608,6 +1651,9 @@ class FileList(Gtk.Window):
         self.hold_files("cut")
 
     def hold_files(self, how):
+        if getattr(self, "archive", None):
+            self.say("This archive is read only. Use Extract from the Menu to take files out.")
+            return
         files = self.files()
         if not files:
             self.say("This one can't be copied from here." if how == "copy" else
@@ -1663,6 +1709,9 @@ class FileList(Gtk.Window):
         return ("copy", list(uris)) if uris else None
 
     def paste(self):
+        if getattr(self, "archive", None):
+            self.say("This archive is read only. Extract it to change its files.")
+            return
         here, called = self.folder.get_path(), self.where()      # (waiting for the clipboard, the folder can change)
         got = self.on_clipboard()
         if not got:
@@ -1949,12 +1998,175 @@ class FileList(Gtk.Window):
         dialog.run()
         dialog.destroy()
 
-    def compress(self):
-        self.start("engrampa", "--add", *(os.path.realpath(path) for _, path in self.files()))
+    def choose_folder(self, title, start_dir, ok_label="_Choose"):
+        dialog = Gtk.FileChooserDialog(
+            title=title, transient_for=self, modal=True,
+            action=Gtk.FileChooserAction.SELECT_FOLDER)
+        dialog.add_button("_Cancel", Gtk.ResponseType.CANCEL)
+        dialog.add_button(ok_label, Gtk.ResponseType.OK)
+        dialog.set_default_response(Gtk.ResponseType.OK)
+        if start_dir and os.path.isdir(start_dir):
+            dialog.set_current_folder(start_dir)
+        answer = dialog.run()
+        chosen = dialog.get_filename() if answer == Gtk.ResponseType.OK else None
+        dialog.destroy()
+        return chosen
 
-    def extract(self):
-        self.say(f"Extracting to {self.where()}.")
-        self.start("engrampa", "--extract-here", self.file()[1])
+    def compress(self):
+        if self.archive:
+            self.say("This archive is read only.")
+            return
+        files = self.files()
+        if not files:
+            return
+        sources = [os.path.realpath(path) for _, path in files]
+        dest_dir = self.folder.get_path()
+        if len(sources) == 1:
+            base = os.path.basename(sources[0].rstrip(os.sep))
+            default_stem = base if os.path.isdir(sources[0]) else (os.path.splitext(base)[0] or base)
+        else:
+            default_stem = os.path.basename(dest_dir.rstrip(os.sep)) or "archive"
+        formats = sona_archives.available_formats()
+        dialog = Gtk.Dialog(title="Compress", transient_for=self, modal=True)
+        dialog.add_button("_Cancel", Gtk.ResponseType.CANCEL)
+        dialog.add_button("_Compress", Gtk.ResponseType.OK)
+        dialog.set_default_response(Gtk.ResponseType.OK)
+        area = dialog.get_content_area()
+        area.set_spacing(6)
+        area.set_border_width(12)
+        name_label = Gtk.Label(label="_Archive name:", use_underline=True, xalign=0)
+        entry = Gtk.Entry(text=default_stem, activates_default=True, width_chars=36)
+        name_label.set_mnemonic_widget(entry)
+        fmt_label = Gtk.Label(label="_Format:", use_underline=True, xalign=0)
+        combo = Gtk.ComboBoxText()
+        for fmt_id, fmt_text, _ext in formats:
+            combo.append(fmt_id, fmt_text)
+        combo.set_active(0)
+        fmt_label.set_mnemonic_widget(combo)
+        area.add(name_label)
+        area.add(entry)
+        area.add(fmt_label)
+        area.add(combo)
+        dialog.show_all()
+        entry.grab_focus()
+        entry.select_region(0, -1)
+        chosen = None
+        while dialog.run() == Gtk.ResponseType.OK:
+            raw = entry.get_text().strip()
+            if not raw or "/" in raw or raw in (".", ".."):
+                dialog.get_accessible().emit("announcement", "Give a plain file name without slashes.")
+                entry.grab_focus()
+                continue
+            fmt_id = combo.get_active_id() or "zip"
+            ext = next(e for fid, _t, e in formats if fid == fmt_id)
+            stem = raw[:-len(ext)] if raw.lower().endswith(ext) and len(raw) > len(ext) else raw
+            chosen = (sona_archives.unique_path(dest_dir, stem + ext), fmt_id)
+            break
+        dialog.destroy()
+        if not chosen:
+            return
+        dest_path, fmt_id = chosen
+        archive_name = os.path.basename(dest_path)
+        self.say(f"Compressing into {archive_name}.")
+        end = self.keep_running()
+
+        def work():
+            try:
+                final, count = sona_archives.compress(sources, dest_path, fmt_id)
+                trouble = None
+            except OSError as e:
+                final, count, trouble = None, 0, f"Couldn't compress: {why(e)}."
+
+            def done():
+                end()
+                self.picked.clear()
+                if trouble:
+                    self.say_still(trouble)
+                else:
+                    name = os.path.basename(final)
+                    self.show_done(f"Created {name}, {things(count)}.", path=final, made=[(name, final)])
+            GLib.idle_add(self.after_menu, done)
+        threading.Thread(target=work, daemon=True).start()
+
+    def extract(self, choose_folder=False):
+        if self.archive:
+            archive_path = self.archive[0]
+        else:
+            row = self.file()
+            if not row:
+                return
+            archive_path = row[1]
+        default_dir = os.path.dirname(archive_path)
+        dest_dir = self.choose_folder("Extract archive to", default_dir, "_Extract") if choose_folder else default_dir
+        if not dest_dir:
+            return
+        arch_name = os.path.basename(archive_path)
+        where_name = self.where() if (not self.archive and dest_dir == self.folder.get_path()) else (
+            os.path.basename(dest_dir) or dest_dir)
+        self.say(f"Extracting {arch_name} to {where_name}.")
+        end = self.keep_running()
+
+        def work():
+            try:
+                final, count = sona_archives.extract_all(archive_path, dest_dir)
+                trouble = None
+            except OSError as e:
+                final, count, trouble = None, 0, f"Couldn't extract {arch_name}: {why(e)}."
+
+            def done():
+                end()
+                if trouble:
+                    self.say_still(trouble)
+                else:
+                    name = os.path.basename(final)
+                    words = f"Extracted {arch_name} to {name}, {things(count)}."
+                    if not self.archive and dest_dir == self.folder.get_path():
+                        shown = f"{name}, folder" if os.path.isdir(final) else name
+                        self.show_done(words, path=final, made=[(shown, final)])
+                    else:
+                        self.say_still(words)
+            GLib.idle_add(self.after_menu, done)
+        threading.Thread(target=work, daemon=True).start()
+
+    def extract_selected(self, choose_folder=False):
+        if not self.archive:
+            return
+        archive_path = self.archive[0]
+        picked_rows = self.files()
+        inner_paths = []
+        for _name, uri in picked_rows:
+            parsed = sona_archives.parse_uri(uri)
+            if parsed and parsed[2]:
+                inner_paths.append(parsed[2])
+        if not inner_paths:
+            self.say("Nothing is selected to extract.")
+            return
+        default_dir = os.path.dirname(archive_path)
+        dest_dir = self.choose_folder("Extract selected to", default_dir, "_Extract") if choose_folder else default_dir
+        if not dest_dir:
+            return
+        what = os.path.basename(inner_paths[0]) if len(inner_paths) == 1 else things(len(inner_paths))
+        self.say(f"Extracting {what}.")
+        end = self.keep_running()
+
+        def work():
+            try:
+                moved, count = sona_archives.extract_members(archive_path, inner_paths, dest_dir)
+                trouble = None
+            except OSError as e:
+                moved, count, trouble = [], 0, f"Couldn't extract {what}: {why(e)}."
+
+            def done():
+                end()
+                self.picked.clear()
+                if trouble:
+                    self.say_still(trouble)
+                else:
+                    target_name = os.path.basename(moved[0]) if len(moved) == 1 else (
+                        os.path.basename(dest_dir) or dest_dir)
+                    self.say_still(f"Extracted {what} to {target_name}, {things(count)}.")
+            GLib.idle_add(self.after_menu, done)
+        threading.Thread(target=work, daemon=True).start()
 
     def terminal(self):
         row = self.selected()
@@ -2053,6 +2265,10 @@ class FileList(Gtk.Window):
         if what == TRASH:
             count = self.trash_count()
             lines.append("In it: " + ("not known" if count is None else things(count)))
+        elif sona_archives.is_archive_uri(what):
+            parsed = sona_archives.parse_uri(what)
+            kind = "Folder inside an archive" if parsed and parsed[0] == "dir" else "File inside an archive"
+            lines += [f"Kind: {kind}", f"Archive: {parsed[1]}", f"Path inside archive: {parsed[2]}"]
         elif what.startswith(DRIVE) or what == HOME:
             path = os.path.expanduser("~") if what == HOME else \
                 Gio.File.new_for_uri(what[len(DRIVE):]).get_path()
@@ -2145,6 +2361,34 @@ class FileList(Gtk.Window):
         what = row[1] if row else ""
         file = self.file() if row else None
         about = ("Prop_erties", self.properties, Gdk.KEY_Return, alt)
+        if self.archive:
+            entries = [("_Open", self.open)] if row else []
+            if row or self.picked:
+                n = len(self.picked)
+                what_sel = f"{things(n)}" if n else "selected"
+                entries += [
+                    (f"E_xtract {what_sel} next to the archive", self.extract_selected),
+                    (f"Extract {what_sel} _to...", lambda: self.extract_selected(True)),
+                ]
+            entries += [
+                None,
+                ("Extract _all next to the archive", self.extract),
+                ("Ext_ract all to...", lambda: self.extract(True)),
+            ]
+            if self.picked:
+                entries += [None, ("_Let go of them", lambda: self.pick_all(False), Gdk.KEY_Escape, 0)]
+            if row:
+                entries.append(about)
+            entries += [
+                None,
+                ("Sort _by", [(label + (", now" if sort == self.sort else ""), lambda s=sort: self.sort_by(s))
+                              for sort, label in SORTS] + [
+                                  None, ("_Folders before files" + (", now" if folders_first() else ""),
+                                         self.mix_folders)]),
+                *self.own_lines(),
+                *self.last_lines(),
+            ]
+            return self.fill_menu(Gtk.Menu(), with_letters(entries))
         paste = [("_Paste", self.paste, Gdk.KEY_v, control)] if self.files_waiting else []
         entries = [("_Open", self.open)] if row else []
         entries += self.first_lines(event)
@@ -2164,7 +2408,7 @@ class FileList(Gtk.Window):
             entries = self.first_lines(event) + [(f"C_ut {things(n)}", self.cut, Gdk.KEY_x, control),
                                      (f"_Copy {things(n)}", self.copy, Gdk.KEY_c, control), *paste]
             entries += [("Sen_d to", drives)] if drives else []
-            entries += [("Compress (_zip)...", self.compress)] if shutil.which("engrampa") else []
+            entries += [("Compress (_zip)...", self.compress)]
             entries += [None, ("Move to the _trash", self.to_trash, Gdk.KEY_Delete, 0), about,
                         ("_Let go of them", lambda: self.pick_all(False), Gdk.KEY_Escape, 0)]
             paste = []
@@ -2177,9 +2421,12 @@ class FileList(Gtk.Window):
             entries += [None, ("C_ut", self.cut, Gdk.KEY_x, control),
                         ("_Copy", self.copy, Gdk.KEY_c, control), *paste]
             entries += [("Sen_d to", drives)] if drives else []
-            if plain and shutil.which("engrampa"):
-                entries += [("E_xtract here", self.extract)] if what.lower().endswith(ARCHIVES) else \
-                    [("Compress (_zip)...", self.compress)]
+            if plain:
+                if sona_archives.is_archive_name(what):
+                    entries += [("E_xtract here", self.extract),
+                                ("Ext_ract to...", lambda: self.extract(True))]
+                else:
+                    entries += [("Compress (_zip)...", self.compress)]
             entries += [None, ("Re_name", self.rename, Gdk.KEY_F2, 0),
                         ("Move to the _trash", self.to_trash, Gdk.KEY_Delete, 0), about]
             paste = []
@@ -2776,6 +3023,12 @@ Searching
   Control+F: find files by a part of their name, in this folder and the
     folders in it. Escape stops, or goes back to the folder.
 
+Archives
+  Enter on a .zip, .tar.gz, .7z, .rar or other archive opens it like a
+    folder. Backspace goes back out.
+  Menu key on an archive: Extract here, or Extract to another folder.
+  Menu key on any file or folder: Compress into .zip, .tar.gz or .7z.
+
 Servers
   Alt+G, then Servers, Connect to a server: SFTP, FTPS, FTP, a Windows
     shared folder, or WebDAV. Then it is a folder like any other. Deleting
@@ -2996,7 +3249,7 @@ class Files(FileList):
         # For a start in the last folder. Not the trash, and no server: it
         # may need its password first.
         path = self.folder.get_path()
-        if load_settings().get("start") == "last" and not self.trash and path and not is_far(path):
+        if load_settings().get("start") == "last" and not self.trash and not self.archive and path and not is_far(path):
             try:
                 save_setting("last", path)
             except OSError:
@@ -3008,6 +3261,10 @@ class Files(FileList):
     def name(self):
         if self.trash:
             return "the trash"
+        if self.archive:
+            arch, inner = self.archive
+            base = os.path.basename(arch)
+            return f"{os.path.basename(inner)} in {base} (archive)" if inner else f"{base} (archive)"
         path = self.folder.get_path()
         if path == os.path.expanduser("~"):
             return "your home folder"
@@ -3028,6 +3285,24 @@ class Files(FileList):
         if place.startswith("trash:"):
             self.arrive(place, None, focus, quiet, keep, then)
             return
+        if place.startswith(sona_archives.ARCHIVE_DIR_PREFIX):
+            parsed = sona_archives.parse_uri(place)
+            arch, inner = parsed[1], parsed[2]
+            try:
+                rows = sona_archives.list_dir(arch, inner, self.hidden, self.sort, folders_first())
+            except OSError as e:
+                words = f"Couldn't open {os.path.basename(arch)}: {why(e)}."
+                if self.get_visible():
+                    self.say(words)
+                else:
+                    self.unheard = words
+                if self.first == ():
+                    self.arrive(os.path.expanduser("~"), None, None, not self.get_visible(), False, None)
+                elif otherwise and mine == self.asked:
+                    otherwise()
+                return
+            self.arrive(place, rows, focus, quiet, keep, then)
+            return
         if "://" in place:
             file = Gio.File.new_for_uri(place)
             path = file.get_path()
@@ -3037,6 +3312,10 @@ class Files(FileList):
                 return
             place = path
         place = os.path.abspath(os.path.expanduser(place))
+        if not is_slow(place) and sona_archives.is_archive(place):
+            self.go(sona_archives.make_dir_uri(place, ""), focus=focus, quiet=quiet, keep=keep,
+                    then=then, otherwise=otherwise, later=later)
+            return
         called = os.path.basename(place) or place
 
         def begin():
@@ -3264,13 +3543,20 @@ class Files(FileList):
         if keep and not quiet and here != place and came:
             self.before.append(here)
             self.after.clear()
+        parsed_arch = sona_archives.parse_uri(place) if place.startswith(sona_archives.ARCHIVE_DIR_PREFIX) else None
         self.trash = place.startswith("trash:")
-        self.folder = Gio.File.new_for_uri("trash:///") if self.trash else Gio.File.new_for_path(place)
+        self.archive = (parsed_arch[1], parsed_arch[2]) if parsed_arch else None
+        if self.trash:
+            self.folder = Gio.File.new_for_uri("trash:///")
+        elif self.archive:
+            self.folder = Gio.File.new_for_path(os.path.dirname(self.archive[0]))
+        else:
+            self.folder = Gio.File.new_for_path(place)
         self.found = None
         self.picked.clear()
         self.typed = ""
         self.view.get_selection().unselect_all()
-        if self.trash or not is_far(place):
+        if not self.archive and (self.trash or not is_far(place)):
             self.watch()
         elif self.monitor is not None:
             self.monitor.cancel()
@@ -3300,8 +3586,12 @@ class Files(FileList):
         """The name of the folder: for the window, above the list, and said."""
         name, place = self.name(), self.place_here()
         title = name[0].upper() + name[1:]
-        self.heading(title, title if self.trash else
-                     f"{title}: {unquote(self.folder.get_uri()) if is_far(place) else place}", quiet)
+        if self.archive:
+            arch, inner = self.archive
+            line = f"{title}: {arch}" + (f" / {inner}" if inner else "")
+        else:
+            line = title if self.trash else f"{title}: {unquote(self.folder.get_uri()) if is_far(place) else place}"
+        self.heading(title, line, quiet)
 
     def heading(self, title, line, quiet=False):
         self.set_title(f"{title} - Files")
@@ -3327,6 +3617,15 @@ class Files(FileList):
         if self.trash:
             self.go(os.path.expanduser("~"))
             return
+        if self.archive:
+            arch, inner = self.archive
+            if inner:
+                parent = posixpath.dirname(inner)
+                self.go(sona_archives.make_dir_uri(arch, parent),
+                        focus=sona_archives.make_dir_uri(arch, inner))
+            else:
+                self.go(os.path.dirname(arch), focus=arch)
+            return
         path = self.folder.get_path()
         if os.path.dirname(path) == path or (is_far(path) and not is_far(os.path.dirname(path) + "/")) or (
                 is_far(path) and os.path.basename(os.path.dirname(path)) == "gvfs"):
@@ -3340,7 +3639,7 @@ class Files(FileList):
         if not come:
             self.say("There is nothing to go " + ("forward to." if forward else "back to."))
             return
-        here, place = "trash:///" if self.trash else self.folder.get_path(), come[-1]
+        here, place = self.place_here(), come[-1]
         self.go(place, focus=here, keep=False, then=lambda: (come.pop(), leave.append(here)))
 
     def back_or_out(self):
@@ -3492,6 +3791,9 @@ class Files(FileList):
 
     def to_trash(self):
         """A server has no trash: there, deleting is for good, so it asks."""
+        if self.archive:
+            self.say("This archive is read only. Extract it to change its files.")
+            return
         files = self.files()
         if not files or not is_far(files[0][1]):
             super().to_trash()
@@ -3530,6 +3832,9 @@ class Files(FileList):
     def search(self):
         if self.trash:
             self.not_here()
+            return
+        if self.archive:
+            self.say("Search works in regular folders. Extract the archive to search inside it.")
             return
         text = self.ask_name("Find files", f"Part of the _name, in {self.name()} and the folders in it:", "", "_Find")
         if not text:
@@ -3620,6 +3925,40 @@ class Files(FileList):
         if row[1].startswith(TRASHED):
             self.put_back()
             return
+        if row[1].startswith(sona_archives.ARCHIVE_DIR_PREFIX):
+            self.go(row[1])
+            return
+        if row[1].startswith(sona_archives.ARCHIVE_FILE_PREFIX):
+            parsed = sona_archives.parse_uri(row[1])
+            arch, inner = parsed[1], parsed[2]
+            name = row[0]
+            self.say(f"Opening {name}.")
+            end = self.keep_running()
+
+            def work():
+                try:
+                    extracted = sona_archives.extract_to_temp(arch, inner)
+                    trouble = None
+                except OSError as e:
+                    extracted, trouble = None, why(e)
+
+                def done():
+                    end()
+                    if trouble:
+                        self.say_still(f"Couldn't open {name}: {trouble}.")
+                    else:
+                        err = open_uri(Gio.File.new_for_path(extracted).get_uri())
+                        if err:
+                            self.say_still(f"Couldn't open {name}: {err}")
+                GLib.idle_add(done)
+            threading.Thread(target=work, daemon=True).start()
+            return
+        if not is_slow(row[1]) and sona_archives.is_archive(row[1]):
+            if load_settings().get("each_window"):
+                self.another(row[1])
+            else:
+                self.go(sona_archives.make_dir_uri(row[1], ""))
+            return
         folder = is_folder(*row)
         if folder is False:
             super().open()
@@ -3631,12 +3970,14 @@ class Files(FileList):
     # ----- windows and tabs -----
 
     def place_here(self):
+        if self.archive:
+            return sona_archives.make_dir_uri(*self.archive)
         return "trash:///" if self.trash else self.folder.get_path()
 
     def folder_here(self):
         """The folder on the line, or else the one that is shown."""
         row = self.selected()
-        if row and not self.trash and is_folder(*row) is not False:     # (None: nobody knows yet)
+        if row and not self.trash and not self.archive and is_folder(*row) is not False:     # (None: nobody knows yet)
             return row[1]
         return self.place_here()
 
@@ -3784,6 +4125,18 @@ class Files(FileList):
             return False
         if not found:
             self.first = None     # it is in the folder that is listed now
+        if self.archive and not found:
+            self.filling = 0
+            try:
+                rows = sona_archives.list_dir(*self.archive, self.hidden, self.sort, folders_first())
+                self.show_rows(rows)
+                if then:
+                    then(True)
+            except OSError as e:
+                self.say(f"Couldn't read the archive: {why(e)}.")
+                if then:
+                    then(False)
+            return False
         if found or not self.trash and is_slow(self.folder.get_path()):
             self.filling = 0
             self.reads += 1
@@ -4397,7 +4750,7 @@ def open_window(app, file, inside=True, then=None):
         return window
     # (For a slow one the answer could take long, and all windows would wait
     # for it. If it is a file after all, that is seen when it is read: go.)
-    into = not path or (inside and (is_slow(path) or os.path.isdir(path)))
+    into = not path or (inside and (is_slow(path) or os.path.isdir(path) or sona_archives.is_archive(path)))
     window = Files(app, file.get_uri() if not path else path if into else os.path.dirname(path), path, then)
     window.present_now()
     return window

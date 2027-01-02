@@ -293,7 +293,7 @@ time.sleep(3)
 
 
 def super_d():
-    background("pluma /home/sona/Desktop/keys-test.txt")
+    background("sona-editor /home/sona/Desktop/keys-test.txt")
     wait_active("keys-test")
     time.sleep(3)
     m = mark()
@@ -611,7 +611,7 @@ check("Enter on Home folder opens it in the file manager", desktop_enter, tidy=[
 def editor_open():
     """A text editor window with the keyboard, for the window keys."""
     if count("keys-test") == 0:
-        background("pluma /home/sona/Desktop/keys-test.txt")
+        background("sona-editor /home/sona/Desktop/keys-test.txt")
         time.sleep(3)
     run("for w in $(xdotool search --onlyvisible --name keys-test); do "
         "xdotool windowactivate --sync $w; done")

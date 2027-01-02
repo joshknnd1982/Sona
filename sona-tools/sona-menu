@@ -1614,18 +1614,18 @@ def run_gui(argv):
             dirs = user_dirs()
             left, right, below = [], [], []       # [(entry, its row)]
 
-            def picture(icon, size):
+            def give_picture(mi, icon, size):
                 image = Gtk.Image.new_from_gicon(icon, Gtk.IconSize.LARGE_TOOLBAR) if isinstance(icon, Gio.Icon) \
                     else Gtk.Image.new_from_icon_name(icon, Gtk.IconSize.LARGE_TOOLBAR)
-                image.set_pixel_size(size)        # (not every icon comes in every size)
-                return image
+                mi.set_image(image)
+                mi.set_always_show_image(True)
+                image.set_pixel_size(size)        # (last: set_image makes it 16)
 
             def dress(mi, icon, letter_name, under=None, strong=False):
                 """A picture before the words, and a second line under them.
                 The words stay a label right inside the entry: only from there
                 does GTK tell a screen reader the entry's letter."""
-                mi.set_image(picture(icon, 32 if strong else 24))
-                mi.set_always_show_image(True)
+                give_picture(mi, icon, 32 if strong else 24)
                 words = GLib.markup_escape_text(letter_name)
                 if strong:
                     words = f"<b>{words}</b>"
@@ -1681,8 +1681,7 @@ def run_gui(argv):
                   line("Search", "system-search", do=self.search_from_classic),
                   line("Run", "system-run", RUN[1], letter_name="_Run...")], right, 1))
             head = Gtk.ImageMenuItem(label=self.person())
-            head.set_image(picture("user-info", 32))
-            head.set_always_show_image(True)
+            give_picture(head, "user-info", 32)
             head.set_sensitive(False)             # only to be seen: the arrow keys pass it by
             # Plain words, and no entry: a screen reader counts the entries
             # ("1 of 20"), and this one would be the first.
