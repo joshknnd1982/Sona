@@ -105,6 +105,9 @@ let
     # Only the install disc uses it, and the refresh works the disc out
     # when it moves; building a disc for it would take an hour.
     sona-linux-installer = elsewhere;
+    # Organization-wide AI rules and public Sona skills (sona-linux/.github):
+    # plain Markdown files copied into /etc/sona/ai-skills; no package to run.
+    sona-org-rules = elsewhere;
     sona-studio = tested [ c.studio c.studio-effects c.studio-instruments ] (app "sona-studio");
     sona-mud = app "sona-mud";
     sona-jukebox = app "sona-jukebox";
