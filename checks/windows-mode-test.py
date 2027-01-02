@@ -15,7 +15,8 @@ what that is called, and what is said.
     area, the volume; a maximized window ends above it;
   - the Start menu: both columns with the arrow keys, the submenus, a
     program that is started and then counted, with keys and with the mouse;
-  - My Computer, and the words of the window for turning off;
+  - My Computer;
+  - if the mode can't start, the plain Desktop is there;
   - every control that the keyboard can go to has a name.
 
     dbus-run-session -- PYTHON checks/windows-mode-test.py SONA XVFB XDOTOOL \\
@@ -660,6 +661,22 @@ try:
     tool("sona-menu")
     check(wait(lambda: windows("Sona Main Menu"), 20), "the menu is the Main Menu")
     key("Escape")
+
+    # ----- nobody is left without a Desktop -----
+    stop(desktop)
+    wait(lambda: not windows("Desktop"))
+    broken = os.path.join(WORK, "broken")
+    os.makedirs(broken)
+    shutil.copy(os.path.join(TOOLS, "sona-desktop"), broken)
+    with open(os.path.join(broken, "sona_windows_mode.py"), "w") as f:
+        f.write("raise RuntimeError('broken for the test')\n")
+    with open(SETTINGS, "w") as f:
+        json.dump({"windows_mode": True}, f)
+    desktop = start([sys.executable, "-B", os.path.join(broken, "sona-desktop")], env=env, stderr=log, stdout=log)
+    check(wait(lambda: windows("Desktop") and windows("Start bar"), 20) and not windows("Taskbar"),
+          "if the mode can't start, the plain Desktop is there")
+    rows = [name for what, name, _f, _p in tree() if what == "table cell"]
+    check("Home folder" in rows, "with its list", rows)
 finally:
     for p in reversed(started):
         stop(p)
