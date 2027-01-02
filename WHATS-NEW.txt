@@ -10,6 +10,14 @@ says.
 January 1, 2027
 ---------------
 
+- The Sona desktop has a Start button, at the bottom left of the screen, as
+  on Windows. A click or a finger on it opens the Main Menu, so someone who
+  looks at your screen finds it too. On the Desktop, Tab goes to it, and
+  Enter or Space opens the menu. Tab again or Escape goes back. The Windows
+  key opens the menu as before. The button's bar is always in sight, so
+  windows that fill the screen are a little less tall. If you don't want
+  it: Sona Manager, Desktops, "Show the Start button at the bottom of the
+  screen".
 - Klango, the audio portal and social network for blind people, can now be
   added in Sona Manager (Get Software), or with sona add klango. It is
   Klango 4 for Linux, a beta version, so Wine is not needed. The first
