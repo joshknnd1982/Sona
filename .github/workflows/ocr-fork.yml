@@ -1,0 +1,21 @@
+name: Text recognition on every desktop (my fork only)
+on: { push: { branches: [ ocr-check-before ] } }
+permissions: { contents: read }
+concurrency: { group: "${{ github.ref }}", cancel-in-progress: true }
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        what:
+          - build -L --no-link .#checks.x86_64-linux.programs
+          - 'eval --raw .#nixosConfigurations.sona-iso.config.environment.systemPackages --apply "ps: builtins.concatStringsSep \" \" (builtins.filter (n: builtins.match \".*(tesseract|poppler|ffmpeg).*\" n != null) (map (p: p.name) ps))"'
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/nix-computer
+      - run: |
+          set -o pipefail
+          nix ${{ matrix.what }} 2>&1 | tail -60
+        shell: bash
