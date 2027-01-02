@@ -24,9 +24,9 @@
 # never pushes --mirror. Branches and tags only in a mirror (such as the
 # linda fork's ubuntu/build-and-test) are never touched.
 #
-# A timer on Chase's computer runs it twice a day, before and after the
-# daily version refresh (.github/workflows/refresh-versions.yml), which then
-# finds what is new. Pushing uses gh's login: on a developer's computer "gh
+# GitHub runs it twice a day (.github/workflows/sync-mirrors.yml), before and
+# after the daily version refresh (.github/workflows/refresh-versions.yml),
+# which then finds what is new. Pushing uses gh's login: on a developer's computer "gh
 # auth login", in GitHub Actions the GH_TOKEN environment variable
 # (.github/workflows/sync-mirrors.yml says which token).
 #
