@@ -168,7 +168,6 @@ let
     freight-fate = teamPrograms.freight-fate;
     infovox-330 = recipe ./infovox-330.nix;
     lindeck-classic = recipe ./lindeck-classic.nix;
-    mega-city = recipe ./mega-city.nix;
     nfl-football-4 = recipe ./nfl-football-4.nix;
     open-world = p.open-world;
     # Its tests are in the "programs" check, which the refresh always runs.
@@ -177,7 +176,6 @@ let
     steam-audio = recipe ./steam-audio.nix;
     teamtalk = recipe ./teamtalk.nix;
     teamtalk-sdk = recipe ./teamtalk-sdk.nix;
-    the-killer = recipe ./the-killer.nix;
   };
   # A module started with --wav says a text into a file.
   moreTests = lib.mapAttrs (name: engine: [

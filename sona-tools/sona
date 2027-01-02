@@ -576,9 +576,6 @@ SONA_PROGRAMS = {"sona-sonobus": "sona-sonobus",
 # Players' Linux ports of four iOS audio games (audio-game-ports.nix).
 SONA_PROGRAMS.update({name: name for name in
                       ("sona-papa-sangre", "sona-papa-sangre-2", "sona-the-nightjar", "sona-audio-defence")})
-# Chase's NVGT games: The Killer (the-killer.nix) and Mega City (mega-city.nix).
-SONA_PROGRAMS["sona-the-killer"] = "sona-the-killer"
-SONA_PROGRAMS["sona-mega-city"] = "sona-mega-city"
 # NFL Football 4, by Josh Kennedy (nfl-football-4.nix).
 SONA_PROGRAMS["nfl-football-4"] = "nfl-football-4"
 # The packs of more effects for Sona Studio (sona-studio/effect-packs.nix):
@@ -2163,12 +2160,10 @@ APPS = {
     "claude-code": ("Claude Code", ()),
     "claude-desktop": ("Claude Desktop", ()),
     "codex": ("Codex", ()),
-    "mega-city": ("Mega City", ("sona-mega-city",)),
     "nfl-football-4": ("NFL Football 4", ("nfl-football-4",)),
     "open-world": ("Open World", ("open-world",)),
     "rsgames": ("RS Games", ("rsgames",)),
     "teamtalk": ("TeamTalk", ("teamtalk", "teamtalk5")),
-    "the-killer": ("The Killer", ("sona-the-killer",)),
 }
 # Libraries among them, and the apps each is for. A person knows only the
 # apps, so those stand for the library: it is installed, and open, when one
@@ -2258,7 +2253,7 @@ def do_app_updates_choice(on):
 
 STORE_ITEM = re.compile(r"/nix/store/[0-9a-z]{32}-([^/]+)")
 # The version in a package's name starts at the first number after a "-":
-# sona-mega-city-1.95.0-20261224.1 is sona-mega-city. But a small number
+# sona-papa-sangre-1.0.0-20261224.1 is sona-papa-sangre. But a small number
 # right before it is still the name: sona-education-2-1.3.0 is
 # sona-education-2.
 STORE_VERSION = re.compile(r"-(?=[0-9])(?![0-9]{1,2}-[0-9]).*$")
@@ -15343,7 +15338,7 @@ class NixOSBackend:
         # A program that is listed by its own name as well is shown once, by that.
         own = {name for name, _, _ in found}
         found += [item for item in grouped if item[0].split(".")[1] not in own]
-        # Sona's own packages (The Killer, Mega City and others): not in nixpkgs.
+        # Sona's own packages (NFL Football 4, Papa Sangre and others): not in nixpkgs.
         have = {name for name, _, _ in found}
         low = [w.lower() for w in words]
         for name, about in sona_extras():
