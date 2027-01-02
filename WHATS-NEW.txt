@@ -7,6 +7,18 @@ If you don't want something, it can be turned off or changed as each entry
 says.
 
 
+January 2, 2027
+---------------
+
+- Linda can read the words in a picture on every Sona (Linda+R), and so can
+  what builds on her, such as VisionClaw with the menus of games. The program
+  for it was missing on computers that have MATE next to the Sona desktop,
+  which most have. The Desktop's menu was short of three things there too,
+  and has them now: Look for words in it, for a picture, Make a text file of
+  it, for a PDF, and Save just the sound, for a film. English only. There is
+  nothing to switch off: no picture is read until you ask.
+
+
 January 1, 2027
 ---------------
 

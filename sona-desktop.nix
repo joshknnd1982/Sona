@@ -192,12 +192,6 @@ let
     mate-media
     atril
     engrampa
-    # What the Desktop's menu does with a file (sona-desktop, fitting): the
-    # text of a PDF, the sound of a film, the words in a picture (English
-    # only: every language of tesseract is about 1 GB).
-    poppler-utils
-    ffmpeg-headless
-    (tesseract.override { enableLanguages = [ "eng" ]; })
     eom
     mate-terminal
     pluma
@@ -928,9 +922,18 @@ in
       # Mouse pointers in black, white and amber, easy to see for low vision
       # (Sona Manager, Display, Look, Pointer).
       bibata-cursors
+      # The words in a picture: for Linda's text recognition (Linda+R) and
+      # what builds on it, and for the Desktop's menu. English only: every
+      # language of tesseract is about 1 GB.
+      (tesseract.override { enableLanguages = [ "eng" ]; })
       # The programs (Pluma, Atril, Eye of MATE, Engrampa and MATE Terminal)
       # come with MATE, or mateParts above.
-    ]) ++ lib.optional config.sona.programs.calculator.enable pkgs.gnome-calculator;
+    ]) ++ lib.optionals desks.sona [
+      # What else the Desktop's menu does with a file (sona-desktop,
+      # fitting): the text of a PDF, and the sound of a film.
+      pkgs.poppler-utils
+      pkgs.ffmpeg-headless
+    ] ++ lib.optional config.sona.programs.calculator.enable pkgs.gnome-calculator;
   }
 
   (lib.mkIf xDesktop {

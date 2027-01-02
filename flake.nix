@@ -2348,6 +2348,9 @@
                 && !builtins.elem "mate-session-manager" (namesIn deskSona)
                 && !builtins.elem "mate-panel-with-applets" (namesIn deskSona))
               "The Sona desktop alone still has MATE's session or Caja, or lost Marco or its keys";
+            assert lib.assertMsg (lib.all (c: builtins.elem "tesseract" (namesIn c)) [ deskNone deskSona deskMate deskKde deskLindeck ]
+                && lib.all (c: lib.all (name: builtins.elem name (namesIn c)) [ "poppler-utils" "ffmpeg-headless" ]) [ deskNone deskSona ])
+              "A desktop lacks the program for the words in a picture, or the Sona desktop those for PDFs and films";
             assert lib.assertMsg (!builtins.elem "caja-with-extensions" (namesIn deskMate)
                 && !builtins.elem "caja-with-extensions" (namesIn deskNone)
                 && deskNone.xdg.mime.defaultApplications."inode/directory" == "sona-files.desktop"

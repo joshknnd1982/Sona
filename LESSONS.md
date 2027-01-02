@@ -1223,6 +1223,13 @@ a virtual machine.
   /etc/nixos. Without a key, the two copies stop every later update on that
   computer: "The option ... is already declared". With it, NixOS takes one
   of them. Nobody can add it later to a copy that is already out there.
+- mateParts in sona-desktop.nix is only for a computer without MATE: it
+  holds what MATE's module would bring. Anything else that a desktop needs
+  goes in the list "With every desktop" below it. tesseract, pdftotext and
+  ffmpeg were in mateParts, and most computers have MATE too, so they had
+  none of them. Nothing said so: a menu entry that looks for its program
+  just isn't there, and Linda+R said that tesseract is not installed.
+  Found on January 2, 2027. The check of the desktops looks for them now.
 
 
 ## 8. Updates, GitHub and the store of ready-built parts
