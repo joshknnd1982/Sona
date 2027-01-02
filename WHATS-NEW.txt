@@ -20,6 +20,12 @@ January 2, 2027
   the keyboard, a screen reader and the mouse. It is off until you switch it
   on. Switched off again, the Sona desktop is as it was, with your look, your
   sounds and your keys. README.txt has all the keys. By Josh Kennedy.
+- Sona Terminal takes the place of MATE Terminal on the Sona desktop.
+  Control+Alt+T, Terminal here in Sona Files and the Desktop, and Run in a
+  terminal now open Sona Terminal (built on the same accessible VTE engine
+  so Linda reads it the same way). Supports tabs (Control+Shift+T,
+  Control+Shift+W, Control+Page Down/Up), copy and paste (Control+Shift+C
+  and Control+Shift+V), and text size controls.
 - Sona Document Reader takes the place of Atril for reading PDF files on the
   Sona desktop. Press Enter on a PDF to read it as plain text, page by page
   or all at once (View menu). Control+Page Down and Control+Page Up (or
