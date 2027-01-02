@@ -10,6 +10,21 @@ says.
 January 1, 2027
 ---------------
 
+- Package files from the internet install with Enter. Download a program for
+  any common Linux, press Enter on the file in Sona Files or on the Desktop,
+  and Sona Manager opens, says what it is, and installs it, with no terminal.
+  It takes .deb (Debian, Ubuntu), .rpm (Fedora, Red Hat, openSUSE), Arch, Void
+  and Slackware packages, AppImages, snaps, Flatpaks, packages made for Sona
+  and NixOS (.nix-closure.xz, .nix), and archives with a ready-made program in
+  them. Sona Manager makes a package for Sona of it, for your account only. A
+  speech engine in one is there for every screen reader (Speech, in Sona
+  Manager). To see them, open them or remove them: Sona Manager, Package
+  Files. In a terminal: sona package. Nobody at Sona checks these files, so
+  install only what you trust. Not every one works: Sona Manager says so when
+  something it needs is missing, and when its windows are of a kind that no
+  screen reader can read. An AppImage can also be run without
+  installing it. To open such files with another program instead, choose it
+  with Open With in the Menu key's menu. By Josh Kennedy.
 - Klango, the audio portal and social network for blind people, can now be
   added in Sona Manager (Get Software), or with sona add klango. It is
   Klango 4 for Linux, a beta version, so Wine is not needed. The first
