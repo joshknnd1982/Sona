@@ -1,0 +1,38 @@
+name: All checks of Windows desktop mode, final state (my fork only)
+on:
+  push:
+    branches: [ test-windows-mode-final ]
+permissions:
+  contents: read
+concurrency:
+  group: "${{ github.ref }}-${{ github.workflow }}"
+  cancel-in-progress: true
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        what:
+          - build -L --no-link .#checks.x86_64-linux.programs
+          - build -L --no-link .#checks.x86_64-linux.windows-mode
+          - build -L --no-link .#checks.x86_64-linux.hardware
+          - build -L --no-link .#checks.x86_64-linux.installer
+          - build -L --no-link .#checks.x86_64-linux.linda-sources
+          - build -L --no-link .#checks.x86_64-linux.desktop-menu
+          - build -L --no-link .#checks.x86_64-linux.menu-keys
+          - build -L --no-link .#checks.x86_64-linux.manager-window
+          - build -L --no-link .#checks.x86_64-linux.files-window
+          - build -L --no-link .#checks.x86_64-linux.tray-status
+          - eval --raw .#sona-system.drvPath
+          - eval --raw .#nixosConfigurations.sona-iso.config.system.build.toplevel.drvPath
+          - build -L --no-link .#sona-desktop-keys-test
+          - build -L --no-link .#sona-vm-test
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/nix-computer
+      - shell: bash
+        run: |
+          set -o pipefail
+          nix ${{ matrix.what }} 2>&1 | grep -v '^copying\|^ *[/]nix' | tail -400
