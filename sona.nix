@@ -454,7 +454,7 @@ in
   # need a terminal (Terminal=true in their menu entry) open in it too.
   xdg.terminal-exec = {
     enable = true;
-    settings.default = [ "mate-terminal.desktop" ];
+    settings.default = [ "sona-terminal.desktop" ];
   };
   # LightDM starts the desktop. Each computer turns on automatic login for
   # its own user, so you go straight to the desktop. Its login screen is
