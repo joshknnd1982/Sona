@@ -285,6 +285,15 @@ def click(x, y, button=1, times=1):
     xdo("click", "--repeat", str(times), "--delay", "80", str(button))
 
 
+def click_on(name, role=None, button=1, times=1):
+    """Clicks on the thing of this name, once it is there."""
+    at = wait(lambda: middle(name, role), 5)
+    if at is None:
+        return check(False, f"{name} is there to be clicked on", sorted({n for _, n, _f, _p in tree() if n}))
+    click(*at, button=button, times=times)
+    return True
+
+
 mark = 0
 
 
@@ -414,13 +423,12 @@ try:
     wait(lambda: not any(n.startswith("many") for _, n, _f, _p in tree()))
 
     # ----- the icons with the mouse -----
-    at = middle("letter.txt", "list item")
-    click(*at)
+    click_on("letter.txt", "list item")
     check(on("letter.txt"), "a click goes to an icon")
     began("-", 0)
-    click(*at, times=2)
+    click_on("letter.txt", "list item", times=2)
     check(began("writer "), "a double click opens it")
-    click(*at, button=3)
+    click_on("letter.txt", "list item", button=3)
     check(wait(lambda: middle("Rename", "menu item")), "a right click opens its menu")
     key("Escape")
     click(left, top, button=3)
@@ -444,22 +452,20 @@ try:
     wid = windows("Second Letter")[-1]
     tool(XDOTOOL, "windowactivate", "--sync", wid)
     time.sleep(0.5)
-    spot = middle("Second Letter", "push button")
-    click(*spot, button=3)
-    check(wait(lambda: middle("Maximize", "menu item")), "a right click on a window button opens its menu")
-    click(*middle("Maximize", "menu item"))
+    click_on("Second Letter", "push button", button=3)
+    check(click_on("Maximize", "menu item"), "a right click on a window button opens its menu")
     time.sleep(1.5)
     area = dict(part.split("=") for part in xdo("getwindowgeometry", "--shell", wid) if "=" in part)
-    bottom = next(p[1] for w, n, f, p in tree() if n == "Start" and w == "push button")
-    check(int(area["Y"]) + int(area["HEIGHT"]) <= bottom + 2 and int(area["WIDTH"]) > 1200,
+    bottom = (middle("Start", "push button") or (0, 0))[1]
+    check(int(area["Y"]) + int(area["HEIGHT"]) < bottom and int(area["WIDTH"]) > 1200,
           "a maximized window ends above the taskbar", (area, bottom))
     picture("maximized")
-    click(*middle("Second Letter", "push button"))
+    click_on("Second Letter", "push button")
     check(wait(lambda: middle("Second Letter, minimized", "push button")), "a click on the front window's button minimizes it")
     began("-", 0)
-    click(*middle("Second Letter, minimized", "push button"))
+    click_on("Second Letter, minimized", "push button")
     check(began("front Second Letter"), "and the next click brings it back")
-    click(*middle("First Letter", "push button"))
+    click_on("First Letter", "push button")
     check(began("front First Letter"), "a click on another button brings that window to the front")
 
     tool("sona-switch", "taskbar", "next")
@@ -562,10 +568,7 @@ try:
     tool("sona-menu")
     wait(lambda: windows("Start menu"))
     time.sleep(1)
-    spot = middle("My Computer", "menu item")
-    check(spot, "the Start menu is there for the mouse")
-    if spot:
-        click(*spot)
+    click_on("My Computer", "menu item")
     check(wait(lambda: windows("My Computer"), 20), "a click on My Computer opens it")
 
     # ----- My Computer -----
@@ -582,10 +585,7 @@ try:
     tool("sona-menu")
     wait(lambda: windows("Start menu"))
     time.sleep(1)
-    spot = middle("Sona Files", "menu item")
-    check(spot, "Sona Files is among the programs on the left")
-    if spot:
-        click(*spot)
+    click_on("Sona Files", "menu item")
     check(began("sona-files"), "a click starts it")
     check(json.loads(read(os.path.join(CONFIG, "sona", "menu-used.json")) or "{}").get("sona-files.desktop") == 1,
           "and it is counted", read(os.path.join(CONFIG, "sona", "menu-used.json")))
