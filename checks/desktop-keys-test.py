@@ -287,57 +287,56 @@ time.sleep(5)
 to_desktop()
 time.sleep(3)
 
-# ----- my fork only: how often -----
+# ----- my fork only: where the keyboard goes -----
 
-def menu_often(times):
+def on_desktop():
+    """Super+D shows the Desktop, or brings the windows back: until the keyboard is on the Desktop."""
+    for _ in range(3):
+        if active() == "Desktop":
+            return
+        key("super+d")
+        time.sleep(1.5)
+
+
+def where(when, menu, times=4):
     good = 0
     for n in range(times):
-        to_desktop()
+        on_desktop()
+        first = active()
         m = mark()
         key("super+space" if n % 2 else "alt+F1")
-        wait_active("^Sona Main Menu$", timeout=30)
-        time.sleep(3)
-        got = spoken(m)
-        ok = "sona main menu" in got.lower()
-        good += ok
-        print(f"OFTEN menu {n}: {'title' if ok else 'NO title'}: {got}", flush=True)
+        wait_active(menu, timeout=30)
+        time.sleep(2)
         key("Escape")
         time.sleep(2)
-        wait_active("^Desktop$", timeout=20)
-    print(f"OFTEN result: the title of the Main Menu was said {good} of {times} times", flush=True)
+        now = active()
+        good += first == now == "Desktop"
+        print(f"WHERE {when} {n}: from {first!r}, after the menu on {now!r}; windows {windows_now()}", flush=True)
+    print(f"WHERE result, {when}: back on the Desktop {good} of {times} times", flush=True)
 
 
-def mail_often(times, when):
-    good = 0
-    for n in range(times):
-        to_desktop()
-        before, m = active(), mark()
-        key("ctrl+alt+e")
-        deadline, now = time.time() + 120, before
-        while time.time() < deadline:
-            now = active()
-            if now and now not in (before, "Desktop"):
-                break
-            time.sleep(1)
-        time.sleep(5)
-        got = spoken(m)
-        good += bool(got)
-        print(f"OFTEN mail {when} {n}: {now}: {got[:200] or 'NOTHING'}", flush=True)
-        win = run("xdotool getactivewindow").strip()
-        key("alt+F4")
-        time.sleep(3)
-        machine.execute(person(f"xdotool windowclose {win}"))
-        time.sleep(2)
-        reset()
-    print(f"OFTEN result: the window for e-mail was read {good} of {times} times, {when}", flush=True)
+def switch(word):
+    before = active()
+    run("sona-desktop windows-mode " + word)
+    time.sleep(8)
+    print(f"WHERE switched {word}: the keyboard was on {before!r} and is on {active()!r}; windows {windows_now()}", flush=True)
 
 
-menu_often(40)
-mail_often(5, "at first")
+CLASSIC, START = "^Sona Main Menu$", "^Start menu$"
+where("no window open", CLASSIC)
+machine.succeed(person("touch /home/sona/Desktop/where-test.txt"))
+background("sona-editor /home/sona/Desktop/where-test.txt")
+wait_active("where-test", timeout=60)
+where("a window open", CLASSIC)
 if False:
-    run("sona-desktop windows-mode on")
-    time.sleep(8)
-    run("sona-desktop windows-mode off")
-    time.sleep(8)
-    menu_often(10)
-mail_often(5, "after that")
+    on_desktop()
+    switch("on")
+    where("mode on, switched from the Desktop", START)
+    switch("off")
+    where("mode off, switched from the Desktop", CLASSIC)
+    for word, menu in (("on", START), ("off", CLASSIC)):
+        if active() == "Desktop":
+            key("super+d")
+            time.sleep(2)
+        switch(word)
+        where(f"mode {word}, switched from a window", menu)
