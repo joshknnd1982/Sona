@@ -137,12 +137,6 @@
     "rev": "1ad3fa8d4fc2cadbd55d0a567541fa5e04b9da44",
     "hash": "sha256-c6zDStZ3cqBGlRRFBIdJFtOb4d1kSWtFY3s8vUS3wR8="
   },
-  "mega-city": {
-    "from": "hand",
-    "why": "The game and its server on sonalinux.com must be the same build: whoever puts a new build on the server changes it here.",
-    "version": "1.95.0-20261224.1",
-    "hash": "sha256-pIUR22BBJ+ME86TVRHwwqZLJFn+9oKaEWB0/7awqpp4="
-  },
   "mitalk-reborn": {
     "from": "commits",
     "repo": "sona-linux/mitalk_reborn",
@@ -250,12 +244,6 @@
     "file": "tt5sdk_v@VERSION@_ubuntu26_x86_64.7z",
     "version": "5.23a",
     "hash": "sha256-g3LTWNNKz4XCARBrHnuvN3O2Mus2TkcvLVrWznEGD8Y="
-  },
-  "the-killer": {
-    "from": "hand",
-    "why": "The game and its server on sonalinux.com must be the same build: whoever puts a new build on the server changes it here.",
-    "version": "1.95.0-20261217.12",
-    "hash": "sha256-rJa15UqDq5vZgXhdaH3jW28KgdFwehUo+jZvCA4a2Qo="
   },
   "winspeech-c89": {
     "from": "commits",

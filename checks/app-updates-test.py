@@ -135,9 +135,9 @@ check("a program is known by its package's name, through its wrapper",
       or "sona-studio" in m.process_names([PY, STUDIO], PY))
 check("and by the name of the command it runs",
       "virtual-cables" in m.process_names(["virtual-cables"], ""))
-MEGA = "/nix/store/" + "f" * 32 + "-sona-mega-city-1.95.0-20261224.1/share/mega-city/client"
+PORT = "/nix/store/" + "f" * 32 + "-sona-papa-sangre-1.95.0-20261224.1/share/papa-sangre/client"
 check("a package's name ends where its version begins, also when a date is part of that",
-      m.process_names([MEGA], "") == {"sona-mega-city", "client"})
+      m.process_names([PORT], "") == {"sona-papa-sangre", "client"})
 LESSONS = "/nix/store/" + "f" * 32 + "-sona-education-2-1.3.0/share/start"
 check("but a number that belongs to the name stays in it",
       m.process_names([LESSONS], "") == {"sona-education-2", "start"})
@@ -320,7 +320,7 @@ was = m.removable_programs
 m.removable_programs = lambda: [{"id": "dice-dash-party", "installed": False},
                                 {"id": "freight-fate", "installed": True}]
 check("which apps this computer has: by their commands, and the team's by Sona's list",
-      m.apps_here(["sona-studio", "postroom", "teamtalk", "claude-code", "mega-city", "codex",
+      m.apps_here(["sona-studio", "postroom", "teamtalk", "claude-code", "nfl-football-4", "codex",
                    "codex-access", "antigravity-cli", "sound-packs", "dice-dash-party", "freight-fate",
                    "never-heard-of"], bins=(bins,))
       == {"sona-studio", "teamtalk", "claude-code", "codex", "codex-access", "antigravity-cli",

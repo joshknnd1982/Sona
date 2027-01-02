@@ -116,7 +116,7 @@ EOF
       mkdir checks
       touch program-starts.nix checks/program-starts-test.py
       echo '{{ "rsgames": {{ "version": "1.0", "hash": "sha256-1" }},
-              "mega-city": {{ "version": "1.0", "hash": "sha256-1" }},
+              "nfl-football-4": {{ "version": "1.0", "hash": "sha256-1" }},
               "fenrir": {{ "version": "1.0", "hash": "sha256-1", "part": "core" }} }}' > program-versions.json
     """)
     machine.wait_for_unit("fake-github.service")
@@ -353,12 +353,12 @@ with subtest("A program with a recipe in Sona is updated too, but nothing of the
     """)
     core3 = machine.succeed("git -C /srv/Sona rev-parse main").strip()
     pins = publish()
-    assert sorted(pins["programs"]) == ["mega-city", "rsgames"], pins
+    assert sorted(pins["programs"]) == ["nfl-football-4", "rsgames"], pins
     machine.succeed("test -e /run/current-system/sw/bin/rsgames")
-    machine.fail("test -e /run/current-system/sw/bin/sona-mega-city")
+    machine.fail("test -e /run/current-system/sw/bin/nfl-football-4")
     out = machine.succeed("sona update apps 2>&1")
     print(out)
-    assert "Updated: RS Games." in out and "Mega City" not in out, out
+    assert "Updated: RS Games." in out and "NFL Football 4" not in out, out
     versions = json.loads(machine.succeed("cat /etc/sona/app-versions.json"))
     assert versions["programs"]["rsgames"] == {"pinned": True, "rev": "1.1", "version": "1.1"}, versions
     assert "fenrir" not in versions["programs"], versions
