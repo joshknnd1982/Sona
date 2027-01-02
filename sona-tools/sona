@@ -22256,7 +22256,7 @@ def run_gui(update=False, tab=None, fix=None, files=None):
                         package.forget()
                         self.say("Nothing was installed.")
                         go_on()
-                self.package_get(package.title, lambda log: files.sources.make(package, log), go_on,
+                self.package_get(package.title, lambda log: files.make(package, log), go_on,
                                  offer=not paths[1:], choose=choose)
             large = os.path.isfile(path) and os.path.getsize(path) > 10 ** 8
             self.work(f"Looking at {name}." + (" It is a large file, so this can take a minute." if large else ""),
