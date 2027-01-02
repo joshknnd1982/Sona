@@ -36,6 +36,10 @@ January 1, 2027
   screen reader can read. An AppImage can also be run without
   installing it. To open such files with another program instead, choose it
   with Open With in the Menu key's menu. By Josh Kennedy.
+- Opening a cloud account folder (OneDrive, Google Drive and the others
+  in the Cloud folder) no longer locks the desktop up while the service
+  answers slowly. The folder is read in the background, Files says it is
+  still reading, and everything else keeps working meanwhile.
 - Klango, the audio portal and social network for blind people, can now be
   added in Sona Manager (Get Software), or with sona add klango. It is
   Klango 4 for Linux, a beta version, so Wine is not needed. The first
