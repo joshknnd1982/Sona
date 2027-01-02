@@ -18,6 +18,15 @@ January 1, 2027
   windows that fill the screen are a little less tall. If you don't want
   it: Sona Manager, Desktops, "Show the Start button at the bottom of the
   screen".
+- ARSS reads RSS and Atom feeds, plays podcasts and lists Czech TV and
+  radio programmes, including Nova Sport 3 to 6 and Oneplay Sport 1 to 4.
+  With two or more feeds or podcasts, open All to read articles or
+  browse episodes together. Sort them by date or by source.
+  Use the arrow keys to move through a list even when the mouse pointer
+  is over it. Press Enter to open the item. From articles or episodes,
+  press Backspace to return to the same subscription. Press it again to
+  focus the RSS or Podcasts tab. Add or remove ARSS in Sona Manager under
+  Get Software, or use "sona add arss" and "sona remove arss".
 - Opening a cloud account folder (OneDrive, Google Drive and the others
   in the Cloud folder) no longer locks the desktop up while the service
   answers slowly. The folder is read in the background, Files says it is
