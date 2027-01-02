@@ -271,7 +271,7 @@ with subtest("The voice everything uses by default is OpenEVV"):
 with subtest("The screen reader speaks when a window opens"):
     machine.sleep(3)
     record("screen-reader")
-    machine.execute(person("pluma \"/home/sona/Desktop/What's new in Sona.txt\"") + " >/dev/null 2>&1 &")
+    machine.execute(person("sona-editor \"/home/sona/Desktop/What's new in Sona.txt\"") + " >/dev/null 2>&1 &")
     machine.wait_for_window("What's new in Sona", timeout=120)
     machine.sleep(10)
     loud = heard("screen-reader")
