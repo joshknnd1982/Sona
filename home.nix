@@ -433,6 +433,26 @@ in
         fi
       done
     fi
+    # Public Sona development skills from github.com/sona-linux/.github
+    # (/etc/sona/ai-skills), copied for Gemini/Antigravity, Claude Code, and
+    # Codex. Only folders Sona created (.sona-skill) are updated; a skill the
+    # person wrote themselves is never touched.
+    skills=/etc/sona/ai-skills
+    if [ -d "$skills" ]; then
+      for root in "$HOME/.gemini/config/skills" "$HOME/.claude/skills" "$HOME/.codex/skills"; do
+        mkdir -p "$root"
+        for src in "$skills"/*; do
+          [ -d "$src" ] || continue
+          name=$(basename "$src")
+          dest="$root/$name"
+          if [ ! -e "$dest" ] || [ -e "$dest/.sona-skill" ]; then
+            rm -rf "$dest"
+            cp -r --no-preserve=mode,ownership "$src" "$dest"
+            touch "$dest/.sona-skill"
+          fi
+        done
+      done
+    fi
   '';
 
   # Antigravity's terminal sandbox (agy --sandbox, and Sandbox in the
