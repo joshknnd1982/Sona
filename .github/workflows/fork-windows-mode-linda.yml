@@ -1,0 +1,20 @@
+name: Windows desktop mode with Linda, the short version (my fork only)
+on:
+  push:
+    branches: [ test-windows-mode-linda ]
+permissions:
+  contents: read
+concurrency:
+  group: "${{ github.ref }}-${{ github.workflow }}"
+  cancel-in-progress: true
+jobs:
+  linda:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/nix-computer
+      - shell: bash
+        run: |
+          set -o pipefail
+          nix build -L --no-link .#sona-desktop-keys-test 2>&1 | grep -v '^copying\|^ *[/]nix' | tail -900
