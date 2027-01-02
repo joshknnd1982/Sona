@@ -426,6 +426,7 @@ def switched_on():
     time.sleep(2)
     check(front() == "Manager", "the keyboard stays in the window it was in", front())
     stop(manager)
+    check(wait(lambda: front() == "Desktop"), "when that window closes, the Desktop has the keyboard", front())
     check(tool("sona-desktop", "windows-mode", "on") == "Windows desktop mode is on already.", "twice is said")
     click(*BESIDE)
     key("Home")
@@ -723,6 +724,22 @@ def switched_off():
     start([os.path.join(BIN, "sona-menu")], env=env, stderr=log)      # (the first one stays)
     check(wait(lambda: windows("Sona Main Menu"), 20), "the menu is the Main Menu")
     key("Escape")
+
+    # ----- switched while the Desktop or the taskbar has the keyboard -----
+    wait(lambda: not windows("Sona Main Menu"))
+    xdo("windowactivate", *windows("Desktop")[:1])
+    check(wait(lambda: front() == "Desktop"), "the keyboard is on the plain Desktop", front())
+    tool("sona-desktop", "windows-mode", "on")
+    check(wait(lambda: windows("Taskbar"), 20), "the mode is on again")
+    check(wait(lambda: front() == "Desktop"), "the keyboard goes along to the Desktop with icons", front())
+    time.sleep(1)
+    key("End")
+    check(on("zebra.txt"), "and its keys work at once", last_on())
+    key("Tab")
+    check(wait(lambda: front() == "Taskbar"), "the keyboard is on the taskbar", front())
+    tool("sona-desktop", "windows-mode", "off")
+    check(wait(lambda: windows("Start bar") and not windows("Taskbar"), 20), "the mode is off again")
+    check(wait(lambda: front() == "Desktop"), "the keyboard goes along to the plain Desktop", front())
 
     # ----- nobody is left without a Desktop -----
     stop(desktop)
