@@ -140,7 +140,23 @@ What you get
   unless added: in Sona Manager's Get Software, under Speech and
   accessibility, or sona add dectalk-pc; its voices are in Speech Dispatcher at
   once, without logging out; to hear one, Sona Manager, Speech, Speech
-  Dispatcher engine; in a terminal: spd-say -o dtpc1-46-us hello), Klattara (a formant speech
+  Dispatcher engine; in a terminal: spd-say -o dtpc1-46-us hello),
+  Reborn voices (eleven speech synthesizers of the 1970s to 1990s, their
+  engines rebuilt in C: WinSpeech, ProVoice, CyberTalk, AcuVoice,
+  SmoothTalker, which is the voice of Dr. Sbaitso, SoftVoice, Keynote
+  GOLD in six languages, Infovox 230 in twelve, Prose 2000, MITalk and
+  Orpheus in 26 languages, each a voice of its own for Linda's Speech
+  Dispatcher choice, Orca and Fenrir; each engine's own settings have a
+  command, such as softvoice-settings, which lists them; Infovox 230 comes
+  in two versions, 2.2 of 2002 and 1.12 of 1998, and Infovox 230 synth
+  version in Sona Manager, Speech, chooses one, as does a voice with "synth
+  version" in its name, in the screen reader's own list of voices;
+  built on your computer; free of charge, but only partly free software;
+  not installed unless
+  added: in Sona Manager's Get Software, under Speech and accessibility,
+  or sona add reborn-voices; to hear one, Sona Manager, Speech, Speech Dispatcher
+  engine; in a terminal: mitalk-say hello),
+  Klattara (a formant speech
   synthesizer for American English with five voices, by RetroBunn and
   joshknnd1982, for Linda's Speech Dispatcher choice, Orca and Fenrir; not
   installed unless added: in Sona Manager's Get Software, under Speech and

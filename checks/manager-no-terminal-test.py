@@ -13,6 +13,9 @@ display, read from where the focus goes and what is said (SONA_DEBUG_FOCUS):
   bottom of the screen" (sona-desktop start-button off);
 - Speech: "Dictation's speech model" chooses Small, which is written for
   sona-dictate;
+- Speech: with the Infovox 230 engine there, "Infovox 230 synth version"
+  offers 2.2 and 1.12; Preview says a sentence in that version, and OK gives
+  it to the engine's own settings command;
 - Network: Check for Wi-Fi drops says sona-wifi check's answer;
 - Updates: App update status says whether apps update by themselves;
 - Updates: Install pending updates shows no progress bar while the password
@@ -397,6 +400,52 @@ try:
     check(wait(lambda: name_of(last_focus()).startswith("Dictation's speech model: Small"), 10),
           "and the line says Small", last_focus())
     stop(m)
+
+    # ----- Speech: the synth version of Infovox 230 -----
+    # The engine is named in the person's speechd.conf; its command is made up.
+    conf = os.path.join(HOME, ".config", "speech-dispatcher", "speechd.conf")
+    had = open(conf).read() if os.path.exists(conf) else None
+    os.makedirs(os.path.dirname(conf), exist_ok=True)
+    with open(conf, "a") as f:
+        f.write('AddModule "infovox230" "/nowhere/sd_infovox230" "infovox230.conf"\n')
+    version = os.path.join(WORK, "infovox-version")
+    with open(version, "w") as f:
+        f.write("2.2")
+    command = os.path.join(BIN, "infovox230-settings")
+    with open(command, "w") as f:
+        f.write(f"#!{sys.executable}\nimport sys\n"
+                f"if sys.argv[1] != 'SynthVersion': sys.exit(2)\n"
+                f"if sys.argv[2:]: open({version!r}, 'w').write(sys.argv[2])\n"
+                f"print('SynthVersion is ' + open({version!r}).read() + '. It is which version speaks.')\n")
+    os.chmod(command, 0o755)
+    m = open_on("speech")
+    for _ in range(30):
+        key("Tab")
+        if name_of(last_focus()).startswith("Screen reader:"):
+            break
+    check(down_to("Infovox 230 synth version: 2.2, of 2002"),
+          "Speech has Infovox 230 synth version: 2.2, of 2002", last_focus())
+    key("Return")
+    time.sleep(1.5)
+    key("Down")
+    key("alt+p")
+    check(wait(lambda: "-y American English Male+synth version 1.12 This is Infovox 230, "
+                       "synth version 1.12." in calls(), 10),
+          "Preview says a sentence in the version in the box", calls()[-400:])
+    check(open(version).read() == "2.2", "and changes nothing yet")
+    mark = len(log())
+    key("alt+o")
+    check(wait(lambda: open(version).read() == "1.12", 10), "OK chooses 1.12")
+    check(wait(lambda: any("synth version: 1.12, of 1998" in x for x in said_since(mark)), 10),
+          "and says so", repr(said_since(mark)))
+    check(wait(lambda: name_of(last_focus()).startswith("Infovox 230 synth version: 1.12"), 10),
+          "and the keyboard is back on the line", last_focus())
+    stop(m)
+    os.remove(command)
+    os.remove(conf)
+    if had is not None:
+        with open(conf, "w") as f:
+            f.write(had)
 
     # ----- Network: Wi-Fi drops -----
     m = open_on("network")
