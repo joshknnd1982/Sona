@@ -245,6 +245,7 @@
         "sona-magnifier": "sona-magnifier",
         "sona-media-center": "sona-media-center",
         "sona-mud": "sona-mud",
+        "sona-org-rules": "sona-org-rules",
         "sona-studio": "sona-studio",
         "sona-virtual-machines": "sona-virtual-machines",
         "sonobus": "sonobus",
@@ -401,6 +402,22 @@
       "original": {
         "owner": "sona-linux",
         "repo": "sona-mud",
+        "type": "github"
+      }
+    },
+    "sona-org-rules": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1798897189,
+        "narHash": "sha256-6nmNu7dCwC1TrGjbXRZ0AYZhWp/etll4yIoueP6oQLY=",
+        "owner": "sona-linux",
+        "repo": ".github",
+        "rev": "716e8e53c391774c562cae14deca9ce807b3c40a",
+        "type": "github"
+      },
+      "original": {
+        "owner": "sona-linux",
+        "repo": ".github",
         "type": "github"
       }
     },
