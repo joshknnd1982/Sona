@@ -1,0 +1,25 @@
+name: Linda test on main (my fork only)
+on:
+  push:
+    branches: [ test-main-keys ]
+permissions:
+  contents: read
+concurrency:
+  group: "${{ github.ref }}-${{ github.workflow }}"
+  cancel-in-progress: true
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        what:
+          - build -L --no-link .#sona-desktop-keys-test
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/nix-computer
+      - shell: bash
+        run: |
+          set -o pipefail
+          nix ${{ matrix.what }} 2>&1 | grep -v '^copying\|^ *[/]nix' | tail -400
