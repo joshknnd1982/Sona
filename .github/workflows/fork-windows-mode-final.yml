@@ -18,6 +18,8 @@ jobs:
           - build -L --no-link .#checks.x86_64-linux.programs
           - build -L --no-link .#checks.x86_64-linux.windows-mode
           - build -L --no-link .#checks.x86_64-linux.editor-window
+          - build -L --no-link .#checks.x86_64-linux.documents-window
+          - build -L --no-link .#checks.x86_64-linux.pictures-window
           - build -L --no-link .#checks.x86_64-linux.hardware
           - build -L --no-link .#checks.x86_64-linux.installer
           - build -L --no-link .#checks.x86_64-linux.linda-sources
