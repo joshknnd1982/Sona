@@ -751,7 +751,16 @@ class TaskBar(Gtk.Window):
             if kind == "clock":
                 button.image.hide()
         self.tick()
-        self.read_lines()
+        # Read again when the keyboard comes to the taskbar: what it says of
+        # the volume is right then, also when a volume key was just pressed.
+        self.connect("notify::is-active", lambda *_: self.is_active() and self.read_lines())
+
+    def volume_now(self):
+        """The volume as it is at this moment: its keys may have changed it."""
+        for line in self.tray.read_status(("sound",), wait=1.0):
+            if line.kind == "volume":
+                self.draw_line(line)
+        return self.lines["volume"].line
 
     def tick(self):
         """The time, at each full minute, and with it how the rest is."""
@@ -821,16 +830,16 @@ class TaskBar(Gtk.Window):
 
     def open_status(self, kind):
         """The speaker opens the volume; the others their page in Sona Manager."""
-        line = self.lines[kind].line
-        if kind == "volume" and line and line.facts.get("level") is not None:
+        line = self.volume_now() if kind == "volume" else None
+        if line and line.facts.get("level") is not None:
             VolumeWindow(self, line)
         else:
             self.run("sona", "gui", "--tab", self.tray.SETTINGS[kind][0])
 
     def status_menu(self, kind):
-        line, page = self.lines[kind].line, self.tray.SETTINGS[kind]
+        line, page = self.volume_now() if kind == "volume" else None, self.tray.SETTINGS[kind]
         out = []
-        if kind == "volume" and line:
+        if line:
             out.append(("_Open the volume", lambda: self.open_status(kind)))
             out.append(("_Mute" if not line.facts.get("muted") else "_Unmute",
                         lambda: self.mute(line, not line.facts.get("muted"))))
