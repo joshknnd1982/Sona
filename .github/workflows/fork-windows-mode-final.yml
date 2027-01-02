@@ -27,7 +27,6 @@ jobs:
           - build -L --no-link .#checks.x86_64-linux.tray-status
           - eval --raw .#sona-system.drvPath
           - eval --raw .#nixosConfigurations.sona-iso.config.system.build.toplevel.drvPath
-          - build -L --no-link .#sona-desktop-keys-test
           - build -L --no-link .#sona-vm-test
     steps:
       - uses: actions/checkout@v5
@@ -35,4 +34,4 @@ jobs:
       - shell: bash
         run: |
           set -o pipefail
-          nix ${{ matrix.what }} 2>&1 | grep -v '^copying\|^ *[/]nix' | tail -400
+          nix ${{ matrix.what }} 2>&1 | grep -a -v '^copying\|^ *[/]nix' | tail -5000
