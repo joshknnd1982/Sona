@@ -22,4 +22,4 @@ jobs:
       - shell: bash
         run: |
           set -o pipefail
-          nix ${{ matrix.what }} 2>&1 | grep -v '^copying\|^ *[/]nix' | tail -400
+          nix ${{ matrix.what }} 2>&1 | grep -a -v '^copying\|^ *[/]nix' | tail -5000
