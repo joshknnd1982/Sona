@@ -1114,6 +1114,13 @@ a virtual machine.
   first-start setup sets ConditionPathExists=! on display-manager and on
   Fenrir, rather than ordering them after itself. It runs Type=simple, so
   the start of the computer is not held up waiting for a person to type.
+- mateParts in sona-desktop.nix is only for a computer without MATE: it
+  holds what MATE's module would bring. Anything else that a desktop needs
+  goes in the list "With every desktop" below it. tesseract, pdftotext and
+  ffmpeg were in mateParts, and most computers have MATE too, so they had
+  none of them. Nothing said so: a menu entry that looks for its program
+  just isn't there, and Linda+R said that tesseract is not installed.
+  Found on January 2, 2027. The check of the desktops looks for them now.
 - A person's settings can't be put back while they are logged in: Linda,
   the desktop and Sona's programs write theirs back when they close, so
   the old ones return at the log out. Reset this computer (reset.nix,
@@ -1223,13 +1230,6 @@ a virtual machine.
   /etc/nixos. Without a key, the two copies stop every later update on that
   computer: "The option ... is already declared". With it, NixOS takes one
   of them. Nobody can add it later to a copy that is already out there.
-- mateParts in sona-desktop.nix is only for a computer without MATE: it
-  holds what MATE's module would bring. Anything else that a desktop needs
-  goes in the list "With every desktop" below it. tesseract, pdftotext and
-  ffmpeg were in mateParts, and most computers have MATE too, so they had
-  none of them. Nothing said so: a menu entry that looks for its program
-  just isn't there, and Linda+R said that tesseract is not installed.
-  Found on January 2, 2027. The check of the desktops looks for them now.
 
 
 ## 8. Updates, GitHub and the store of ready-built parts
