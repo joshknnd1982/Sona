@@ -22,7 +22,10 @@
 #       Reloq-C, nfl-football-4-audio-game,
 #       brailleblaster-releases, rsgames-client-releases,
 #       steam-audio-releases, codex-releases, brave-releases,
-#       freight-fate-releases (and each new mirror, added to the token later)
+#       freight-fate-releases, winspeech-c89, provoice-c89, cybertalk-c89,
+#       acuvoice-c89, sbtalker-c89, softvoice-c89, keynote-gold-c89,
+#       infovox-230-reborn, prose2000_reborn, mitalk_reborn, OpenOrpheus,
+#       infovox330sapi5 (and each new mirror, added to the token later)
 #     - Repository permissions: Contents "Read and write", and Workflows
 #       "Read and write" (Metadata "Read-only" comes with them). Without
 #       Workflows, GitHub refuses a push that changes a file in
