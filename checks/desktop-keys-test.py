@@ -291,7 +291,7 @@ time.sleep(3)
 
 
 def super_d():
-    background("pluma /home/sona/Desktop/keys-test.txt")
+    background("sona-editor /home/sona/Desktop/keys-test.txt")
     wait_active("keys-test")
     time.sleep(3)
     m = mark()
@@ -609,7 +609,7 @@ check("Enter on Home folder opens it in the file manager", desktop_enter, tidy=[
 def editor_open():
     """A text editor window with the keyboard, for the window keys."""
     if count("keys-test") == 0:
-        background("pluma /home/sona/Desktop/keys-test.txt")
+        background("sona-editor /home/sona/Desktop/keys-test.txt")
         time.sleep(3)
     run("for w in $(xdotool search --onlyvisible --name keys-test); do "
         "xdotool windowactivate --sync $w; done")
@@ -1348,26 +1348,26 @@ def shortcuts_add_and_back():
     key("Return")
     got += " / " + said(m, "Add a shortcut", timeout=20)
     time.sleep(1)
-    run("xdotool type --delay 40 'Pluma test'")
+    run("xdotool type --delay 40 'Editor test'")
     key("Tab")
-    run("xdotool type --delay 40 pluma")
+    run("xdotool type --delay 40 sona-editor")
     m = mark()
     key("Return")
-    said(m, "New key for Pluma test", timeout=20)
+    said(m, "New key for Editor test", timeout=20)
     time.sleep(2)
     m = mark()
     key("ctrl+alt+p")
-    got += " / " + said(m, "Pluma test is on Control+Alt+P now", timeout=20)
-    assert "# Pluma test\nctrl + alt + p\n    pluma" in own_keys(), own_keys()
+    got += " / " + said(m, "Editor test is on Control+Alt+P now", timeout=20)
+    assert "# Editor test\nctrl + alt + p\n    sona-editor" in own_keys(), own_keys()
     key("alt+F4")
     wait_gone("Sona Manager", timeout=30)
     time.sleep(2)
     keys_now = run("cat $XDG_RUNTIME_DIR/sona-keys; pgrep -u sona -af sxhkd")
-    assert "ctrl + alt + p\n    pluma" in keys_now, keys_now
+    assert "ctrl + alt + p\n    sona-editor" in keys_now, keys_now
     to_desktop()
     key("ctrl+alt+p")
     try:
-        wait_active("pluma", by_class=True, timeout=60)
+        wait_active("sona-editor", by_class=True, timeout=60)
     except AssertionError as e:
         raise AssertionError(f"{e}; the keys program has: {keys_now!r}") from None
     key("alt+F4")
@@ -1421,9 +1421,9 @@ def run_window():
     key("Return")
     got += " / " + said(m, "didn't work")
     key("ctrl+a")
-    run("xdotool type --delay 40 pluma")
+    run("xdotool type --delay 40 sona-editor")
     key("Return")
-    wait_active("pluma", by_class=True, timeout=30)
+    wait_active("sona-editor", by_class=True, timeout=30)
     wait_gone("^Run$")
     key("alt+F4")
     wait_active("^Desktop$")
@@ -1534,7 +1534,7 @@ check("A key while another dialog is open (Control+Alt+Delete over Run)", leave_
 
 def keys_over_program(keys, pattern, label):
     def fn():
-        background("pluma /home/sona/Desktop/focus-test.txt")
+        background("sona-editor /home/sona/Desktop/focus-test.txt")
         wait_active("focus-test")
         time.sleep(2)
         run("xdotool type --delay 60 'typing first'")
@@ -1960,7 +1960,7 @@ def task_manager():
     program's line, and is read. Pressed again while it is open, it comes
     forward: still one window. Delete ends the program, and Linda says so."""
     to_desktop()
-    background("pluma /home/sona/Desktop/task-manager-test.txt")
+    background("sona-editor /home/sona/Desktop/task-manager-test.txt")
     wait_active("task-manager-test")
     time.sleep(3)
     m = mark()
@@ -2370,10 +2370,10 @@ check("German layout: Sona's keys still work",
                       ("alt+F2", "^Run$"), ("TAP_L", "menu")]))
 # For the French layout, Control+Alt+W (the web browser key; W is where Z
 # is on other keyboards) is pointed at the text editor, which opens fast.
-run("xdg-mime default pluma.desktop x-scheme-handler/https")
+run("xdg-mime default sona-editor.desktop x-scheme-handler/https")
 check("French layout: Sona's keys still work (W and A move on AZERTY)",
       layout(["fr"], [("ctrl+alt+Delete", "^Leave Sona$"), ("super+n", "^Notifications$"),
-                      ("alt+F2", "^Run$"), ("ctrl+alt+w", "Unsaved Document"),
+                      ("alt+F2", "^Run$"), ("ctrl+alt+w", "Sona Text Editor"),
                       ("TAP_L", "menu")]))
 
 

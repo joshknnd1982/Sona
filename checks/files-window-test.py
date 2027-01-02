@@ -22,6 +22,7 @@ import signal
 import subprocess
 import sys
 import time
+import zipfile
 
 if sys.argv[1] == "--inside":
     SONA = sys.argv[2]
@@ -251,7 +252,7 @@ for name in ("a.txt", "b.txt", "c.txt"):
 open(os.path.join(HOME, "zebra.txt"), "w").close()
 REPORT = os.path.join(WORK, "report")
 OPENED = os.path.join(WORK, "opened")
-for name in ("spd-say", "mate-terminal", "engrampa", "sona", "reader"):
+for name in ("spd-say", "mate-terminal", "sona", "reader"):
     with open(os.path.join(BIN, name), "w") as f:
         f.write(f"#!{sys.executable}\n")
         if name in ("mate-terminal", "reader", "spd-say"):
@@ -427,6 +428,18 @@ check(len(window.begun) == 3 and window.begun[1] - window.begun[0] >= 0.01, "and
 sd.SOON, sd.LIMIT, sd.say = 0.3, 0.9, lambda words: window.did.append(words)
 
 
+class OnDesktop:
+    """The Desktop, which belongs to no application."""
+    errands, errand_done, get_application = 0, sd.FileList.errand_done, lambda self: None  # noqa: E731
+
+
+window_of_desktop = OnDesktop()
+done = sd.FileList.keep_running(window_of_desktop)
+check(window_of_desktop.errands == 1, "the Desktop counts what it still does, such as compressing")
+done()
+check(window_of_desktop.errands == 0, "and that it is done")
+
+
 def parts(seconds, number):
     """A piece of work with several parts: how many were done, and the trouble there was."""
     window.did, begun = [], time.monotonic()
@@ -579,6 +592,34 @@ try:
           "Shift+Enter opens the menu of the line", notes("menu")[-1:])
     key("Escape")
     check(rows() == place and windows("^Your home folder - Files$"), "and does not go into the folder", rows())
+
+    # Archives inside Sona Files: browse like a folder, Backspace out, and Extract here without engrampa.
+    arch_zip = os.path.join(HOME, "Papers", "pack.zip")
+    with zipfile.ZipFile(arch_zip, "w") as zf:
+        zf.writestr("Rock/song.txt", "rock song")
+        zf.writestr("notes.txt", "liner notes")
+    key("p", "Return")
+    check(wait(lambda: windows("^Papers - Files$")), "into Papers for archive test")
+    key("p", "Return")
+    check(wait(lambda: windows("^Pack\\.zip \\(archive\\) - Files$")) and rows() == ["Rock, folder", "notes.txt"],
+          "Enter on a zip opens it like a folder", rows())
+    key("Return")
+    check(wait(lambda: windows("^Rock in pack\\.zip \\(archive\\) - Files$")) and rows() == ["song.txt"],
+          "Enter steps into a folder inside the archive", rows())
+    key("Delete")
+    check(wait(lambda: "read only" in said()[-1]), "Delete inside an archive says it is read only", said()[-2:])
+    key("BackSpace")
+    check(wait(lambda: windows("^Pack\\.zip \\(archive\\) - Files$")), "Backspace steps up inside the archive")
+    key("BackSpace")
+    check(wait(lambda: windows("^Papers - Files$")) and on() == "pack.zip",
+          "Backspace from archive root returns to its folder on the archive", on())
+    key("Menu", "x")
+    check(wait(lambda: os.path.isfile(os.path.join(HOME, "Papers", "pack", "Rock", "song.txt"))),
+          "Extract here from Menu extracts the archive without engrampa")
+    shutil.rmtree(os.path.join(HOME, "Papers", "pack"))
+    os.unlink(arch_zip)
+    key("alt+Home")
+    check(wait(lambda: windows("^Your home folder - Files$")), "back home after archive test")
 
     # The buttons: Back (Alt+B) to where you were, and Menu (Alt+M).
     key("m", "Return", "alt+b")
