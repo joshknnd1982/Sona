@@ -16,9 +16,9 @@ January 1, 2027
   reader wants to read them. One that started at login before Linda was
   ready, or while she was off, stayed silent until you closed it and
   opened it again. Now they are told at login to be readable, also
-  programs you add yourself. It works from your next log in. A program
-  that gives screen readers nothing at all stays silent. To go without
-  it, see "Good to know" in the manual.
+  programs you add yourself. It works from your next log in. Of a
+  program that gives screen readers nothing at all, Linda still says only
+  the title. To go without it, see "Good to know" in the manual.
 - Opening a cloud account folder (OneDrive, Google Drive and the others
   in the Cloud folder) no longer locks the desktop up while the service
   answers slowly. The folder is read in the background, Files says it is
