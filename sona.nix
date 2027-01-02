@@ -1075,10 +1075,17 @@ in
       "application/x-sona-arch-package" "application/x-sona-void-package"
       "application/x-sona-nix-closure" "text/x-nix"
     ] (t: "sona-package.desktop")
-    // lib.optionalAttrs (with config.sona.desktops; sona || mate || lindeck) {
-    # Folders open in Sona Files. (In KDE, in its own file manager.)
-    "inode/directory" = "sona-files.desktop";
-  } // lib.optionalAttrs (have "postroom") {
+    // lib.optionalAttrs (with config.sona.desktops; sona || mate || lindeck) (
+      {
+        # Folders open in Sona Files. (In KDE, in its own file manager.)
+        "inode/directory" = "sona-files.desktop";
+      } // lib.genAttrs [
+        "application/zip" "application/x-tar" "application/gzip"
+        "application/x-compressed-tar" "application/x-bzip-compressed-tar"
+        "application/x-xz-compressed-tar" "application/x-zstd-compressed-tar"
+        "application/x-7z-compressed" "application/vnd.rar" "application/x-rar"
+      ] (t: "sona-files.desktop")
+    ) // lib.optionalAttrs (have "postroom") {
     # Postroom is the email program: Control+Alt+E and mail links open it.
     # People can pick Evolution or Thunderbird in Default Programs instead.
     "x-scheme-handler/mailto" = "io.github.postroom.Postroom.desktop";

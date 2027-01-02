@@ -86,7 +86,7 @@ let
       # Package Files (sona_package_files.py): what opens the packages of
       # other Linuxes.
       gappsWrapperArgs+=(--suffix PATH : "${lib.makeBinPath (with pkgs; [
-        libarchive squashfsTools zstd xz gzip bzip2 ])}")
+        libarchive squashfsTools zstd xz gzip bzip2 _7zz ])}")
       # Microphone effects (sona-mic-effects): the plugins, and PipeWire's
       # own programs after the system's (which match the running PipeWire).
       gappsWrapperArgs+=(--prefix SONA_LADSPA_PATH : "${micEffectsLadspa}")
@@ -159,6 +159,9 @@ let
       # Microphone Effects page reads it from share/sona).
       install -Dm755 sona-mic-effects $out/bin/sona-mic-effects
       install -Dm644 sona-mic-effects $out/share/sona/sona_mic_effects.py
+      # Archive browsing, extraction, and creation for Sona Files and the
+      # Desktop (sona-desktop; checks/archives-test.py).
+      install -Dm644 sona_archives.py $out/share/sona/sona_archives.py
       # The keyboard shortcuts' files, read by sona-session and Sona
       # Manager's Keyboard Shortcuts page (checks/keys-test.py).
       install -Dm644 sona_keys.py $out/share/sona/sona_keys.py

@@ -7,5 +7,5 @@ Icon=system-file-manager
 Terminal=false
 StartupWMClass=sona-files
 Categories=System;FileManager;GTK;
-MimeType=inode/directory;
-Keywords=file manager;folder;folders;copy;move;trash;usb;drive;documents;
+MimeType=inode/directory;application/zip;application/x-tar;application/gzip;application/x-compressed-tar;application/x-bzip-compressed-tar;application/x-xz-compressed-tar;application/x-zstd-compressed-tar;application/x-7z-compressed;application/vnd.rar;application/x-rar;
+Keywords=file manager;folder;folders;copy;move;trash;usb;drive;documents;archive;zip;extract;compress;
