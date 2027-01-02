@@ -15,13 +15,14 @@ what that is called, and what is said.
     area, the volume; a maximized window ends above it;
   - the Start menu: both columns with the arrow keys, the submenus, a
     program that is started and then counted, with keys and with the mouse;
-  - My Computer, and the words of the window for turning off;
+  - My Computer;
+  - if the mode can't start, the plain Desktop is there;
   - every control that the keyboard can go to has a name.
 
     dbus-run-session -- PYTHON checks/windows-mode-test.py SONA XVFB XDOTOOL \\
-        DBUS-DAEMON AT-SPI2-CORE WORK MARCO [PICTURES]
+        DBUS-DAEMON AT-SPI2-CORE WORK MARCO PART [PICTURES]
 
-PICTURES is a folder for pictures of the hidden screen. It is the
+PART is icons, taskbar or start-menu. PICTURES is a folder for pictures of the hidden screen. It is the
 windows-mode check (flake.nix), which runs it in Nix's sandbox:
     nix build -L .#checks.x86_64-linux.windows-mode
 """
@@ -106,8 +107,8 @@ if sys.argv[1] == "window":
     sys.exit(0)
 
 BUTTON = "button"
-SONA, XVFB, XDOTOOL, DBUS, ATSPI, WORK, MARCO = sys.argv[1:8]
-PICTURES = sys.argv[8] if len(sys.argv) > 8 else None
+SONA, XVFB, XDOTOOL, DBUS, ATSPI, WORK, MARCO, PART = sys.argv[1:9]
+PICTURES = sys.argv[9] if len(sys.argv) > 9 else None
 TOOLS = os.path.join(SONA, "sona-tools")
 BIN, HOME, RUN, SHARE = (os.path.join(WORK, n) for n in ("bin", "home", "run", "share"))
 DESK, CONFIG = os.path.join(HOME, "Desktop"), os.path.join(HOME, ".config")
@@ -388,8 +389,12 @@ wrong = [(at, name, got, want) for at, name, want in (
     ("internet", "a", None)) for got in [sm.start_menu_move(COLUMNS, at, name)] if got != want]
 check(not wrong, "where each key goes in the Start menu", wrong)
 
-try:
-    # ----- the plain Desktop, and then the mode -----
+BESIDE = (1000, 500)              # a place on the Desktop with no icon
+
+
+def switched_on():
+    """The plain Desktop, and then the mode."""
+    global desktop
     desktop = start([sys.executable, "-B", os.path.join(TOOLS, "sona-desktop")], env=env, stderr=log, stdout=log)
     wait(lambda: windows("Desktop"), 30)
     time.sleep(1.5)
@@ -408,13 +413,14 @@ try:
     check(front() == "Manager", "the keyboard stays in the window it was in", front())
     stop(manager)
     check(tool("sona-desktop", "windows-mode", "on") == "Windows desktop mode is on already.", "twice is said")
-    left, top = 1000, 500
-    click(left, top)
+    click(*BESIDE)
     key("Home")
     named("the Desktop")
     picture("desktop")
 
-    # ----- the icons -----
+
+def icons():
+    """The icons, with the keyboard and with the mouse."""
     things = [(what, name) for what, name, _f, _p in tree() if what == "list item"]
     check([n for _, n in things] == ["My Documents", "My Computer", "My Network Places", "Recycle Bin",
                                      "Holiday, folder", "letter.txt", "zebra.txt"], "the icons, in order", things)
@@ -463,13 +469,16 @@ try:
     click_on("letter.txt", "list item", button=3)
     check(wait(lambda: middle("Rename", "menu item")), "a right click opens its menu")
     key("Escape")
-    click(left, top, button=3)
+    click(*BESIDE, button=3)
     check(wait(lambda: middle("Arrange Icons By", "menu")), "a right click beside the icons opens the Desktop's menu",
           [name for what, name, _f, _p in tree() if what in ("menu item", "menu")])
     key("Escape")
 
-    # ----- the taskbar -----
-    first = start(me("window", "First Letter"), env=env, stderr=log)
+
+def taskbar():
+    """The taskbar, the windows and the notification area."""
+    global mark
+    start(me("window", "First Letter"), env=env, stderr=log)
     wait(lambda: windows("First Letter"))
     second = start(me("window", "Second Letter"), env=env, stderr=log)
     wait(lambda: windows("Second Letter"))
@@ -559,7 +568,11 @@ try:
     check("Show the Desktop" in lines and "Task Manager" in lines and "Properties" in lines, "the taskbar's own lines", lines)
     key("Escape")
 
-    # ----- the Start menu -----
+
+def start_menu():
+    """The Start menu, and My Computer, which it opens."""
+    key("Tab")
+    check(on("Start", BUTTON), "Tab goes to the Start button")
     # (The one that Start begins stays, as on a Sona computer: the next times
     # only ask it.)
     key("Return")
@@ -638,13 +651,16 @@ try:
     check(json.loads(read(os.path.join(CONFIG, "sona", "menu-used.json")) or "{}").get("sona-files.desktop") == 1,
           "and it is counted", read(os.path.join(CONFIG, "sona", "menu-used.json")))
 
-    # ----- off again -----
+
+def switched_off():
+    """Off again, and a mode that can't start."""
+    global desktop
     with open(LOOK) as f:
         now = f.read()
     with open(LOOK, "w") as f:
         f.write(now.replace("theme-name='windows-xp'", "theme-name='mine'"))
-    wid = windows("First Letter")[-1]
-    tool(XDOTOOL, "windowactivate", "--sync", wid)
+    start(me("window", "First Letter"), env=env, stderr=log)
+    wait(lambda: front() == "First Letter")
     words = tool("sona-desktop", "windows-mode", "off")
     check(words.startswith("Windows desktop mode is off. "), "switched off, in words", words)
     check("gtk-theme='HighContrast'" in read(LOOK) and "icon-theme" not in read(LOOK),
@@ -660,6 +676,31 @@ try:
     tool("sona-menu")
     check(wait(lambda: windows("Sona Main Menu"), 20), "the menu is the Main Menu")
     key("Escape")
+
+    # ----- nobody is left without a Desktop -----
+    stop(desktop)
+    wait(lambda: not windows("Desktop"))
+    broken = os.path.join(WORK, "broken")
+    os.makedirs(broken)
+    shutil.copy(os.path.join(TOOLS, "sona-desktop"), broken)
+    with open(os.path.join(broken, "sona_windows_mode.py"), "w") as f:
+        f.write("raise RuntimeError('broken for the test')\n")
+    with open(SETTINGS, "w") as f:
+        json.dump({"windows_mode": True}, f)
+    desktop = start([sys.executable, "-B", os.path.join(broken, "sona-desktop")], env=env, stderr=log, stdout=log)
+    check(wait(lambda: windows("Desktop") and windows("Start bar"), 20) and not windows("Taskbar"),
+          "if the mode can't start, the plain Desktop is there")
+    rows = [name for what, name, _f, _p in tree() if what == "table cell"]
+    check("Home folder" in rows, "with its list", rows)
+
+
+# The parts need nothing from each other, so they can run at the same time.
+PARTS = {"icons": (switched_on, icons, switched_off), "taskbar": (switched_on, taskbar),
+         "start-menu": (switched_on, start_menu)}
+desktop = None
+try:
+    for step in PARTS[PART]:
+        step()
 finally:
     for p in reversed(started):
         stop(p)
@@ -667,5 +708,5 @@ finally:
     if failures:
         print("----- what the programs wrote -----\n" + read(LOG)[-6000:])
 
-print(f"{len(failures)} failed" if failures else "Windows desktop mode works.")
+print(f"{PART}: {len(failures)} failed" if failures else f"{PART}: all of it works.")
 sys.exit(1 if failures else 0)
