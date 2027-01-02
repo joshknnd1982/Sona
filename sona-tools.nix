@@ -86,7 +86,7 @@ let
       # Package Files (sona_package_files.py): what opens the packages of
       # other Linuxes.
       gappsWrapperArgs+=(--suffix PATH : "${lib.makeBinPath (with pkgs; [
-        libarchive squashfsTools zstd xz gzip bzip2 _7zz ])}")
+        libarchive squashfsTools zstd xz gzip bzip2 _7zz poppler-utils ])}")
       # Microphone effects (sona-mic-effects): the plugins, and PipeWire's
       # own programs after the system's (which match the running PipeWire).
       gappsWrapperArgs+=(--prefix SONA_LADSPA_PATH : "${micEffectsLadspa}")
@@ -110,6 +110,8 @@ let
       install -Dm644 sona-editor.desktop $out/share/applications/sona-editor.desktop
       install -Dm755 sona-pictures $out/bin/sona-pictures
       install -Dm644 sona-pictures.desktop $out/share/applications/sona-pictures.desktop
+      install -Dm755 sona-documents $out/bin/sona-documents
+      install -Dm644 sona-documents.desktop $out/share/applications/sona-documents.desktop
       install -Dm644 sona-desktop-mate.desktop $out/share/applications/sona-desktop-mate.desktop
       install -Dm755 sona-notify $out/bin/sona-notify
       install -Dm755 sona-switch $out/bin/sona-switch

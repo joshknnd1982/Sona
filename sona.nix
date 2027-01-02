@@ -1061,8 +1061,8 @@ in
       "video/3gpp"
     ] (t: "vlc.desktop"))
     // {
-    # PDFs open in Atril, the document viewer.
-    "application/pdf" = "atril.desktop";
+    # PDFs open in Sona Document Reader.
+    "application/pdf" = "sona-documents.desktop";
   }
     # Package files of any common Linux open in Sona Manager, which installs
     # them (sona-tools/package-files/sona-package.desktop). A .nix file with

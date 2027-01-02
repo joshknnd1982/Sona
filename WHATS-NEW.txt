@@ -10,6 +10,13 @@ says.
 January 2, 2027
 ---------------
 
+- Sona Document Reader takes the place of Atril for reading PDF files on the
+  Sona desktop. Press Enter on a PDF to read it as plain text, page by page
+  or all at once (View menu). Control+Page Down and Control+Page Up (or
+  Alt+Right and Alt+Left) turn pages, Control+G goes to a page, Control+F
+  searches across every page, Control+S saves the document as plain text,
+  Control+Shift+O runs OCR on a scanned page, and it remembers the page you
+  were on. If you chose another PDF reader yourself, yours stays.
 - Sona Picture Viewer takes the place of Eye of MATE on the Sona desktop.
   Press Enter on a picture to open it and hear its name, dimensions, and
   position in the folder. Right and Left arrows step through pictures in the
