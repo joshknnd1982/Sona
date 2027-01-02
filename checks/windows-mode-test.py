@@ -494,7 +494,9 @@ def taskbar():
     tool(XDOTOOL, "windowactivate", "--sync", wid)
     time.sleep(0.5)
     click_on("Second Letter", BUTTON, button=3)
-    check(click_on("Maximize", "menu item"), "a right click on a window button opens its menu")
+    check(wait(lambda: middle("Maximize", "menu item")), "a right click on a window button opens its menu")
+    picture("window-menu")
+    click_on("Maximize", "menu item")
     time.sleep(1.5)
     area = dict(part.split("=") for part in xdo("getwindowgeometry", "--shell", wid) if "=" in part)
     bottom = (middle("Start", BUTTON) or (0, 0))[1]
@@ -540,6 +542,7 @@ def taskbar():
     check(began("sona gui --tab network"), "Enter opens its settings")
     key("Right")
     check(on("Volume: 40 percent*"), "then the volume")
+    before = front()
     key("Return")
     check(wait(lambda: windows("Volume")) and on("Volume", "slider"), "Enter opens the volume")
     named("the volume")
@@ -552,6 +555,8 @@ def taskbar():
     check(wait(lambda: json.loads(read(SOUND))["mute"]), "Space mutes")
     key("Escape")
     check(wait(lambda: not windows("Volume")) and on("Volume: *"), "Escape closes it, and the keyboard is back")
+    time.sleep(1)
+    check(front() == before, "and stays on the taskbar", (front(), before))
     key("End")
     check(":" in last_on() and "Volume" not in last_on(), "End goes to the time", last_on())
     key("Tab")
@@ -577,6 +582,9 @@ def start_menu():
     # only ask it.)
     key("Return")
     check(wait(lambda: windows("Start menu"), 20), "Enter on Start opens the Start menu")
+    low = [p[1] + p[3] for w, n, _f, p in tree() if n == "Turn Off Computer" and p]
+    bar = middle("Start", BUTTON)
+    check(low and bar and bar[1] - 40 < low[0] <= bar[1], "right above the taskbar", (low, bar))
     check(on("Internet, Browser") or last_on() == "Internet, Browser", "on its first entry", last_on())
     named("the Start menu")
     picture("start-menu")
@@ -673,7 +681,7 @@ def switched_off():
     rows = [name for what, name, _f, _p in tree() if what in ("table cell", "tree table", "table")]
     check("Home folder" in rows and "Trash" in json.dumps(rows) and "My Computer" not in rows, "and is the plain list", rows)
     picture("switched-off")
-    tool("sona-menu")
+    start([os.path.join(BIN, "sona-menu")], env=env, stderr=log)      # (the first one stays)
     check(wait(lambda: windows("Sona Main Menu"), 20), "the menu is the Main Menu")
     key("Escape")
 

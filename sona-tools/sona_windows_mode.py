@@ -70,13 +70,15 @@ CSS = b"""
   background-image: linear-gradient(to bottom, #3168d5 0%, #4580e4 4%, #245edb 14%, #245edb 88%, #1941a5 100%);
 }
 .xp-taskbar button { all: unset; color: #ffffff; padding: 3px 8px; }
-.xp-taskbar button label { color: #ffffff; }
+.xp-taskbar label.xp-words { color: #ffffff; }
+/* A menu has the style of what it belongs to, unless it is told otherwise. */
+.xp-taskbar menu { color: #000000; }
 .xp-taskbar button:focus { outline: 2px solid #ffffff; outline-offset: -4px; }
 .xp-taskbar button.xp-start {
   padding: 3px 20px 3px 10px; border-radius: 0 10px 10px 0;
   background-image: linear-gradient(to bottom, #357f35 0%, #2f7a2f 50%, #276a27 100%);
 }
-.xp-taskbar button.xp-start label {
+.xp-taskbar button.xp-start label.xp-words {
   font-weight: bold; font-style: italic; font-size: 130%; text-shadow: 1px 1px 2px #103010;
 }
 .xp-taskbar button.xp-start:hover { background-image: linear-gradient(to bottom, #3a833a, #2f7a2f); }
@@ -370,6 +372,7 @@ class BarButton(Gtk.Button):
         box = Gtk.Box(spacing=5)
         self.image = Gtk.Image(pixel_size=20)
         self.words = Gtk.Label(xalign=0)
+        self.words.get_style_context().add_class("xp-words")
         if icon:
             self.image.set_from_gicon(icon, Gtk.IconSize.LARGE_TOOLBAR)
         box.pack_start(self.image, False, False, 0)
@@ -522,7 +525,9 @@ class TaskBar(Gtk.Window):
             item.connect("activate", lambda _i, do=line[1]: do and do())
             menu.append(item)
         menu.show_all()
-        menu.attach_to_widget(button)
+        # (To what is around the button: GTK tells screen readers of no menu
+        # inside a button.)
+        menu.attach_to_widget(button.get_parent())
         if event is not None:
             menu.popup_at_pointer(event)
         else:
@@ -884,7 +889,8 @@ class VolumeWindow(Gtk.Window):
         self.check.connect("toggled", self.toggled)
         self.connect("key-press-event", self.key_pressed)
         self.connect("focus-out-event", lambda *_: self.destroy())
-        self.connect("destroy", lambda *_: bar.read_lines())
+        self.late = 0
+        self.connect("destroy", self.gone)
         box.show_all()
         self.slider.grab_focus()
         self.realize()
@@ -896,11 +902,21 @@ class VolumeWindow(Gtk.Window):
     def key_pressed(self, _window, event):
         if event.keyval != Gdk.KEY_Escape:
             return False
-        bar, back = self.bar, self.from_bar
-        self.destroy()
-        if back:
-            bar.present_with_time(bar.desk.server_time())
+        if self.from_bar:
+            # The taskbar takes the keyboard first, and then this window goes
+            # (focus-out-event). The other way round, the window manager gives
+            # the keyboard to the newest window meanwhile.
+            self.bar.present_with_time(self.bar.desk.server_time())
+            self.late = GLib.timeout_add(700, self.destroy)
+        else:
+            self.destroy()
         return True
+
+    def gone(self, *_):
+        if self.late:
+            GLib.source_remove(self.late)
+            self.late = 0
+        self.bar.read_lines()
 
     def toggled(self, check):
         want = check.get_active()
