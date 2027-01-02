@@ -734,7 +734,7 @@ def switched_off():
     check(wait(lambda: front() == "Desktop"), "the keyboard goes along to the Desktop with icons", front())
     time.sleep(1)
     key("End")
-    check(on("zebra.txt"), "and its keys work at once", last_on())
+    check(on("letter.txt"), "and its keys work at once", last_on())     # (zebra.txt was deleted above)
     key("Tab")
     check(wait(lambda: front() == "Taskbar"), "the keyboard is on the taskbar", front())
     tool("sona-desktop", "windows-mode", "off")
