@@ -3284,7 +3284,7 @@
               mkdir -p $t/standins $t/tree
               sed '1s|.*|#!${python}/bin/python3|' ${./checks/manager-standin.py} > $t/standins/standin
               chmod 755 $t/standins/standin
-              for n in sudo sona systemctl sona-session sona-sound sona-tray sona-wifi \
+              for n in sudo sona systemctl sona-session sona-sound sona-tray sona-desktop sona-wifi \
                   fprintd-enroll fprintd-verify fprintd-delete pkexec spd-say linda \
                   sona-reader loginctl terminator tailscale xdg-open lsblk udisksctl \
                   mkfs.ext4 mkfs.btrfs mkfs.exfat mkfs.ntfs; do
@@ -3370,7 +3370,7 @@
           # (checks/desktop-menu-test.py).
           #     nix build -L .#checks.x86_64-linux.desktop-menu
           desktop-menu =
-            let python = pkgs.python3.withPackages (ps: [ ps.pygobject3 ]);
+            let python = pkgs.python3.withPackages (ps: [ ps.pygobject3 ps.xlib ]);
             in pkgs.runCommand "sona-desktop-menu-check" {
               nativeBuildInputs = [ pkgs.dbus ];
               GI_TYPELIB_PATH = lib.concatMapStringsSep ":" (x: "${x}/lib/girepository-1.0")

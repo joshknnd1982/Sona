@@ -1088,7 +1088,8 @@ The Sona Main Menu
 ------------------
 
 Tap the Super key (the Windows key) and let go, or press Super+Space. The
-Sona Main Menu opens. It is a plain menu, laid out like the Windows 2000
+Sona Main Menu opens. The Start button at the bottom left of the screen
+opens it too (see "The Sona desktop" below). It is a plain menu, laid out like the Windows 2000
 Start menu:
 
 - Programs: your programs, in groups such as Internet and Office, or as
@@ -1173,6 +1174,14 @@ Super key opens MATE's menu, and USB drives are said aloud. Your
 settings in each desktop are kept apart. The login screen's list of
 sessions has "Sona desktop" and "MATE" too.
 
+- The Start button is at the bottom left of the screen, in a bar that stays
+  in sight: windows that fill the screen end above it. A click or a finger
+  on it opens the Sona Main Menu. On the Desktop, Tab goes to it, Enter or
+  Space presses it, and Tab, Shift+Tab or Escape goes back to the list. To
+  have it or not: Sona Manager, Desktops, "Show the Start button at the
+  bottom of the screen" (in a terminal: sona-desktop start-button off, or
+  on). It counts at once. MATE, KDE and LinDeck Classic have menus of their
+  own instead.
 - The Desktop (Super+D) is one plain list of what is in your Desktop
   folder, with your home folder and the trash at the top. Enter opens
   the selected one. Delete moves it to the trash, F2 renames it, and a

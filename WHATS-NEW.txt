@@ -10,6 +10,14 @@ says.
 January 1, 2027
 ---------------
 
+- The Sona desktop has a Start button, at the bottom left of the screen, as
+  on Windows. A click or a finger on it opens the Main Menu, so someone who
+  looks at your screen finds it too. On the Desktop, Tab goes to it, and
+  Enter or Space opens the menu. Tab again or Escape goes back. The Windows
+  key opens the menu as before. The button's bar is always in sight, so
+  windows that fill the screen are a little less tall. If you don't want
+  it: Sona Manager, Desktops, "Show the Start button at the bottom of the
+  screen".
 - Programs that started before Linda can be read too. Browsers such as
   Chromium and Brave, programs such as Discord and VSCodium, and older
   ones made with Qt 5 ask only once, as they start, whether a screen

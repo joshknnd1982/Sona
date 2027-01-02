@@ -872,6 +872,102 @@ check("Super held with another key does not open the menu", super_with_key_not_m
       tidy=["^Notifications$"])
 
 
+# ----- The Start button -----
+
+def start_button():
+    """Where the middle of the Start button is, and the top of its bar."""
+    out = run("eval $(xdotool search --onlyvisible --name '^Start bar$' getwindowgeometry --shell); "
+              "echo $X $Y $WIDTH $HEIGHT")
+    x, y, _w, h = (int(n) for n in out.split())
+    return x + 40, y + h // 2, y
+
+
+def menu_closes():
+    key("Escape")
+    wait_gone("^Sona Main Menu$")
+
+
+def start_by_tab():
+    """Tab goes to it from the Desktop, Space and Enter open the menu, and Tab, Shift+Tab and
+    Escape go back; all of it said."""
+    to_desktop()
+    key("Home")
+    time.sleep(1)
+    out = []
+    for press_it in ("space", "Return"):
+        m = mark()
+        key("Tab")
+        wait_active("^Start bar$", timeout=10)
+        out.append(said(m, "Start", "button", "Main Menu"))
+        m = mark()
+        key(press_it)
+        out.append(said(m, "Programs"))
+        menu_closes()
+        to_desktop()
+        key("Home")
+        time.sleep(1)
+    for back in ("Tab", "shift+Tab", "Escape"):
+        key("Tab")
+        wait_active("^Start bar$", timeout=10)
+        time.sleep(1)
+        m = mark()
+        key(back)
+        wait_active("^Desktop$", timeout=10)
+        out.append(said(m, "Home folder"))
+    return " / ".join(out)
+
+
+check("The Start button: Tab reaches it from the Desktop, and the keyboard presses it", start_by_tab,
+      tidy=["^Sona Main Menu$"])
+
+
+def start_by_mouse():
+    """With a window over the whole screen, the button can still be seen and clicked."""
+    editor_open()
+    key("super+Up")
+    time.sleep(2)
+    assert maximized(), "the editor does not fill the screen"
+    (_, y, _, h), _ = geometry()
+    bx, by, top = start_button()
+    assert y + h <= top, f"the window ends at {y + h}, over the Start button's bar at {top}"
+    m = mark()
+    run(f"xdotool mousemove {bx} {by} click 1")
+    got = said(m, "Programs")
+    menu_closes()
+    wait_active("keys-test", timeout=10)
+    return f"the window ends at {y + h}, the bar begins at {top}; {got}"
+
+
+check("The Start button: a click opens the Main Menu, also with a window over the whole screen",
+      start_by_mouse, tidy=["^Sona Main Menu$", "keys-test"])
+
+
+def start_off_and_on():
+    """Switched off, it is gone at once, Tab stays on the Desktop, and the Super key still opens
+    the menu; switched on, it is back."""
+    to_desktop()
+    run("sona-desktop start-button off")
+    wait_gone("^Start bar$")
+    key("Tab")
+    time.sleep(1)
+    assert active() == "Desktop", f"Tab went to {active()}"
+    m = mark()
+    machine.send_key("meta_l")
+    got = said(m, "Programs")
+    menu_closes()
+    run("sona-desktop start-button on")
+    machine.wait_until_succeeds(person("xdotool search --onlyvisible --name '^Start bar$'"), timeout=15)
+    m = mark()
+    machine.send_key("meta_l")
+    got += " / " + said(m, "Programs")
+    menu_closes()
+    return got
+
+
+check("The Start button can be switched off and on, and the Windows key works either way",
+      start_off_and_on, tidy=["^Sona Main Menu$"])
+
+
 # ----- Sona Magnifier: the Super+Alt keys -----
 # The desktop owns the keys (sona-desktop.nix); the first press starts the
 # magnifier. Its messages are said by Linda (the agent speech socket), not

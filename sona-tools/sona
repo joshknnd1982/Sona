@@ -295,7 +295,8 @@ MANAGER_TOPICS = [
     ("menu", "Main Menu",
      "main menu start menu applications menu hide show rename"),
     ("desktops", "Desktops",
-     "desktops desktop environment mate kde plasma lindeck sona desktop switch desktop session install remove"),
+     "desktops desktop environment mate kde plasma lindeck sona desktop switch desktop session install remove "
+     "start button taskbar"),
     ("all", "Services",
      "services task manager background services daemon systemd running services ssh syncthing flatpak"),
     ("update", "Updates",
@@ -1202,6 +1203,12 @@ def _write_program_choice(choice):
                     base=choice.get("base"))
     else:
         save_removed(choice)
+
+
+def start_button_wanted():
+    """Whether the Start button is shown, as sona-desktop reads it."""
+    data = load_json(os.path.expanduser("~/.config/sona/desktop.json"), {})
+    return not isinstance(data, dict) or data.get("start_button") is not False
 
 
 TRAY_NAMES = ("system-tray", "sona-tray")     # a program of its own until January 2027
@@ -23286,8 +23293,30 @@ def run_gui(update=False, tab=None, fix=None):
             self.tray_check.set_no_show_all(True)
             self.tray_check.connect("toggled", self.tray_toggled)
             page.pack_start(self.tray_check, False, False, 0)
+            # The Start button of the Sona desktop (sona-desktop start-button on/off).
+            self.start_check = Gtk.CheckButton.new_with_label(nm(
+                "Show the Start button at the bottom of the screen"))
+            self.start_check.connect("toggled", self.start_toggled)
+            page.pack_start(self.start_check, False, False, 0)
             page.on_show = self.refresh_desktops
-            self.add_tab(page, "Desktops", [self.desktops] + btns + [self.tray_check], "desktops")
+            self.add_tab(page, "Desktops", [self.desktops] + btns + [self.tray_check, self.start_check],
+                         "desktops")
+
+        def start_toggled(self, check):
+            if getattr(self, "start_sync", False):
+                return
+            want = check.get_active()
+            try:
+                out = subprocess.run(["sona-desktop", "start-button", "on" if want else "off"],
+                                     capture_output=True, text=True, timeout=10)
+                self.say(out.stdout.strip() or out.stderr.strip())
+            except (OSError, subprocess.TimeoutExpired) as e:
+                self.say(f"The Start button couldn't be changed: {e}")
+
+        def refresh_start_check(self):
+            self.start_sync = True
+            self.start_check.set_active(start_button_wanted())
+            self.start_sync = False
 
         def tray_toggled(self, check):
             if getattr(self, "tray_sync", False):
@@ -23311,6 +23340,7 @@ def run_gui(update=False, tab=None, fix=None):
 
         def refresh_desktops(self):
             self.refresh_tray_check()
+            self.refresh_start_check()
             installed, _ = desktops_state()
             chosen, running = desktop_choice(), desktop_running()
             rows = []
