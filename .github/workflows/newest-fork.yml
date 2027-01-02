@@ -1,0 +1,20 @@
+name: Checks of the newest state (my fork only)
+on: { push: { branches: [ talking-askpass-check ] } }
+permissions: { contents: read }
+concurrency: { group: "${{ github.ref }}", cancel-in-progress: true }
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        what:
+          - build -L --no-link .#checks.x86_64-linux.askpass-window
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/nix-computer
+      - run: |
+          set -o pipefail
+          nix ${{ matrix.what }} 2>&1
+        shell: bash
