@@ -1844,6 +1844,74 @@
               };
               testScript = builtins.readFile ./checks/telegram-keys-test.py;
             };
+          # Programs started before the screen reader, or while none runs, in
+          # a virtual machine nobody sees (checks/readable-programs-test.py):
+          # Linda reads them all the same (sona.nix, ACCESSIBILITY_ENABLED).
+          # Not run by GitHub; by hand:
+          #     nix build -L .#sona-readable-programs-test
+          sona-readable-programs-test = nixpkgs.lib.nixos.runTest {
+            name = "sona-readable-programs-with-linda";
+            hostPkgs = nixpkgs.legacyPackages.x86_64-linux;
+            node.specialArgs = sonaArgs;
+            nodes.machine = { pkgs, ... }:
+              let
+                # An Electron program: one window, named as it is told, with
+                # one button.
+                news = pkgs.writeTextDir "main.js" ''
+                  const { app, BrowserWindow } = require("electron");
+                  const name = process.env.NEWS_NAME;
+                  app.setPath("userData", app.getPath("temp") + "/news " + name);
+                  app.whenReady().then(() => {
+                    const w = new BrowserWindow({ width: 800, height: 600 });
+                    w.loadURL("data:text/html," + encodeURIComponent(
+                      "<title>" + name + "</title><h1>News</h1><button>Send it</button>"));
+                  });
+                '';
+                start = pkgs.writeShellScriptBin "sona-test-news" ''
+                  export NEWS_NAME="$*"
+                  exec ${pkgs.electron}/bin/electron ${news}/main.js
+                '';
+              in {
+                imports = sonaModules {
+                  dir = ./.;
+                  users = [ "sona" ];
+                  modules = [ testMachine ];
+                };
+                virtualisation.memorySize = 3072;
+                virtualisation.cores = 4;
+                virtualisation.diskSize = 8192;
+                # A sound card that leads nowhere.
+                virtualisation.qemu.options = [
+                  "-audiodev none,id=nowhere"
+                  "-device intel-hda"
+                  "-device hda-duplex,audiodev=nowhere"
+                ];
+                # One starts at login, as Discord does from Startup Programs.
+                environment.etc."xdg/autostart/sona-test-news.desktop".text = ''
+                  [Desktop Entry]
+                  Type=Application
+                  Name=News
+                  Exec=${start}/bin/sona-test-news At login
+                '';
+                environment.systemPackages = [
+                  start
+                  (pkgs.writeShellScriptBin "sona-test-as" ''
+                    uid=$(id -u sona)
+                    file=$(${pkgs.coreutils}/bin/mktemp /tmp/sona-test-as.XXXXXX)
+                    {
+                      echo "export DISPLAY=:0 XDG_RUNTIME_DIR=/run/user/$uid"
+                      echo "export DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$uid/bus"
+                      echo "export XDG_CURRENT_DESKTOP=Sona DESKTOP_SESSION=sona"
+                      echo "rm -f $file"
+                      printf '%s\n' "$1"
+                    } > "$file"
+                    ${pkgs.coreutils}/bin/chown sona "$file"
+                    exec su - sona -c ". $file"
+                  '')
+                ];
+              };
+            testScript = builtins.readFile ./checks/readable-programs-test.py;
+          };
           # Claude Desktop, for those who add it, by keyboard while Linda runs,
           # in a virtual machine nobody sees (checks/claude-desktop-test.py):
           # Linda reads its window and its menu, and neither of the two
@@ -2410,6 +2478,14 @@
             assert lib.assertMsg (!lib.any (l: builtins.match "[[:space:]]*AudioOutputMethod.*pipewire.*" l != null) speechdLines)
               "Speech Dispatcher's settings choose its PipeWire sound output, which goes silent without PipeWire and after PipeWire restarts";
             "speech-dispatcher: keeps libao, not its PipeWire output";
+          # Programs can be read also when they started before the screen
+          # reader (sona.nix; heard in sona-readable-programs-test).
+          readableChecked =
+            let set = (made ./. { }).environment.sessionVariables; in
+            assert lib.assertMsg
+              (lib.all (n: toString (set.${n} or "") == "1") [ "ACCESSIBILITY_ENABLED" "QT_LINUX_ACCESSIBILITY_ALWAYS_ON" ])
+              "Programs started before the screen reader are not told to be readable (ACCESSIBILITY_ENABLED and QT_LINUX_ACCESSIBILITY_ALWAYS_ON in sona.nix)";
+            "programs: readable also when they start before the screen reader";
           refreshChecked =
             let refresh = self.lib.refresh; in
             assert lib.assertMsg (refresh.unproven == [ ])
@@ -2452,6 +2528,7 @@
               echo "${removableChecked}"
               echo "${desktopsChecked}"
               echo "${speechdChecked}"
+              echo "${readableChecked}"
               echo "${shellChecked}"
               # Choosing the terminal shell, with no real
               # account touched (checks/user-shell-test.py).
@@ -3207,7 +3284,7 @@
               mkdir -p $t/standins $t/tree
               sed '1s|.*|#!${python}/bin/python3|' ${./checks/manager-standin.py} > $t/standins/standin
               chmod 755 $t/standins/standin
-              for n in sudo sona systemctl sona-session sona-sound sona-tray sona-wifi \
+              for n in sudo sona systemctl sona-session sona-sound sona-tray sona-desktop sona-wifi \
                   fprintd-enroll fprintd-verify fprintd-delete pkexec spd-say linda \
                   sona-reader loginctl terminator tailscale xdg-open lsblk udisksctl \
                   mkfs.ext4 mkfs.btrfs mkfs.exfat mkfs.ntfs; do
@@ -3293,7 +3370,7 @@
           # (checks/desktop-menu-test.py).
           #     nix build -L .#checks.x86_64-linux.desktop-menu
           desktop-menu =
-            let python = pkgs.python3.withPackages (ps: [ ps.pygobject3 ]);
+            let python = pkgs.python3.withPackages (ps: [ ps.pygobject3 ps.xlib ]);
             in pkgs.runCommand "sona-desktop-menu-check" {
               nativeBuildInputs = [ pkgs.dbus ];
               GI_TYPELIB_PATH = lib.concatMapStringsSep ":" (x: "${x}/lib/girepository-1.0")

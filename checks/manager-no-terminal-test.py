@@ -9,7 +9,8 @@ display, read from where the focus goes and what is said (SONA_DEBUG_FOCUS):
 - Sound: the Sounds list has "Switch to the speakers when headphones are
   pulled out", and Enter turns it off (sona-sound follow off);
 - Desktops: "Offer programs the System Tray" is a check box, and Space
-  turns the tray off (sona-tray off);
+  turns the tray off (sona-tray off); so is "Show the Start button at the
+  bottom of the screen" (sona-desktop start-button off);
 - Speech: "Dictation's speech model" chooses Small, which is written for
   sona-dictate;
 - Speech: with the Infovox 230 engine there, "Infovox 230 synth version"
@@ -85,7 +86,7 @@ CALLS = os.path.join(WORK, "calls")
 open(CALLS, "w").close()
 
 # ----- nothing real may run: every real program here must be a stand-in -----
-GUARDED = ["sudo", "sona", "systemctl", "sona-session", "sona-sound", "sona-tray",
+GUARDED = ["sudo", "sona", "systemctl", "sona-session", "sona-sound", "sona-tray", "sona-desktop",
            "sona-wifi", "fprintd-enroll", "fprintd-verify", "fprintd-delete", "pkexec",
            "spd-say", "linda", "sona-reader", "loginctl", "terminator", "tailscale",
            "xdg-open", "lsblk", "udisksctl", "mkfs.ext4", "mkfs.btrfs", "mkfs.exfat",
@@ -98,7 +99,7 @@ for folder in ("/run/wrappers/bin", "/run/current-system/sw/bin", STANDINS):
                 head = f.read(200)
             if b"# SONA-STANDIN" not in head:
                 sys.exit(f"Not a stand-in, so the test does not start: {path}")
-for name in ("sona-session", "sona-sound", "sona-tray", "sona-wifi", "fprintd-verify", "sudo",
+for name in ("sona-session", "sona-sound", "sona-tray", "sona-desktop", "sona-wifi", "fprintd-verify", "sudo",
              "tailscale", "xdg-open"):
     if not shutil.which(name, path=STANDINS):
         sys.exit(f"No stand-in for {name}")
@@ -366,6 +367,14 @@ try:
     key("space")
     check(wait(lambda: "sona-tray off" in calls(), 10), "Space turns the tray off (sona-tray off)",
           calls()[-300:])
+    check(tab_to("Show the Start button at the bottom of the screen"),
+          "Desktops: Tab reaches Show the Start button at the bottom of the screen", last_focus())
+    mark = len(log())
+    key("space")
+    check(wait(lambda: "sona-desktop start-button off" in calls(), 10),
+          "Space turns the Start button off (sona-desktop start-button off)", calls()[-300:])
+    check(wait(lambda: any("Start button is gone" in x for x in said_since(mark)), 10),
+          "and says so", repr(said_since(mark)))
     stop(m)
 
     # ----- Speech: dictation's model -----

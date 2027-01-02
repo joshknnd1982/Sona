@@ -639,6 +639,19 @@ in
   # instructions say it must be on.
   services.gnome.at-spi2-core.enable = true;
 
+  # Every program tells the screen reader what is in its windows from its
+  # start, also when no screen reader runs yet. Linda switches this on for the
+  # whole computer when she starts, but some programs ask only once, as they
+  # start: those made with Chromium or Electron (web browsers, Discord,
+  # VSCodium) and with Qt 5. One that started at login before Linda was
+  # ready, or while no screen reader ran, stayed silent until it was started
+  # again. The first name is Chromium's and Electron's, the second Qt's.
+  # To be without them, set both to null in configuration.nix, not to "0":
+  # that keeps Chromium's programs silent for every screen reader, and Qt
+  # only looks whether its name is there. (checks/readable-programs-test.py)
+  environment.sessionVariables.ACCESSIBILITY_ENABLED = lib.mkDefault "1";
+  environment.sessionVariables.QT_LINUX_ACCESSIBILITY_ALWAYS_ON = lib.mkDefault "1";
+
   # Linda starts at every login in Sona's own desktops: the Sona desktop
   # (sona-session starts it before the other startup programs), MATE, i3,
   # KDE and LinDeck Classic (whose own start of Linda is off on Sona). It
