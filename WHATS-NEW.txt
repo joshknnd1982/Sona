@@ -18,6 +18,18 @@ January 1, 2027
   windows that fill the screen are a little less tall. If you don't want
   it: Sona Manager, Desktops, "Show the Start button at the bottom of the
   screen".
+- Programs that started before Linda can be read too. Browsers such as
+  Chromium and Brave, programs such as Discord and VSCodium, and older
+  ones made with Qt 5 ask only once, as they start, whether a screen
+  reader wants to read them. One that started at login before Linda was
+  ready, or while she was off, stayed silent until you closed it and
+  opened it again. Now they are told at login to be readable, also
+  programs you add yourself. It works from your next log in. Of a
+  program that gives screen readers nothing at all, Linda still says only
+  the title. To go without it, see "Good to know" in the manual.
+- Fenrir Voice says what it only showed before: that it looks for voices,
+  and that a synthesizer does not say which voices it has. This comes by
+  itself if you have added Fenrir Voice. Nothing else changes.
 - ARSS reads RSS and Atom feeds, plays podcasts and lists Czech TV and
   radio programmes, including Nova Sport 3 to 6 and Oneplay Sport 1 to 4.
   With two or more feeds or podcasts, open All to read articles or
