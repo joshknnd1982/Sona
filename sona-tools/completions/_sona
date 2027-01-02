@@ -67,6 +67,7 @@ _sona() {
     'app-updates:Whether apps update by themselves every day: on, off, status, notices'
     'desktop:Choose, install or remove the Sona desktop, MATE, KDE or LinDeck Classic'
     'teamtalk-sounds:Manage TeamTalk sound packs'
+    'package:Programs from a package file (.deb, .rpm, AppImage and others), for your account: install, look, list, remove'
     'community:Programs from the Sona community, for your account: list, search, install, remove, update, submit'
     'kids:Manage Sona Kids mode'
     'user-admin:Give or take admin rights: USERNAME on, or off'
@@ -107,6 +108,13 @@ _sona() {
         esac
       elif (( CURRENT == 5 )); then
         compadd light medium strong
+      fi
+      ;;
+    package)
+      if (( CURRENT == 3 )); then
+        compadd install look list remove
+      elif [[ "${words[3]}" == (install|look) ]]; then
+        _files
       fi
       ;;
     community)
