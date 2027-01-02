@@ -28,6 +28,7 @@ import signal
 import subprocess
 import sys
 import time
+import zipfile
 
 INSIDE = sys.argv[1] == "--inside"
 if INSIDE:
@@ -121,7 +122,7 @@ for name, does in (("tesseract", "print('Exit to the left\\n\\nMind the step')")
         f.write(f"#!{sys.executable}\nimport sys\nopen({STARTED!r}, 'a').write({name!r} + ' ' + ' '.join("
                 f"sys.argv[1:]) + '\\n') if {name!r} != 'lpstat' else None\n{does}\n")
     os.chmod(os.path.join(BIN, name), 0o755)
-for name in ("player", "second", "writer", "web", "engrampa", "mate-terminal", "sona", "sona-session", "sona-menu", "spd-say"):
+for name in ("player", "second", "writer", "web", "mate-terminal", "sona", "sona-session", "sona-menu", "spd-say"):
     with open(os.path.join(BIN, name), "w") as f:
         f.write(f"#!{sys.executable}\nimport sys\nopen({STARTED!r}, 'a').write("
                 f"{name!r} + ' ' + ' '.join(sys.argv[1:]) + '\\n')\n")
@@ -227,7 +228,9 @@ sd.shutil.copyfileobj, os.rename = copyfileobj, os.rename_
 # ----- the window -----
 put("apple.txt", "apple", 300)
 put("Zebra.txt", "zebra, the longest of them", 200)
-put("music.zip", "zip", 100)
+with zipfile.ZipFile(os.path.join(DESK, "music.zip"), "w") as zf:
+    zf.writestr("song.txt", "la la la")
+os.utime(os.path.join(DESK, "music.zip"), (time.time() - 100, time.time() - 100))
 os.makedirs(os.path.join(DESK, "Letters"))
 
 try:
@@ -669,17 +672,26 @@ try:
 
     line("music")
     key("Menu", "x")
+    check(wait(lambda: os.path.isfile(os.path.join(DESK, "song.txt"))),
+          "Extract here extracts music.zip without engrampa")
     line("apple")
     key("Menu", "z")
+    cwid = wait(lambda: xdo("search", "--onlyvisible", "--name", "^Compress$"))
+    check(cwid, "Compress opens its accessible dialog")
+    if cwid:
+        xdo("windowfocus", "--sync", cwid[-1])
+        key("Return")
+        wait(lambda: not xdo("search", "--onlyvisible", "--name", "^Compress$"))
+    check(wait(lambda: os.path.isfile(os.path.join(DESK, "apple (copy).zip"))),
+          "Compress creates a zip file without engrampa")
     line("Letters")
     key("Menu", "i")
     line("Home")
     key("Menu", "g")
-    wait(lambda: read(STARTED).count("\n") >= 4)
+    wait(lambda: read(STARTED).count("\n") >= 2)
     check(read(STARTED).splitlines() == [
-        f"engrampa --extract-here {DESK}/music.zip", f"engrampa --add {DESK}/apple (copy).txt",
         f"mate-terminal --working-directory={DESK}/Letters", "sona "],
-        "Extract, Compress, Terminal and Sona Manager start as they should", read(STARTED))
+        "Terminal and Sona Manager start as they should, without engrampa", read(STARTED))
 
     line("Zebra")
     key("alt+Return")

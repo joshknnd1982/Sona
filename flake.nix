@@ -2671,6 +2671,7 @@
               # removing (checks/package-files-test.py; the window is in the
               # package-files check).
               python3 ${./checks/package-files-test.py} ${sonaTestRoot}
+              python3 ${./checks/archives-test.py} ${sonaTestRoot}
               # How notifications are turned into the words that are
               # spoken and listed (checks/notify-test.py).
               python3 ${./checks/notify-test.py} ${sonaTestRoot}

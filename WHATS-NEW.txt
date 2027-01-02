@@ -10,6 +10,12 @@ says.
 January 2, 2027
 ---------------
 
+- Archives work inside Sona Files and on the Desktop now, and Engrampa is
+  gone from the Sona desktop. Press Enter on a .zip, .tar.gz, .7z, .rar or
+  other archive to browse its folders and files like any ordinary folder,
+  and Backspace to leave it again. Press Menu on an archive for Extract
+  here or Extract to another folder, and Menu on any file, folder or
+  selection for Compress into .zip, .tar.gz or .7z.
 - AI helpers on Sona (Claude Code, Codex, Gemini, and Antigravity) now also
   get Sona's public development skills from github.com/sona-linux/.github in
   their skill folders, kept up to date automatically. Any skill you wrote or

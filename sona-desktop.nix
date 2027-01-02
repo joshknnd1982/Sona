@@ -35,8 +35,8 @@
 # December 19 Chase brought this desktop back ("just felt like a better
 # project"), with Caja as its file manager until January 1, 2027, and MATE's
 # programs, which MATE brings anyway: Pluma for text, Atril for PDFs, Eye
-# of MATE for pictures, Engrampa for archives, MATE Terminal, and GNOME's
-# calculator.
+# of MATE for pictures, MATE Terminal, and GNOME's calculator. (Engrampa
+# left once Sona Files handled archives itself.)
 #
 # MATE stays installed, as a second choice: Sona Manager's Desktops page
 # (or ~/.config/sona/desktop saying "mate") starts MATE instead, from the
@@ -191,7 +191,6 @@ let
     mate-utils
     mate-media
     atril
-    engrampa
     # What the Desktop's menu does with a file (sona-desktop, fitting): the
     # text of a PDF, the sound of a film, the words in a picture (English
     # only: every language of tesseract is about 1 GB).
